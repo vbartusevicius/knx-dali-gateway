@@ -44,6 +44,23 @@ EncodedFrame encode_frame(std::uint32_t value, std::uint8_t bits) noexcept {
     return frame;
 }
 
+EncodedFrame apply_tx_active_trim(const EncodedFrame& frame, std::uint32_t trim_us) noexcept {
+    const std::uint32_t trim =
+        trim_us > timing::tx_active_trim_max_us ? timing::tx_active_trim_max_us : trim_us;
+    if (trim == 0 || frame.count == 0) {
+        return frame;
+    }
+    EncodedFrame out = frame;
+    for (std::uint8_t i = 0; i + 1 < out.count; ++i) {
+        if (out.symbols[i].level == Line::Active && out.symbols[i + 1].level == Line::Idle) {
+            const std::uint32_t delta = out.symbols[i].us > trim ? trim : 0;
+            out.symbols[i].us -= delta;
+            out.symbols[i + 1].us += delta;
+        }
+    }
+    return out;
+}
+
 std::optional<Decoded> ManchesterDecoder::feed(Line level, std::uint32_t us) {
     if (error_seen_) {
         reset();  // a new burst starts a fresh decode

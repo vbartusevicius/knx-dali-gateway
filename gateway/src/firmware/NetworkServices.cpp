@@ -765,11 +765,6 @@ void NetworkServices::start_wifi_setup_portal() noexcept {
     apply_wifi_and_mqtt_config(true);
 }
 
-void NetworkServices::emergency_power_down() noexcept {
-    gpio_set_level(board::dali_supply_off, 1);
-    runtime_state().on_power_fail_saveb(now_ms());
-}
-
 void NetworkServices::task_entry(void* arg) {
     static_cast<NetworkServices*>(arg)->loop();
 }

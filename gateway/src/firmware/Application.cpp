@@ -21,6 +21,7 @@
 #include "dali/BusTransport.hpp"
 #include "dali/RetryingTransport.hpp"
 #include "dali/TracingTransport.hpp"
+#include "dali/bus/Timing.hpp"
 #include "dali/devices/EventDecoder.hpp"
 #include "espidf/NvsLevelStore.hpp"
 #include "espidf/RmtDaliBus.hpp"
@@ -430,7 +431,8 @@ void run() {
     espidf::RmtDaliBus bus{{.tx_gpio = board::dali_tx,
                             .rx_gpio = board::dali_rx,
                             .invert_tx = board::dali_invert_tx,
-                            .invert_rx = board::dali_invert_rx}};
+                            .invert_rx = board::dali_invert_rx,
+                            .tx_active_trim_us = dali::bus::timing::tx_active_trim_us}};
     open_dali(bus);
     dali::BusTransport bus_transport{bus, &bus_delay_ms};
     dali::RetryingTransport retrying{bus_transport};

@@ -1,7 +1,10 @@
 // Copyright (c) 2025 the knx-dali-gateway contributors
 #pragma once
 
+#include <cstdint>
+
 #include "dali/BusPort.hpp"
+#include "dali/bus/Timing.hpp"
 
 namespace gateway::espidf {
 
@@ -17,6 +20,7 @@ public:
         int rx_gpio;
         bool invert_tx;  // board optocoupler inverts the drive direction
         bool invert_rx;
+        std::uint32_t tx_active_trim_us = dali::bus::timing::tx_active_trim_us;
     };
 
     explicit RmtDaliBus(const Config& config) noexcept;

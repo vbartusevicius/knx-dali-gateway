@@ -9,14 +9,15 @@ physical_units_built: 1 # Early rev C/D boards/prints ordered for rework; curren
 units_sold: 0
 last_pulse_date: "2026-12-03"
 
-next_action: "Close open electrical findings E12-E15 & validate real ETS 5.7/6 TP import + DALI oscilloscope timing via /hardware-product-os:bench-bringup, then run /hardware-product-os:compliance-dossier"
+next_action: "Bench-verify E13-E15 firmware fixes + calibrate E13 tx_active_trim_us on oscilloscope + real ETS 5.7/6 TP import via /hardware-product-os:bench-bringup, close E12 (AUX hot-unplug brownout), and plan REM3-2415S/A/CTRL procurement (currently 0 authorized stock / ~13 wk lead time)"
 
 open_blockers:
-  - "Open findings E12-E15 in hardware/docs/review-2026-10-23.md (AUX hot-unplug brownout, 38 us DALI TX opto stretch, SAVEB killing DALI PSU, UART back-power into unpowered NCN5130)"
+  - "Open findings E12-E13 in hardware/docs/review-2026-10-23.md: E12 (AUX hot-unplug brownout) open; E13 bounded TX active half-bit trim implemented & unit-tested in firmware (Timing.hpp tx_active_trim_us=0, max 60 us; Manchester.cpp apply_tx_active_trim; RmtDaliBus), strict-xfail kept honestly until oscilloscope calibration across TLP383 toff spread; E14 & E15 fixed in firmware + native/sanitized unit-tested (KnxBusSupervisor/KnxUartPlatform), pending physical bench verification"
+  - "U3 DALI isolated DC-DC BOM upgraded in v2 & v3 sources/releases from REC3-2415SRW/H2/A/CTRL to drop-in reinforced RECOM REM3-2415S/A/CTRL (5 kVAC/1 min, 2xMOPP @ 250 VAC, 8 mm internal creepage, zero PCB respin); procurement risk: Mouser (919-REM3-2415SACTRL), Digi-Key (REM3-2415S/A/CTRL-ND), and Newark (40Y1254) show 0 live stock (~13 wk factory lead time, ~$47-70/ea)"
   - "ETS 5.7/6 import, online-button JS API, and physical TP-bus programming untested on real hardware"
   - "DALI RMT timing & sustained bus-short behavior untested on oscilloscope"
   - "Commercial legal blockers: provisional M-00FA manufacturer ID, KNX/DALI-2 trademark rules, GPL-3.0 firmware obligations (thelsing/knx), CE/EMC/RED"
-  - "Hand-fit cost bottleneck at volume (TRACO TMR 2411 ~$15, REC3, socketed XIAO, hand-folded OLED FPC)"
+  - "Hand-fit cost bottleneck at volume (TRACO TMR 2411 ~$15, REM3 ~$47-70, socketed XIAO, hand-folded OLED FPC)"
 
 gates:
   P0_DIGITAL_TWIN:
@@ -35,9 +36,9 @@ gates:
   P2_EVT_BENCH_PROOF:
     status: OPEN
     criteria:
-      - item: "E12, E13, E14, E15 closed with bench measurements (strict-xfail markers removed)"
+      - item: "E12, E13, E14, E15 closed with bench measurements (E13 trim hook & E14/E15 firmware fixed & unit-tested; bench proof, E13 scope calibration & strict-xfail removal, and E12 fix still required)"
         status: OPEN
-        evidence: "hardware/docs/review-2026-10-23.md"
+        evidence: "hardware/docs/review-2026-10-23.md, gateway/tests/unit/test_lighting/test_bus.cpp, gateway/tests/unit/test_lighting/test_knx_bus_supervisor.cpp"
       - item: "Real ETS 5.7/6 import + TP-bus download verified and logged in bench/results/"
         status: OPEN
         evidence: null
@@ -48,9 +49,9 @@ gates:
   P3_DVT_COMPLIANCE_AND_COST:
     status: NOT_STARTED
     criteria:
-      - item: "Compliance & IP strategy finalized (KNX/DALI naming, GPL-3.0 source offer, CE/EMC/RED)"
+      - item: "Compliance & IP strategy finalized (KNX/DALI naming, GPL-3.0 source offer, CE/EMC/RED; U3 BOM upgraded to REM3-2415S/A/CTRL reinforced on v2 & v3)"
         status: OPEN
-        evidence: null
+        evidence: "product/compliance/dossier-2026-12-03.md"
       - item: "Volume BOM cost-down (SMT isolated DC-DC & bare ESP32-C6) hits >= 60% GM @ qty 100"
         status: OPEN
         evidence: null

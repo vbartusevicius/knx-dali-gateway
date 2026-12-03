@@ -9,8 +9,8 @@
 #include "commissioning/Commissioning.hpp"
 #include "config/Configuration.hpp"
 #include "control/Command.hpp"
-#include "device/DaliPsuMonitor.hpp"
 #include "device/FrontPanel.hpp"
+#include "device/KnxBusSupervisor.hpp"
 #include "device/StatusLeds.hpp"
 #include "firmware/Board.hpp"
 #include "firmware/Queue.hpp"
@@ -19,6 +19,19 @@
 namespace gateway::firmware {
 
 class NetworkServices;
+
+class KnxUartPlatform final : public Esp32IdfPlatform {
+public:
+    explicit KnxUartPlatform(uart_port_t uart_num);
+
+    void set_isolated(bool isolated);
+    void setupUart() override;
+
+private:
+    static void isolate_pins() noexcept;
+
+    bool isolated_ = false;
+};
 
 // ESP-IDF half of the KNX device: UART pins to the NCN5130, 3-LED SK6805-EC15
 // status chain (D1 STATUS, D2 KNX, D3 DALI), ADC button ladder sampling
@@ -36,13 +49,14 @@ private:
     void init_button_adc();
     device::Buttons read_buttons();
     void handle_button(std::uint32_t now_ms);
+    device::KnxBusActions poll_bus_supervisor(std::uint32_t now_ms, bool allow_link_reset);
     void update_led(std::uint32_t now_ms);
     commissioning::Snapshot drain_snapshots();
     commissioning::InputSnapshot drain_input_snapshots();
 
-    using Facade = KnxFacade<Esp32IdfPlatform, Bau07B0>;
+    using Facade = KnxFacade<KnxUartPlatform, Bau07B0>;
 
-    Esp32IdfPlatform platform_{board::knx_uart};
+    KnxUartPlatform platform_{board::knx_uart};
     Bau07B0 bau_{platform_};
     Facade knx_{bau_};
     Queue<control::Command>& commands_;
@@ -57,7 +71,7 @@ private:
     adc_oneshot_unit_handle_t adc_ = nullptr;
     adc_cali_handle_t adc_cali_ = nullptr;
     device::FrontPanel panel_;
-    device::DaliPsuMonitor psu_monitor_;
+    device::KnxBusSupervisor bus_supervisor_;
     device::LedColours shown_{};
     bool led_written_ = false;
     NetworkServices* net_ = nullptr;

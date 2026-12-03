@@ -26,7 +26,7 @@ no longer matches this release.
 | Board | Size | Layers | Thickness | Position in the case | Folder |
 |---|---|---|---|---|---|
 | **Breakaway Panel (`panel`)** | **55.6 x 78.0 mm** | **4** | **1.2 mm** | **Combined `main` + `ui` on one PCB with mouse-bite breakaway tabs (1 PCB + 1 PCBA order)** | **`panel/`** |
-| Main (`main`) | 39.8 x 78.0 mm | 4 | 1.2 mm | vertical along the left side wall (two-sided): tall parts on the front (+x: KNX/AUX/DALI push-in pin strips, 470 uF SMD cap, 220 uH inductor, XIAO on 5 mm sockets with 5 V buck underneath, REC3-2415SRW/H2/A/CTRL, JP1, DALI bridge/pass transistor/optocouplers, UI FFC), low SMD parts on the back (-x, inside the THT solder-tail shadow: NCN5130 + crystal + passives, DALI TX/RX passives & transistors) | `main/` |
+| Main (`main`) | 39.8 x 78.0 mm | 4 | 1.2 mm | vertical along the left side wall (two-sided): tall parts on the front (+x: KNX/AUX/DALI push-in pin strips, 470 uF SMD cap, 220 uH inductor, XIAO on 5 mm sockets with 5 V buck underneath, REM3-2415S/A/CTRL, JP1, DALI bridge/pass transistor/optocouplers, UI FFC), low SMD parts on the back (-x, inside the THT solder-tail shadow: NCN5130 + crystal + passives, DALI TX/RX passives & transistors) | `main/` |
 | UI (`ui`) | 13.8 x 40.5 mm | 4 | 1.2 mm | snapped into the cover protrusion: 0.96" 64x128 portrait SSD1312 OLED (QG-6428TSWCG02 / JLX12864OLED-S096W / NFP1312-15AY, 14.0 x 28.0 mm) soldered to the 14-pad 0.62 mm pitch footprint on the back with 3.3 V charge-pump passives, two Omron B3U-1000P buttons with 1.4 mm protruding caps, three RGB LEDs in a row below the buttons, 8-pin FFC to main | `ui/` |
 
 A single 8-pin 0.5 mm **Type B (reverse / opposite-side contacts)** FFC cable (`SHOU HAN FFC-0.5-8P-50mm-B`, LCSC `C42416274`, 50 mm) connects `main` J4 to `ui` J1 (since both `J4` and `J1` are bottom-contact FFC connectors with Pin 1 on the same side, a Type B reverse cable connects Pin 1 `+3V3` to Pin 1 `+3V3`).
@@ -68,7 +68,7 @@ For one complete gateway (all boards and hand-fit parts), in this folder:
   **Quantity**). Every board part plus the hand-fit parts LCSC sells; one line per LCSC number,
   designators as `board:ref`. Multiply the quantities for more gateways; LCSC rounds up to each
   part's minimum order.
-- `order_elsewhere.csv`: the electronics LCSC does not sell (XIAO, REC3, converters, Phoenix pin
+- `order_elsewhere.csv`: the electronics LCSC does not sell (XIAO, REM3, converters, Phoenix pin
   strips and plugs, OLED, cable), with every Mouser / Digi-Key / TME number. A cell may list
   alternatives, e.g. `713-102010636 (or 713-113991254)`; buy one of them.
 - `assembly_parts.csv`: everything not placed by the assembler, with a **Kind** column:
@@ -95,7 +95,7 @@ Not needed when JLCPCB assembles the boards: then order only the hand-fit lines.
   with a 2-2.5 mm flat screwdriver to release a wire. Strip 8-9 mm,
   0.14-1.5 mm2. Rated 160 V (overvoltage cat. III) / 320 V (cat. II): fine for
   DALI, not for a 230 V circuit.
-- `main` U3: RECOM **REC3-2415SRW/H2/A/CTRL** (or **REC3-2415SRW/H4/A/M/CTRL**, DIP-24, A pinning with pin 1 CTRL; clip unused pins 3 and 11 flush before soldering; or Mean Well **SCWN06B-15** / **SCW03B-15** if software PSU shut-off is not needed).
+- `main` U3: RECOM **REM3-2415S/A/CTRL** (or **REM3-2415SW/A/CTRL**, 5 kVAC/1 min reinforced / 2xMOPP @ 250 VAC, 8 mm internal creepage, DIP-24 A pinning with pin 1 CTRL; clip unused pin 11 flush if fitted).
 - `main` U8: Seeed **XIAO ESP32C6 Pre-Soldered (SKU 102010636)** in two 1x7
   5.0 mm female headers (`assembly_parts.csv`).
 

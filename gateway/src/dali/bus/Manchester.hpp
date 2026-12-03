@@ -36,6 +36,12 @@ struct EncodedFrame {
 // stop symbol. Returns an empty EncodedFrame for unsupported lengths.
 EncodedFrame encode_frame(std::uint32_t value, std::uint8_t bits) noexcept;
 
+// Shifts every Active->Idle edge earlier by `trim_us` (clamped to
+// [0, timing::tx_active_trim_max_us]) so each Active run shrinks and the
+// immediately following Idle run grows by the same amount, keeping the bit
+// period and total frame duration constant (E13 opto turn-off compensation).
+EncodedFrame apply_tx_active_trim(const EncodedFrame& frame, std::uint32_t trim_us) noexcept;
+
 struct ReceivedFrame {
     std::uint32_t value;
     std::uint8_t bits;

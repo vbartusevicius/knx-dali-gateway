@@ -306,23 +306,25 @@ struct RmtDaliBus::Impl final : dali::bus::LinkLayer::Sink {
     // LinkLayer::Sink ------------------------------------------------------
 
     void start_transmit(const dali::bus::EncodedFrame& frame) override {
+        const dali::bus::EncodedFrame trimmed =
+            dali::bus::apply_tx_active_trim(frame, config_.tx_active_trim_us);
         std::size_t count = 0;
         std::uint8_t i = 0;
-        while (i + 1 < frame.count && count < tx_items_capacity) {
+        while (i + 1 < trimmed.count && count < tx_items_capacity) {
             tx_items_[count++] = {
-                .duration0 = static_cast<std::uint16_t>(frame.symbols[i].us),
-                .level0 = pin_level(frame.symbols[i].level),
-                .duration1 = static_cast<std::uint16_t>(frame.symbols[i + 1].us),
-                .level1 = pin_level(frame.symbols[i + 1].level),
+                .duration0 = static_cast<std::uint16_t>(trimmed.symbols[i].us),
+                .level0 = pin_level(trimmed.symbols[i].level),
+                .duration1 = static_cast<std::uint16_t>(trimmed.symbols[i + 1].us),
+                .level1 = pin_level(trimmed.symbols[i + 1].level),
             };
             i += 2;
         }
-        if (i < frame.count && count < tx_items_capacity) {
+        if (i < trimmed.count && count < tx_items_capacity) {
             // Odd tail: pad with a tiny released-level half so the last
             // symbol is a full word.
             tx_items_[count++] = {
-                .duration0 = static_cast<std::uint16_t>(frame.symbols[i].us),
-                .level0 = pin_level(frame.symbols[i].level),
+                .duration0 = static_cast<std::uint16_t>(trimmed.symbols[i].us),
+                .level0 = pin_level(trimmed.symbols[i].level),
                 .duration1 = 1,
                 .level1 = pin_level(dali::bus::Line::Idle),
             };

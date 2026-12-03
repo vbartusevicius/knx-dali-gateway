@@ -74,7 +74,7 @@ For one complete gateway (all boards and hand-fit parts), in this folder:
   **Quantity**). Every board part plus the hand-fit parts LCSC sells; one line per LCSC number,
   designators as `board:ref`. Multiply the quantities for more gateways; LCSC rounds up to each
   part's minimum order.
-- `order_elsewhere.csv`: the electronics LCSC does not sell (XIAO, REC3, converters, Phoenix pin
+- `order_elsewhere.csv`: the electronics LCSC does not sell (XIAO, REM3, converters, Phoenix pin
   strips and plugs, OLED, cable), with every Mouser / Digi-Key / TME number. A cell may list
   alternatives, e.g. `713-102010636 (or 713-113991254)`; buy one of them.
 - `assembly_parts.csv`: everything not placed by the assembler, with a **Kind** column:
@@ -88,7 +88,7 @@ Not needed when JLCPCB assembles the boards: then order only the hand-fit lines.
 Three flat faces carry the legend (3 mm letters, 0.6 mm deep): bottom shoulder (KNX only: the keyed plug fits one way round), front (SCROLL,
 RESET; the LEDs are unmarked: STATUS, KNX, DALI from left to right) and top shoulder (- + "20-32V" and DA DA "BUS", enclosed by one bracket
 with DALI in its bar: this input feeds only the internal DALI bus supply,
-not the gateway). 20-32 V keeps margin to the REC3 start-up (18 V max plus
+not the gateway). 20-32 V keeps margin to the REM3 start-up (18 V max plus
 the SS16 reverse-polarity drop) and to the 33 V PTC/TVS limit; a 24 V
 supply or the MDT STC-1280.01 30 V output are both inside.
 
@@ -103,7 +103,7 @@ supply or the MDT STC-1280.01 30 V output are both inside.
   right wall). It sits directly on the strip, where its sockets meet the pins;
   its wire entries face down, about 2.8 mm inside the open bottom of the
   pocket, and its top stays 1.3 mm behind the bottom shoulder face.
-- Main U3: RECOM REC3-2415SRW/H2/A/CTRL (DIP-24, A pinning with pin 1 CTRL; clip unused pins 3 and 11 flush).
+- Main U3: RECOM REM3-2415S/A/CTRL (or REM3-2415SW/A/CTRL, 5 kVAC/1 min reinforced / 2xMOPP @ 250 VAC, 8 mm internal creepage, DIP-24 A pinning with pin 1 CTRL; clip unused pin 11 flush if fitted).
 - Main C4: 470 uF 35 V, D10 x 16 (SamYoung KMG35V470M10*16 LO, LCSC C165500), **lying down
   on the back**: bend both leads 90 deg 3 mm from the body, insert from the
   back so the body axis is 7 mm below the board (2 mm air gap) and runs

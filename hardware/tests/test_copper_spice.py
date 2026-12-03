@@ -587,8 +587,8 @@ Bsw sw_int gnd V = {V(ea_flt, gnd) * 0.5 * (1.0 + stanh((V(en, gnd) - 1.21) / 0.
 Rsw sw_int sw 0.15
 .ends
 
-* RECOM REC3-2415SRW/H2/A/CTRL (1=CTRL, 2=VIN_N, 14=VOUT_P, 16=VOUT_N, 22=VIN_P, 23=VIN_P2)
-.subckt SUB_REC3_CTRL ctrl vin_n vout_p vout_n vin_p vin_p2
+* RECOM REM3-2415S/A/CTRL (1=CTRL, 2=VIN_N, 14=VOUT_P, 16=VOUT_N, 22=VIN_P, 23=VIN_P2)
+.subckt SUB_REM3_CTRL ctrl vin_n vout_p vout_n vin_p vin_p2
 Rvp vin_p vin_p2 1m
 Rctrl ctrl vin_n 100k
 Rin vin_p vin_n 12k
@@ -803,10 +803,10 @@ def emit_system_netlist(
                     f"X_{tag} {pnode(bname, ref, '1')} {pnode(bname, ref, '2')} {pnode(bname, ref, '3')} "
                     f"{pnode(bname, ref, '4')} {pnode(bname, ref, '5')} {pnode(bname, ref, '6')} SUB_SCT2400"
                 )
-            elif mpn == "REC3-2415SRW/H2/A/CTRL":
+            elif mpn == "REM3-2415S/A/CTRL":
                 lines.append(
                     f"X_{tag} {pnode(bname, ref, '1')} {pnode(bname, ref, '2')} {pnode(bname, ref, '14')} "
-                    f"{pnode(bname, ref, '16')} {pnode(bname, ref, '22')} {pnode(bname, ref, '23')} SUB_REC3_CTRL"
+                    f"{pnode(bname, ref, '16')} {pnode(bname, ref, '22')} {pnode(bname, ref, '23')} SUB_REM3_CTRL"
                 )
             elif mpn == "TMR 2411":
                 lines.append(
@@ -966,7 +966,7 @@ def test_input_reverse_polarity_and_surge_clamping(sys_ext: StitchedSystem):
     n_knx_in = sys_ext.global_pad_node[("main", "J1", "1")]
     n_knx_prot = find_mpn_pad_node(sys_ext, "NCN5130MNTWG", "6", "main")
     n_aux_in = sys_ext.global_pad_node[("main", "J2", "1")]
-    n_aux_p = find_mpn_pad_node(sys_ext, "REC3-2415SRW/H2/A/CTRL", "22", "main")
+    n_aux_p = find_mpn_pad_node(sys_ext, "REM3-2415S/A/CTRL", "22", "main")
     n_gnda = sys_ext.gnda_node
 
     # 1. Normal +24 V on KNX and +24 V on AUX

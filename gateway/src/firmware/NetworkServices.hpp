@@ -14,7 +14,6 @@ public:
 
     void start() noexcept;
     void start_wifi_setup_portal() noexcept;
-    void emergency_power_down() noexcept;
 
 private:
     static void task_entry(void* arg);

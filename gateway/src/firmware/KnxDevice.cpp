@@ -39,6 +39,43 @@ void show(const device::LedColours& colours) {
 
 }
 
+KnxUartPlatform::KnxUartPlatform(uart_port_t uart_num) : Esp32IdfPlatform(uart_num) {}
+
+void KnxUartPlatform::isolate_pins() noexcept {
+    // E15: detach UART1 TX/RX and hold both as inputs with weak pull-down so
+    // idle-high GPIO16 cannot back-power an unpowered NCN5130 via R9 (1 kOhm).
+    const gpio_config_t isolated_in = {
+        .pin_bit_mask = (1ULL << board::knx_tx) | (1ULL << board::knx_rx),
+        .mode = GPIO_MODE_INPUT,
+        .pull_up_en = GPIO_PULLUP_DISABLE,
+        .pull_down_en = GPIO_PULLDOWN_ENABLE,
+        .intr_type = GPIO_INTR_DISABLE,
+    };
+    gpio_config(&isolated_in);
+}
+
+void KnxUartPlatform::set_isolated(bool isolated) {
+    if (isolated) {
+        isolated_ = true;
+        closeUart();
+        isolate_pins();
+        return;
+    }
+    isolated_ = false;
+    gpio_pulldown_dis(board::knx_tx);
+    gpio_pulldown_dis(board::knx_rx);
+    setupUart();
+    flushUart();
+}
+
+void KnxUartPlatform::setupUart() {
+    if (isolated_) {
+        isolate_pins();
+        return;
+    }
+    Esp32IdfPlatform::setupUart();
+}
+
 KnxDevice::KnxDevice(Queue<control::Command>& commands, Queue<control::StatusEvent>& statuses,
                      Queue<config::Configuration>& configuration, Queue<commissioning::Snapshot>& snapshots,
                      Queue<commissioning::InputSnapshot>& input_snapshots, NetworkServices* net) noexcept
@@ -116,6 +153,7 @@ device::Buttons KnxDevice::read_buttons() {
 }
 
 void KnxDevice::run() {
+    const bool psu_enabled = runtime_state().network_config().internal_dali_psu_enabled;
     const gpio_config_t supply_ctrl = {
         .pin_bit_mask = 1ULL << board::dali_supply_off,
         .mode = GPIO_MODE_OUTPUT,
@@ -124,12 +162,14 @@ void KnxDevice::run() {
         .intr_type = GPIO_INTR_DISABLE,
     };
     gpio_config(&supply_ctrl);
-    gpio_set_level(board::dali_supply_off, 0);
+    gpio_set_level(board::dali_supply_off, psu_enabled ? 0 : 1);
 
+    // PCB pulls NCN_SAVEB up to +3V3_TRX via 10 kOhm; leave the MCU pull-up
+    // off so an unpowered NCN5130 is not back-powered through SAVEB (E14/E15).
     const gpio_config_t saveb_in = {
         .pin_bit_mask = 1ULL << board::ncn_saveb,
         .mode = GPIO_MODE_INPUT,
-        .pull_up_en = GPIO_PULLUP_ENABLE,
+        .pull_up_en = GPIO_PULLUP_DISABLE,
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
         .intr_type = GPIO_INTR_DISABLE,
     };
@@ -138,15 +178,16 @@ void KnxDevice::run() {
     init_button_adc();
     platform_.knxUartPins(static_cast<std::int8_t>(board::knx_rx), static_cast<std::int8_t>(board::knx_tx));
     platform_.knxUartBaudRate(board::knx_baud);
+    (void)poll_bus_supervisor(now_ms(), false);
     app_.start();
     esp_task_wdt_add(nullptr);
 
     for (;;) {
         esp_task_wdt_reset();
         const auto now = now_ms();
+        update_led(now);
         app_.loop();
         handle_button(now);
-        update_led(now);
         vTaskDelay(1);
     }
 }
@@ -190,31 +231,53 @@ void KnxDevice::handle_button(std::uint32_t now) {
     }
 }
 
-void KnxDevice::update_led(std::uint32_t now) {
-    device::DeviceStatus status;
-    status.knx_bus_ok = gpio_get_level(board::ncn_saveb) != 0;
-    if (!status.knx_bus_ok && net_) {
-        net_->emergency_power_down();
-    } else {
-        if (runtime_state().consume_psu_reset_request()) {
-            psu_monitor_.reset_trip();
-        }
-        psu_monitor_.set_internal_psu_enabled(runtime_state().network_config().internal_dali_psu_enabled);
-        const bool rx_pin_high = gpio_get_level(board::dali_rx) != 0;
-        const bool bus_idle_high = board::dali_invert_rx ? !rx_pin_high : rx_pin_high;
-        const auto psu_res = psu_monitor_.sample(bus_idle_high, now);
-        gpio_set_level(board::dali_supply_off, psu_res.supply_off_gpio ? 1 : 0);
-        status.dali = psu_res.dali_led_state;
-        if (psu_res.just_tripped_short) {
-            runtime_state().log().record(diagnostics::LogSource::Dali, diagnostics::LogSeverity::Critical,
-                                         diagnostics::ErrorCode::DaliBusShort, diagnostics::no_address,
-                                         "DALI bus short >=80ms; internal supply latched OFF", now);
-        } else if (psu_res.just_lost_external_power) {
-            runtime_state().log().record(diagnostics::LogSource::Dali, diagnostics::LogSeverity::Error,
-                                         diagnostics::ErrorCode::DaliNoPower, diagnostics::no_address,
-                                         "External DALI bus power absent", now);
+device::KnxBusActions KnxDevice::poll_bus_supervisor(std::uint32_t now, bool allow_link_reset) {
+    const bool saveb_high = gpio_get_level(board::ncn_saveb) != 0;
+    const bool rx_pin_high = gpio_get_level(board::dali_rx) != 0;
+    const bool bus_idle_high = board::dali_invert_rx ? !rx_pin_high : rx_pin_high;
+    const auto actions = bus_supervisor_.sample(
+        {
+            .saveb_high = saveb_high,
+            .dali_bus_idle_high = bus_idle_high,
+            .internal_dali_psu_enabled = runtime_state().network_config().internal_dali_psu_enabled,
+            .reset_psu_trip = runtime_state().consume_psu_reset_request(),
+        },
+        now);
+
+    if (actions.flush_power_loss) {
+        runtime_state().on_power_fail_saveb(now);
+    }
+    if (actions.isolate_uart) {
+        ESP_LOGW(log_tag, "SAVEB low: isolating KNX UART pins");
+        platform_.set_isolated(true);
+    } else if (actions.restore_uart) {
+        ESP_LOGI(log_tag, "SAVEB restored: re-enabling KNX UART");
+        platform_.set_isolated(false);
+        if (allow_link_reset) {
+            if (auto* link = bau_.getDataLinkLayer()) {
+                link->reset();
+            }
         }
     }
+
+    gpio_set_level(board::dali_supply_off, actions.psu.supply_off_gpio ? 1 : 0);
+    if (actions.psu.just_tripped_short) {
+        runtime_state().log().record(diagnostics::LogSource::Dali, diagnostics::LogSeverity::Critical,
+                                     diagnostics::ErrorCode::DaliBusShort, diagnostics::no_address,
+                                     "DALI bus short >=80ms; internal supply latched OFF", now);
+    } else if (actions.psu.just_lost_external_power) {
+        runtime_state().log().record(diagnostics::LogSource::Dali, diagnostics::LogSeverity::Error,
+                                     diagnostics::ErrorCode::DaliNoPower, diagnostics::no_address,
+                                     "External DALI bus power absent", now);
+    }
+    return actions;
+}
+
+void KnxDevice::update_led(std::uint32_t now) {
+    const auto actions = poll_bus_supervisor(now, true);
+    device::DeviceStatus status;
+    status.knx_bus_ok = actions.knx_bus_ok;
+    status.dali = actions.psu.dali_led_state;
     status.knx_prog_mode = knx_.progMode();
     if (status.dali == device::DaliState::Ok) {
         for (const auto byte : latest_snapshot_.faulty) {

@@ -144,10 +144,11 @@ def test_tx_gate_turns_off_within_the_half_bit_tolerance():
 
 TLP383_TURN_OFF_TYP_S = 28e-6      # TLP383 datasheet table 10: toff typ, IF 16 mA, RL 1.9 kOhm (saturated)
 TLP383_TURN_ON_TYP_S = 0.95e-6
-FIRMWARE_TX_ACTIVE_TRIM_S = 0.0     # gateway/src/dali/bus: no edge compensation of active half-bits yet
+FIRMWARE_TX_ACTIVE_TRIM_S = 0.0     # gateway/src/dali/bus/Timing.hpp tx_active_trim_us = 0 until bench-calibrated
 
 
-@pytest.mark.xfail(strict=True, reason="review-2026-10-23 E13: needs firmware TX edge compensation; open")
+@pytest.mark.xfail(strict=True, reason="review-2026-10-23 E13: firmware trim hook implemented (tx_active_trim_us=0); "
+                                       "bench oscilloscope calibration required across TLP383 toff spread")
 def test_tx_active_half_bit_stays_inside_the_transmitter_window():
     """The TX opto runs saturated (6 mA LED, about 1 mA collector), so its
     storage time adds to the gate discharge on every active half-bit."""

@@ -24,14 +24,14 @@
 - item: Isolated DALI DC-DC converter (hand-soldered)
   qty: 1
   kind: electronics
-  part: RECOM REC3-2415SRW/H2/A/CTRL (or /H4/A/M/CTRL; or Mean Well SCWN06B-15 / SCW03B-15
-    without CTRL)
-  description: 24 V -> 15 V 3 W isolated DC-DC converter, DIP-24 A-pinning with pin
-    1 CTRL (main U3; clip unused pins 3 and 11 flush before soldering)
-  mouser: 919-REC3-2415SRWH2AC (or 709-SCW03B-15 / 709-SCWN06B-15)
-  digikey: 945-1695-5-ND (or 1866-4410-ND / 1866-4346-ND)
-  tme: REC3-2415SRWZ/H4/A (or SCWN06B-15)
-  source: Digi-Key / Mouser / TME
+  part: RECOM REM3-2415S/A/CTRL (or REM3-2415SW/A/CTRL 9-36 V wide input)
+  description: 24 V -> 15 V 3 W reinforced isolated DC-DC converter (5 kVAC/1 min,
+    2xMOPP @ 250 VAC, 8 mm creepage), DIP-24 A-pinning with pin 1 CTRL (main U3; clip
+    unused pin 11 flush if fitted)
+  mouser: 919-REM3-2415SACTRL (or 919-REM3-2415SWACTRL)
+  digikey: REM3-2415S/A/CTRL-ND (or REM3-2415SW/A/CTRL-ND)
+  tme: '-'
+  source: Mouser / Digi-Key / Newark (40Y1254) / RECOM
 - item: AUX-to-core isolated DC-DC converter (hand-soldered)
   qty: 1
   kind: electronics
@@ -111,7 +111,7 @@
   kind: utility
   part: flush cutters
   description: after soldering, cut every through-hole lead on main to <= 1.5 mm above
-    the back copper (REC3, sockets, PST strips, JP1); the cover wall is 2.0 mm away
+    the back copper (REM3, sockets, PST strips, JP1); the cover wall is 2.0 mm away
   mouser: '-'
   digikey: '-'
   tme: '-'

@@ -120,7 +120,7 @@ def collect_assembly_parts(variant, spec):
                 entry["locs"].append(f"{b} {p['ref']}")
 
     items = []
-    # 1. Hand-fitted board parts (XIAO, REC3, PST 1,0 pin strips, THT OLED)
+    # 1. Hand-fitted board parts (XIAO, REM3, PST 1,0 pin strips, THT OLED)
     if "102010636" in hand_by_mpn:
         locs = ", ".join(hand_by_mpn["102010636"]["locs"])
         sock_h = "5.0 mm" if variant == "v3" else "8.5 mm"
@@ -147,19 +147,19 @@ def collect_assembly_parts(variant, spec):
             "tme": "-" if variant == "v3" else "ZL262-7SG (LCSC C54876729)",
             "source": "Mouser / Digi-Key / TME / LCSC",
         })
-    for dcdc_mpn in ("REC3-2415SRW/H2/A/CTRL",):
+    for dcdc_mpn in ("REM3-2415S/A/CTRL",):
         if dcdc_mpn in hand_by_mpn:
             locs = ", ".join(hand_by_mpn[dcdc_mpn]["locs"])
             items.append({
                 "item": "Isolated DALI DC-DC converter (hand-soldered)",
                 "qty": len(hand_by_mpn[dcdc_mpn]["locs"]),
                 "kind": "electronics",
-                "part": "RECOM REC3-2415SRW/H2/A/CTRL (or /H4/A/M/CTRL; or Mean Well SCWN06B-15 / SCW03B-15 without CTRL)",
-                "description": f"24 V -> 15 V 3 W isolated DC-DC converter, DIP-24 A-pinning with pin 1 CTRL ({locs}; clip unused pins 3 and 11 flush before soldering)",
-                "mouser": "919-REC3-2415SRWH2AC (or 709-SCW03B-15 / 709-SCWN06B-15)",
-                "digikey": "945-1695-5-ND (or 1866-4410-ND / 1866-4346-ND)",
-                "tme": "REC3-2415SRWZ/H4/A (or SCWN06B-15)",
-                "source": "Digi-Key / Mouser / TME",
+                "part": "RECOM REM3-2415S/A/CTRL (or REM3-2415SW/A/CTRL 9-36 V wide input)",
+                "description": f"24 V -> 15 V 3 W reinforced isolated DC-DC converter (5 kVAC/1 min, 2xMOPP @ 250 VAC, 8 mm creepage), DIP-24 A-pinning with pin 1 CTRL ({locs}; clip unused pin 11 flush if fitted)",
+                "mouser": "919-REM3-2415SACTRL (or 919-REM3-2415SWACTRL)",
+                "digikey": "REM3-2415S/A/CTRL-ND (or REM3-2415SW/A/CTRL-ND)",
+                "tme": "-",
+                "source": "Mouser / Digi-Key / Newark (40Y1254) / RECOM",
             })
     for mpn, part_text, mouser, digikey, tme in (
             ("TRN 3-2411", "TRACO TRN 3-2411 (18-36 V in, 5 V 600 mA, 1.6 kVDC, SIP 11.9 x 7.7 x 11.0)",
@@ -277,7 +277,7 @@ def collect_assembly_parts(variant, spec):
             "kind": "utility",
             "part": "flush cutters",
             "description": f"after soldering, cut every through-hole lead on main to <= {trim} mm above the back "
-                           "copper (REC3, sockets, PST strips, JP1); the cover wall is 2.0 mm away",
+                           "copper (REM3, sockets, PST strips, JP1); the cover wall is 2.0 mm away",
             "mouser": "-",
             "digikey": "-",
             "tme": "-",

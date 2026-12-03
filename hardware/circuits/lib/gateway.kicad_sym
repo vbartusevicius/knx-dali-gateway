@@ -65,7 +65,7 @@
     (property "Reference" "U" (at 0 10.16 0) (effects (font (size 1.27 1.27))))
     (property "Value" "DCDC_DIP24_CTRL" (at 0 7.62 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (property "Datasheet" "RECOM REC3-RW /CTRL option (A pinning): 2kVDC/1s, 1kVAC/1min functional isolation; CTRL referred to -Vin: open or 0-1.2V on, 2.2-12V off" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "RECOM REM3 /CTRL option (A pinning): 5kVAC/1min reinforced isolation (2xMOPP @ 250VAC, 8mm clr/crp); CTRL referred to -Vin: open or 0-1.2V on, 2.2-12V off" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (symbol "DCDC_DIP24_CTRL_0_1"
       (rectangle (start -7.62 7.62) (end 7.62 -7.62)
         (stroke (width 0.254) (type default)) (fill (type background))))

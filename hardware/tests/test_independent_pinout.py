@@ -164,7 +164,7 @@ MPN_WINDING_SIGN: dict[str, tuple[int, set[int]]] = {
     "SN74AHCT1G125DBVR": (+1, set()),      # TI SOT-23-5 (DBV): pins 1..5 CCW
     "TLV803MDBZR-TP": (+1, set()),         # SOT-23-3: pins 1..3 CCW
     "TLP383(D4BLLTL,E": (+1, set()),       # Toshiba SO-6L: pins 1, 3, 4, 6 CCW
-    "REC3-2415SRW/H2/A/CTRL": (+1, set()), # RECOM DIP-24: pins 1, 2, 14, 16, 22, 23 CCW
+    "REM3-2415S/A/CTRL": (+1, set()),      # RECOM DIP-24: pins 1, 2, 14, 16, 22, 23 CCW
     "102010636": (+1, set()),              # Seeed XIAO ESP32C6: pins 1..14 CCW
     "BC847B": (+1, set()),                 # SOT-23 NPN: pins 1..3 CCW
     "BC857C": (+1, set()),                 # SOT-23 PNP: pins 1..3 CCW
@@ -309,7 +309,7 @@ def test_independent_mpn_pin_roles(assembly):
                 assert any(v.startswith("100k") and o == "VFILT" for _, v, o in en_res)
                 assert any(v.startswith("10k") and o == "GND" for _, v, o in en_res)
 
-            elif mpn == "REC3-2415SRW/H2/A/CTRL":
+            elif mpn == "REM3-2415S/A/CTRL":
                 # DIP-24 A-pinning: 1=CTRL, 2=-Vin, 14=+Vout, 16=-Vout, 22=+Vin, 23=+Vin
                 assert nets["2"] == "GNDA"
                 assert nets["14"] == "DALI_ISO15V"
@@ -415,7 +415,7 @@ def test_independent_mpn_pin_roles(assembly):
                 assert nets["1"] == "+5V" and nets["3"] == "GND" and nets["4"] != ""
 
     required = {
-        "NCN5130MNTWG", "SCT2400TVBR", "REC3-2415SRW/H2/A/CTRL",
+        "NCN5130MNTWG", "SCT2400TVBR", "REM3-2415S/A/CTRL",
         "TLV803MDBZR-TP", "LM66100DCKR", "SN74AHCT1G125DBVR",
         "TLP383(D4BLLTL,E", "102010636", "MJD45H11", "BC857C",
         "BC847B", "IRLML0060TRPBF", "2N7002", "AO3401A",

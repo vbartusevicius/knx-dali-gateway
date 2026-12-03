@@ -1,4 +1,4 @@
-"""DALI block: AUX input protection + isolated DC-DC (RECOM REC3-2415SRW/H2/A/CTRL 15V)
+"""DALI block: AUX input protection + isolated DC-DC (RECOM REM3-2415S/A/CTRL 15V, 5kVAC reinforced)
 + two-transistor current limiter (~180 mA) + supply jumpers + bridge
 rectifier + opto-isolated TX (bootstrap reservoir) + RX (zener threshold).
 
@@ -53,7 +53,7 @@ bus current was in stock):
 AUX protection:
   PTC 1812L110/33 (1.1A hold, 33V) + reverse-polarity Schottky + TVS SMAJ33A.
   DALI-side TVS SMAJ24A across DA_P-GNDD (24VWM > 22.5V bus max).
-  Residual risk: REC3 36V max; AUX TVS V_BR=36.7V slightly exceeds it.
+  REM3 abs max input is 50V/3s (continuous max 36V); SMAJ33A V_C=53.3V at peak surge.
 """
 
 from common import block, part, power, power_flag, src
@@ -114,31 +114,31 @@ def build(gnd, v3, *, include_interface=True, terminals=True, input_stage=True, 
                       source="spec.yaml terminals.aux_dc"), ref="J2")
     aux_in = aux_protection(gnda, aux_fused, aux_p, j2 if terminals else None) if input_stage else None
 
-    # --- Isolated DC-DC: RECOM REC3-2415SRW/H2/A/CTRL (15V output, 2-4kV isolated) ---
+    # --- Isolated DC-DC: RECOM REM3-2415S/A/CTRL (15V output, 5kVAC/1min reinforced, 2xMOPP) ---
     block("dcdc_iso")
     c_aux_in = cap("10u 50V",
-                   src(source="RECOM REC3-RW datasheet: input cap 10uF"),
+                   src(source="RECOM REM3 datasheet: input cap 10uF"),
                    footprint=C0805)
     c_aux_in[1] += aux_p
     c_aux_in[2] += gnda
     if supply_off is not None:
-        u3 = part("gateway", "DCDC_DIP24_CTRL", "REC3-2415SRW/H2/A/CTRL 24V->15V 3W iso", DCDC_DIP24_CTRL_FP,
-                  src(mpn="REC3-2415SRW/H2/A/CTRL", mfr="RECOM", hand=True,
-                      source="RECOM REC3-RW datasheet: 18-36V in, 15V 200mA out, 2kVDC/4kVDC (/H4) isolated, "
-                             "DIP-24 A-pinning with pin 1 CTRL"))
+        u3 = part("gateway", "DCDC_DIP24_CTRL", "REM3-2415S/A/CTRL 24V->15V 3W iso", DCDC_DIP24_CTRL_FP,
+                  src(mpn="REM3-2415S/A/CTRL", mfr="RECOM", hand=True,
+                      source="RECOM REM3 datasheet: 18-36V in (50V/3s abs max), 15V 200mA out, "
+                             "5kVAC/1min reinforced (2xMOPP @ 250VAC, 8mm clr/crp), DIP-24 A-pinning with pin 1 CTRL"))
         supply_off_switch(gnd, gnda, aux_p, u3["CTRL"], supply_off)
     else:
-        u3 = part("gateway", "DCDC_DIP24", "REC3-2415SRW/H2/A 24V->15V 3W iso",
+        u3 = part("gateway", "DCDC_DIP24", "REM3-2415S/A 24V->15V 3W iso",
                   DCDC_DIP24_FP,
-                  src(mpn="REC3-2415SRW/H2/A", mfr="RECOM", hand=True,
-                      source="RECOM REC3-RW datasheet: 18-36V in, 15V 200mA out, "
-                             "2kVDC/4kVDC isolated, DIP-24 A-pinning"))
+                  src(mpn="REM3-2415S/A", mfr="RECOM", hand=True,
+                      source="RECOM REM3 datasheet: 18-36V in (50V/3s abs max), 15V 200mA out, "
+                             "5kVAC/1min reinforced (2xMOPP @ 250VAC, 8mm clr/crp), DIP-24 A-pinning"))
     u3["+Vin"] += aux_p
     u3["-Vin"] += gnda
     u3["+Vout"] += iso15
     u3["-Vout"] += gndd
     c_iso_out = cap("10u 25V",
-                    src(source="RECOM REC3-RW datasheet: output cap 10uF 25V"),
+                    src(source="RECOM REM3 datasheet: output cap 10uF 25V (max C_load 100uF)"),
                     footprint=C0805)
     c_iso_out[1] += iso15
     c_iso_out[2] += gndd
@@ -208,7 +208,7 @@ def aux_protection(gnda, aux_fused, aux_p, terminal=None):
     board its pin 1 feeds the PTC; otherwise the PTC input is AUX_IN."""
     f1 = part("Device", "Polyfuse", "1.1A", FUSE1812,
               src(mpn="1812L110/33MR", mfr="Littelfuse", lcsc="C142747",
-                  source="AUX PTC 1812 1.1A hold 33V; REC3 input protection"))
+                  source="AUX PTC 1812 1.1A hold 33V; REM3 input protection"))
     f1.fields["Place"] = "aux_fuse"
     if terminal is not None:
         terminal[1] += f1[1]
@@ -227,14 +227,14 @@ def aux_protection(gnda, aux_fused, aux_p, terminal=None):
     d_aux_tvs = part("Device", "D_Zener", "SMAJ33A", D_SMA,
                      src(mpn="SMAJ33A", mfr="Littelfuse", lcsc="C113966",
                          source="AUX TVS, unidirectional; V_RWM=33V V_BR=36.7V "
-                                "V_C=53.3V; residual risk: REC3 36V max"))
+                                "V_C=53.3V; REM3 50V/3s abs max (36V cont.)"))
     d_aux_tvs["K"] += aux_p
     d_aux_tvs["A"] += gnda
     return aux_in
 
 
 def supply_off_switch(gnd, gnda, aux_p, ctrl, supply_off):
-    """REC3 CTRL (RECOM REC3-RW datasheet, referred to -Vin): open or 0-1.2 V = on,
+    """REM3 CTRL (RECOM REM3 datasheet, referred to -Vin): open or 0-1.2 V = on,
     2.2-12 V = off, -0.5..1 mA. The optocoupler closes AUX_P -> 10k -> CTRL with
     a 5.6 V zener to -Vin: 1.4 mA (20 V) to 2.6 mA (32 V) holds CTRL at about
     5.6 V. Unpowered or idle, CTRL stays open: the supply defaults on."""

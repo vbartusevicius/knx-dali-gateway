@@ -9,6 +9,7 @@
 
 namespace {
 
+using gateway::dali::bus::apply_tx_active_trim;
 using gateway::dali::bus::Decoded;
 using gateway::dali::bus::encode_frame;
 using gateway::dali::bus::EncodedFrame;
@@ -100,6 +101,103 @@ void test_encode_rejects_bad_lengths() {
     TEST_ASSERT_EQUAL_UINT8(0, encode_frame(0, 0).count);
     TEST_ASSERT_EQUAL_UINT8(0, encode_frame(0, 7).count);
     TEST_ASSERT_EQUAL_UINT8(0, encode_frame(0, 32).count);
+}
+
+std::uint32_t total_duration_us(const EncodedFrame& frame) {
+    std::uint32_t sum = 0;
+    for (std::uint8_t i = 0; i < frame.count; ++i) {
+        sum += frame.symbols[i].us;
+    }
+    return sum;
+}
+
+void test_tx_active_trim_zero_is_identity() {
+    const auto nominal = encode_frame(0xA55A, 16);
+    const auto trimmed = apply_tx_active_trim(nominal, 0);
+    TEST_ASSERT_EQUAL_UINT8(nominal.count, trimmed.count);
+    for (std::uint8_t i = 0; i < nominal.count; ++i) {
+        TEST_ASSERT_EQUAL(nominal.symbols[i].level, trimmed.symbols[i].level);
+        TEST_ASSERT_EQUAL_UINT32(nominal.symbols[i].us, trimmed.symbols[i].us);
+    }
+}
+
+void test_tx_active_trim_preserves_bit_period_and_frame_duration() {
+    constexpr std::uint32_t trim = 38;  // predicted E13 TLP383 + MOSFET turn-off stretch
+    const std::pair<std::uint32_t, std::uint8_t> vectors[] = {
+        {0xFF, 8},
+        {0x00, 8},
+        {0xAA55, 16},
+        {0xFFFE1D, 24},
+    };
+    for (const auto& vector : vectors) {
+        const auto nominal = encode_frame(vector.first, vector.second);
+        const auto trimmed = apply_tx_active_trim(nominal, trim);
+        TEST_ASSERT_EQUAL_UINT8(nominal.count, trimmed.count);
+        TEST_ASSERT_EQUAL_UINT32(total_duration_us(nominal), total_duration_us(trimmed));
+        for (std::uint8_t i = 0; i < nominal.count; ++i) {
+            TEST_ASSERT_EQUAL(nominal.symbols[i].level, trimmed.symbols[i].level);
+            if (nominal.symbols[i].level == Line::Active) {
+                TEST_ASSERT_EQUAL_UINT32(nominal.symbols[i].us - trim, trimmed.symbols[i].us);
+            } else {
+                TEST_ASSERT_EQUAL_UINT32(nominal.symbols[i].us + trim, trimmed.symbols[i].us);
+            }
+        }
+        // For 0xFF (alternating 1*Te active/idle), every bit cell keeps exact 2 * Te (834 us).
+        if (vector.first == 0xFF && vector.second == 8) {
+            for (std::uint8_t i = 0; i + 2 < trimmed.count; i += 2) {
+                TEST_ASSERT_EQUAL_UINT32(2 * te_us, trimmed.symbols[i].us + trimmed.symbols[i + 1].us);
+            }
+        }
+        // Simulating physical +38 us Active stretch / -38 us Idle shrink recovers nominal waveform.
+        ManchesterDecoder decoder;
+        std::optional<Decoded> out;
+        for (std::uint8_t i = 0; i < trimmed.count; ++i) {
+            const std::uint32_t wire_us = trimmed.symbols[i].level == Line::Active
+                                              ? trimmed.symbols[i].us + trim
+                                              : trimmed.symbols[i].us - trim;
+            TEST_ASSERT_EQUAL_UINT32(nominal.symbols[i].us, wire_us);
+            if (const auto result = decoder.feed(trimmed.symbols[i].level, wire_us)) {
+                out = result;
+            }
+        }
+        const auto* decoded_frame = frame_of(out);
+        TEST_ASSERT_NOT_NULL(decoded_frame);
+        TEST_ASSERT_EQUAL_UINT32(vector.first, decoded_frame->value);
+        TEST_ASSERT_EQUAL_UINT8(vector.second, decoded_frame->bits);
+    }
+}
+
+void test_tx_active_trim_clamps_to_bound_and_avoids_underflow() {
+    const auto nominal = encode_frame(0xA55A, 16);
+    const auto clamped = apply_tx_active_trim(nominal, tx_active_trim_max_us + 200);
+    TEST_ASSERT_EQUAL_UINT32(total_duration_us(nominal), total_duration_us(clamped));
+    for (std::uint8_t i = 0; i < nominal.count; ++i) {
+        if (nominal.symbols[i].level == Line::Active) {
+            TEST_ASSERT_EQUAL_UINT32(nominal.symbols[i].us - tx_active_trim_max_us, clamped.symbols[i].us);
+        } else {
+            TEST_ASSERT_EQUAL_UINT32(nominal.symbols[i].us + tx_active_trim_max_us, clamped.symbols[i].us);
+        }
+    }
+    // Even at the upper clamp bound with zero hardware stretch, the waveform stays decodable.
+    ManchesterDecoder decoder;
+    std::optional<Decoded> out;
+    for (std::uint8_t i = 0; i < clamped.count; ++i) {
+        if (const auto result = decoder.feed(clamped.symbols[i].level, clamped.symbols[i].us)) {
+            out = result;
+        }
+    }
+    const auto* decoded_frame = frame_of(out);
+    TEST_ASSERT_NOT_NULL(decoded_frame);
+    TEST_ASSERT_EQUAL_UINT32(0xA55A, decoded_frame->value);
+
+    // Synthetic short active run must never underflow.
+    EncodedFrame short_frame{};
+    short_frame.symbols[0] = {Line::Active, 10};
+    short_frame.symbols[1] = {Line::Idle, 417};
+    short_frame.count = 2;
+    const auto safe = apply_tx_active_trim(short_frame, 30);
+    TEST_ASSERT_EQUAL_UINT32(10, safe.symbols[0].us);
+    TEST_ASSERT_EQUAL_UINT32(417, safe.symbols[1].us);
 }
 
 // -- decoder: round trips ---------------------------------------------------
@@ -524,6 +622,9 @@ void run_bus_tests() {
     RUN_TEST(test_encode_8bit_all_ones_is_alternating);
     RUN_TEST(test_encode_8bit_zero_merges_double_idle);
     RUN_TEST(test_encode_rejects_bad_lengths);
+    RUN_TEST(test_tx_active_trim_zero_is_identity);
+    RUN_TEST(test_tx_active_trim_preserves_bit_period_and_frame_duration);
+    RUN_TEST(test_tx_active_trim_clamps_to_bound_and_avoids_underflow);
     RUN_TEST(test_round_trip_frames);
     RUN_TEST(test_decoder_accepts_tolerance_edges);
     RUN_TEST(test_decoder_rejects_out_of_window_durations);

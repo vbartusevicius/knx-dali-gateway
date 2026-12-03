@@ -27,6 +27,20 @@ inline constexpr std::uint32_t rx_full_max_us = 1000;
 // Anything longer is idle (level high) or a bus fault/garbage (level low).
 inline constexpr std::uint32_t idle_min_us = 1001;
 
+// Pre-compensation for asymmetric TX optocoupler + MOSFET turn-off delay
+// (review-2026-10-23 E13): shortens each active-low run and lengthens the
+// immediately following idle-high run by the same amount so the bit period
+// (2 * Te = 834 us, nominal 833.3 us) stays constant. Kept at 0 until
+// calibrated on an oscilloscope (bench/bringup-v3.md Stage 2); TLP383 has no
+// datasheet min/max t_off bounds.
+inline constexpr std::uint32_t tx_active_trim_max_us = 60;
+inline constexpr std::uint32_t tx_active_trim_us = 0;
+static_assert(tx_active_trim_us <= tx_active_trim_max_us, "tx_active_trim_us exceeds bound");
+static_assert(tx_active_trim_max_us <= te_us - rx_half_min_us,
+              "tx_active_trim_max_us must keep trimmed active half-bits inside the receiver window");
+static_assert(tx_active_trim_max_us <= rx_half_max_us - te_us,
+              "tx_active_trim_max_us must keep trimmed idle half-bits inside the receiver window");
+
 // Stop condition / inter-frame idle: the bus stays high at least this long
 // after every frame.
 inline constexpr std::uint32_t stop_us = 2400;
