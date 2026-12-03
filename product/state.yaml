@@ -1,0 +1,62 @@
+product_name: KNX-DALI Gateway
+repo: knx-dali-gateway
+active_variant: v3
+portfolio_priority: 2
+commercial_role: "Highest EU B2B/prosumer price umbrella (EUR 200-450+ comps), medium regulatory/licensing friction"
+
+stage: P2_EVT_BRINGUP_AND_FIXES
+physical_units_built: 1 # Early rev C/D boards/prints ordered for rework; current v2/v3 firmware/ETS unvalidated on hardware
+units_sold: 0
+last_pulse_date: "2026-12-03"
+
+next_action: "Close open electrical findings E12-E15 & validate real ETS 5.7/6 TP import + DALI oscilloscope timing via /hardware-product-os:bench-bringup, then run /hardware-product-os:compliance-dossier"
+
+open_blockers:
+  - "Open findings E12-E15 in hardware/docs/review-2026-10-23.md (AUX hot-unplug brownout, 38 us DALI TX opto stretch, SAVEB killing DALI PSU, UART back-power into unpowered NCN5130)"
+  - "ETS 5.7/6 import, online-button JS API, and physical TP-bus programming untested on real hardware"
+  - "DALI RMT timing & sustained bus-short behavior untested on oscilloscope"
+  - "Commercial legal blockers: provisional M-00FA manufacturer ID, KNX/DALI-2 trademark rules, GPL-3.0 firmware obligations (thelsing/knx), CE/EMC/RED"
+  - "Hand-fit cost bottleneck at volume (TRACO TMR 2411 ~$15, REC3, socketed XIAO, hand-folded OLED FPC)"
+
+gates:
+  P0_DIGITAL_TWIN:
+    status: PASS
+    criteria:
+      - item: "v2 (2-DIN) & v3 (1-DIN) boards DRC 0/0 + independent pinout & copper ngspice gates"
+        status: PASS
+        evidence: "hardware/tests/test_independent_pinout.py, hardware/tests/test_copper_spice.py"
+      - item: "Docker KNX/DALI integration lab & native/sanitized C++ tests"
+        status: PASS
+        evidence: "simulation/run-tests.sh"
+      - item: "CadQuery DIN enclosure solids, fit drawings, print rules"
+        status: PASS
+        evidence: "mechanical/tests/"
+
+  P2_EVT_BENCH_PROOF:
+    status: OPEN
+    criteria:
+      - item: "E12, E13, E14, E15 closed with bench measurements (strict-xfail markers removed)"
+        status: OPEN
+        evidence: "hardware/docs/review-2026-10-23.md"
+      - item: "Real ETS 5.7/6 import + TP-bus download verified and logged in bench/results/"
+        status: OPEN
+        evidence: null
+      - item: "DALI bus waveform timing & short-circuit recovery measured on oscilloscope"
+        status: OPEN
+        evidence: null
+
+  P3_DVT_COMPLIANCE_AND_COST:
+    status: NOT_STARTED
+    criteria:
+      - item: "Compliance & IP strategy finalized (KNX/DALI naming, GPL-3.0 source offer, CE/EMC/RED)"
+        status: OPEN
+        evidence: null
+      - item: "Volume BOM cost-down (SMT isolated DC-DC & bare ESP32-C6) hits >= 60% GM @ qty 100"
+        status: OPEN
+        evidence: null
+
+reviews:
+  - "hardware/docs/review-2026-10-22.md"
+  - "hardware/docs/review-2026-10-23.md"
+orders: []
+bench_results: []

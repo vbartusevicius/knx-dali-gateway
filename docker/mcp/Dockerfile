@@ -4,7 +4,7 @@
 # tool runs Freerouting 2.5.0 on Java 25, so both stay in this image only.
 FROM --platform=linux/amd64 eclipse-temurin:25.0.4.1_1-jre AS jre
 
-FROM eda
+FROM --platform=linux/amd64 eda
 
 COPY --from=jre /opt/java/openjdk /opt/java/openjdk
 ENV JAVA_HOME=/opt/java/openjdk \

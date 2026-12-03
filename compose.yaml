@@ -3,6 +3,8 @@
 #   docker compose --profile knxprod   run --rm producer ...
 #   docker compose --profile lab       run --rm tests
 #   docker compose --profile hardware  run --rm eda ...   (also routes: layout.py <board> route)
+#   docker compose --profile hardware-native run --rm eda-native ...  (arm64 hosts only)
+#   docker compose --profile firmware  run --rm firmware "pio test -d gateway -e native"
 #   docker compose --profile viewers   up
 #   docker compose --profile lint      run --rm lint check .
 #   docker compose --profile lint      run --rm cpp-lint gateway/scripts/check_cpp.sh
@@ -79,6 +81,21 @@ services:
       dockerfile: docker/eda/Dockerfile
     volumes: [".:/work"]
     working_dir: /work
+    entrypoint: ["/bin/bash", "-c"]
+
+  # Native arm64 EDA toolchain for Apple Silicon (no amd64 emulation). Kept on
+  # its own profile so `--profile hardware build` on amd64 CI never tries to
+  # build a linux/arm64-only image. The image tag matches AGENTS.md.
+  eda-native:
+    profiles: ["hardware-native"]
+    image: knx-dali-gateway-eda-native:kicad10.0.8
+    platform: linux/arm64
+    build:
+      context: .
+      dockerfile: docker/eda-native/Dockerfile
+    volumes: [".:/work"]
+    working_dir: /work
+    entrypoint: ["/bin/bash", "-c"]
 
   cad:
     profiles: ["hardware"]
@@ -87,6 +104,24 @@ services:
       dockerfile: docker/cad/Dockerfile
     volumes: [".:/work"]
     working_dir: /work
+    entrypoint: ["/bin/bash", "-c"]
+
+  # ---- Firmware (PlatformIO; everything except USB flashing) ---------------
+  # Runs pio test/build/compiledb inside a container. PLATFORMIO_BUILD_DIR is
+  # kept off the mounted repo so container-built Linux binaries never collide
+  # with a host gateway/.pio; core, toolchains and libdeps persist in the
+  # platformio-cache volume. USB serial flashing stays a HOST_OK=1 exception.
+  firmware:
+    profiles: ["firmware"]
+    build:
+      context: .
+      dockerfile: docker/firmware/Dockerfile
+    volumes: [".:/work", "platformio-cache:/root/.platformio"]
+    working_dir: /work
+    environment:
+      PLATFORMIO_BUILD_DIR: /tmp/pio-build
+      PLATFORMIO_LIBDEPS_DIR: /root/.platformio/libdeps
+    entrypoint: ["/bin/bash", "-c"]
 
   # KiCad MCP servers for the agent (stdio; launched by .devin/mcp_config.local.json)
   mcp:
@@ -118,6 +153,7 @@ services:
       dockerfile: docker/cpp-lint/Dockerfile
     volumes: [".:/work", "platformio-cache:/root/.platformio"]
     working_dir: /work
+    entrypoint: ["/bin/bash", "-c"]
 
   # ---- Viewers (opt-in, left running while needed) -------------------------
   stl-viewer:

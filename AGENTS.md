@@ -21,13 +21,13 @@ Component rules: each component owns its source, tests and build config; no root
 
 ## Commands
 
-All non-PlatformIO tools run in Docker through `compose.yaml` profiles; never install KiCad, .NET, Wine, CadQuery etc. on the host. The `eda`/`cad` images use `bash -c`, so pass one quoted string: `docker compose --profile hardware run --rm -T eda "<cmd>"`.
+All tools run in Docker through `compose.yaml` profiles; never install KiCad, .NET, Wine, CadQuery, PlatformIO etc. on the host. The `eda`/`eda-native`/`cad`/`cpp-lint`/`firmware` services use `bash -c`, so pass one quoted string: `docker compose --profile hardware run --rm -T eda "<cmd>"`. The only host exception is USB serial flashing (`esptool.py`/`pio run -t upload`, guarded by `HOST_OK=1`).
 
 | Task | Command (repo root) |
 | --- | --- |
-| Firmware unit tests | `pio test -d gateway -e native` and `-e native_sanitized` |
-| Firmware build (`firmware.bin`, `firmware-full-usb.bin`) | `pio run -d gateway -e dev_c6 -e release_c6` |
-| clangd compile databases | `pio run -d gateway -e dev_c6 -e native -t compiledb`, then restart clangd |
+| Firmware unit tests | `docker compose --profile firmware run --rm -T firmware "pio test -d gateway -e native"` and `-e native_sanitized` |
+| Firmware build (`firmware.bin`, `firmware-full-usb.bin`) | `docker compose --profile firmware run --rm -T -e PLATFORMIO_BUILD_DIR=/work/dist/pio-build firmware "pio run -d gateway -e dev_c6 -e release_c6"` (build dir is `/tmp/pio-build` inside the container by default; pointing it under `/work` keeps the .bin files on the host) |
+| clangd compile databases | host `pio run -d gateway -e dev_c6 -e native -t compiledb` (writes `gateway/.pio`, host-only IDE tooling), then restart clangd |
 | Integration lab | `simulation/run-tests.sh` |
 | ETS header regenerate / staleness check | `knxprod/scripts/generate.sh` / `knxprod/scripts/check.sh` |
 | ETS package | `ETS_CV_DIR=knxprod/ETS knxprod/scripts/package.sh` |
@@ -171,8 +171,9 @@ One root `LICENSE.md` maps folders to SPDX licences (gateway GPL-3.0-or-later; k
 
 ## Docker and tooling
 
-- `eda`: KiCad 10.0.6 (`kicad/kicad:10.0`, amd64 under emulation on arm64), SKiDL, kinet2pcb (quoted `fp-lib-table` workaround in `docker/eda/fix_fp_lib_table.py`), OR-Tools (`cp_model`), `libngspice0`, fastroute (release binary, SHA-256 pinned). `mcp` builds FROM `eda` and adds Java 25 + Freerouting 2.5.0 for KiCAD-MCP-Server's autoroute tool. Pin every stage to `linux/amd64` (an unpinned stage on arm64 copies arm64 binaries into the amd64 image).
-- `knx-dali-gateway-eda-native:kicad10.0.8` (`docker/eda-native/Dockerfile`, built with `docker build --platform linux/arm64 -f docker/eda-native/Dockerfile -t knx-dali-gateway-eda-native:kicad10.0.8 .`, run with `docker run --rm -v "$PWD":/work <tag> "<cmd>"`): native arm64 Ubuntu 24.04 + KiCad 10.0.8 PPA + fastroute linux-arm64; not in compose. On v3 main pcbnew/Gerbers run about 3x and fastroute 1.4x faster than the emulated `eda`, but `kicad-cli pcb drc` ran slower (2.5 s vs 1.7 s). No kicad-packages3d: stock 3D models are missing for STEP exports. Releases still come from `eda`.
+- `eda` (`docker/eda/Dockerfile`, multi-arch, builds for the host arch): Ubuntu 24.04 + KiCad 10.0.8 PPA, SKiDL, kinet2pcb (quoted `fp-lib-table` workaround in `docker/eda/fix_fp_lib_table.py`), OR-Tools (`cp_model`), `libngspice0`, fastroute (release binary, SHA-256 pinned per arch). `mcp` builds `FROM --platform=linux/amd64 eda` and adds Java 25 + Freerouting 2.5.0 for KiCAD-MCP-Server's autoroute tool; keep every stage's platform explicit (an unpinned stage on arm64 copies arm64 binaries into the amd64 image).
+- `eda-native` (compose profile `hardware-native`, `linux/arm64` only, image `knx-dali-gateway-eda-native:kicad10.0.8`): the same stack (including `kicad-packages3d`) on a digest-pinned Ubuntu 24.04 base for reproducible native arm64 runs on Apple Silicon (`docker compose --profile hardware-native run --rm -T eda-native "<cmd>"`). Kept on its own profile so `--profile hardware build` on amd64 CI never tries to build an arm64 image. Releases still come from `eda`.
+- `firmware` (compose profile `firmware`, `docker/firmware/Dockerfile`): PlatformIO 6.2.0 + g++ (with libasan8/libubsan1 for `native_sanitized`) for all non-USB `pio` commands. `platformio-cache:/root/.platformio` persists core/toolchains; `PLATFORMIO_BUILD_DIR=/tmp/pio-build` keeps container binaries out of the host's `gateway/.pio`. USB serial flashing is the `HOST_OK=1` host exception.
 - Router: fastroute v0.1.14 (`parisxmas/fastroute`, GPL-3.0 Rust port of Freerouting, build tool only, not distributed). Freerouting's CLI (`-de X.dsn -do X.ses`) plus `--max-time`, `--multi-start`, `--report=FILE --diagnose` (classifies each unrouted connection as congestion or blocked). Exit 0 even with unrouted connections; the session always holds the best board so far. `route` passes `--router.fanout.enabled=false` (explicit locked ties/bridges/escapes handle fine-pitch pads), `--router.min_trace_width_um=<frame min_track>` (the DSN has no board minimum; otherwise it necks to 0.1 mm) and `--router.neck_width_um=220` (a connection that fails at class width is retried whole at that width; at 0.12 mm an 8 mm +5V run came out). Do not set the minimum to 220 (fewer connections routed) or put the power classes in `--no-neckdown-classes` (J4/U9 power pins blocked). traxide (`h3ll5ur7er/traxide`) was tried on 2026-11-16 and left three U1 nets of v3 main unrouted in every profile.
 - KiCad MCP servers (`docker compose --profile mcp build mcp`, registered in the gitignored `.claude/mcp_config.local.json`, start the agent from the repo root): `kicad` (mcp-server-kicad) and `kicad-pcb-tools` (KiCAD-MCP-Server, needs about a minute before its worker answers).
 - Project agent config lives in `.claude/` for this repo (user choice).
