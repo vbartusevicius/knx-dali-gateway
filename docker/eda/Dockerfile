@@ -1,12 +1,19 @@
-# Multi-arch native EDA image (amd64 & arm64): Ubuntu 24.04 + KiCad 10 PPA
-# (including kicad-packages3d for photorealistic 3D board renders), SKiDL,
-# kinet2pcb, OR-Tools CP-SAT, libngspice0, and fastroute 0.1.14 (GPL-3.0).
-FROM ubuntu:24.04
-
+# Multi-arch native EDA image:
+#   - amd64 (CI): official Docker Hub `kicad/kicad:10.0` (no Launchpad PPA dependency)
+#   - arm64 (Apple Silicon): native Ubuntu 24.04 + KiCad 10 PPA (incl. kicad-packages3d)
 ARG TARGETARCH
+
+FROM kicad/kicad:10.0 AS base-amd64
+USER root
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       python3-pip python3-venv curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM ubuntu:24.04 AS base-arm64
 ARG KICAD_VERSION=10.0.8~ubuntu24.04.1
 ENV DEBIAN_FRONTEND=noninteractive
-
 RUN apt-get update \
     && apt-get install -y --no-install-recommends software-properties-common gpg-agent \
     && add-apt-repository -y ppa:kicad/kicad-10.0-releases \
@@ -17,6 +24,9 @@ RUN apt-get update \
        kicad-packages3d=${KICAD_VERSION} \
        libngspice0 python3-pip python3-venv curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
+
+FROM base-${TARGETARCH} AS final
+ARG TARGETARCH
 
 # The venv shares the system site-packages so that `python3` sees both the
 # distro's pcbnew bindings and the pip-installed SKiDL/kinet2pcb/pytest.
