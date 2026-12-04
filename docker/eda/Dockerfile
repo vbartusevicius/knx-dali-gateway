@@ -1,14 +1,14 @@
 # Multi-arch native EDA image:
-#   - amd64 (CI): official Docker Hub `kicad/kicad:10.0` (no Launchpad PPA dependency)
+#   - amd64 (CI): official Docker Hub `kicad/kicad:10.0-full` (includes KiCad 10 3D models, no Launchpad PPA dependency)
 #   - arm64 (Apple Silicon): native Ubuntu 24.04 + KiCad 10 PPA (incl. kicad-packages3d)
 ARG TARGETARCH
 
-FROM kicad/kicad:10.0 AS base-amd64
+FROM kicad/kicad:10.0-full AS base-amd64
 USER root
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-       kicad-packages3d python3-pip python3-venv curl ca-certificates \
+       python3-pip python3-venv curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 FROM ubuntu:24.04 AS base-arm64
