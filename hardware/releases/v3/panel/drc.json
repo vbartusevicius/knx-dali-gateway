@@ -1,7 +1,7 @@
 {
     "$schema": "https://schemas.kicad.org/drc.v1.json",
     "coordinate_units": "mm",
-    "date": "2026-11-27T20:33:55",
+    "date": "2026-12-07T18:59:34",
     "ignored_checks": [
         {
             "description": "Footprint has no courtyard defined",
@@ -1687,89 +1687,20 @@
             "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
             "items": [
                 {
-                    "description": "NPTH pad of MB11",
-                    "pos": {
-                        "x": 39.949999,
-                        "y": -10.425
-                    },
-                    "uuid": "4bcce85a-6cf1-4ef9-89c6-c3a9ff0e4750"
-                },
-                {
                     "description": "NPTH pad of MB13",
                     "pos": {
                         "x": 39.949999,
                         "y": -9.825
                     },
-                    "uuid": "f1f4e09c-01ef-4f9e-ae67-9df14a35fa38"
-                }
-            ],
-            "severity": "warning",
-            "type": "hole_to_hole"
-        },
-        {
-            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
-            "items": [
+                    "uuid": "8f085275-5001-43c2-a09f-01b7536a09bc"
+                },
                 {
                     "description": "NPTH pad of MB15",
                     "pos": {
                         "x": 39.949999,
                         "y": -9.225
                     },
-                    "uuid": "eeab0fc7-2430-4215-b327-fb7369fc9e65"
-                },
-                {
-                    "description": "NPTH pad of MB13",
-                    "pos": {
-                        "x": 39.949999,
-                        "y": -9.825
-                    },
-                    "uuid": "f1f4e09c-01ef-4f9e-ae67-9df14a35fa38"
-                }
-            ],
-            "severity": "warning",
-            "type": "hole_to_hole"
-        },
-        {
-            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
-            "items": [
-                {
-                    "description": "NPTH pad of MB5",
-                    "pos": {
-                        "x": 39.949999,
-                        "y": -30.075
-                    },
-                    "uuid": "690c217c-0675-4308-993e-599dcf99fa27"
-                },
-                {
-                    "description": "NPTH pad of MB3",
-                    "pos": {
-                        "x": 39.949999,
-                        "y": -30.675
-                    },
-                    "uuid": "c094f047-03e7-4822-adc4-1130a4090854"
-                }
-            ],
-            "severity": "warning",
-            "type": "hole_to_hole"
-        },
-        {
-            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
-            "items": [
-                {
-                    "description": "NPTH pad of MB1",
-                    "pos": {
-                        "x": 39.949999,
-                        "y": -31.275
-                    },
-                    "uuid": "1c22fb33-af0e-430a-87f0-9a9bce4d8bed"
-                },
-                {
-                    "description": "NPTH pad of MB3",
-                    "pos": {
-                        "x": 39.949999,
-                        "y": -30.675
-                    },
-                    "uuid": "c094f047-03e7-4822-adc4-1130a4090854"
+                    "uuid": "a0b9505e-8c18-4001-9bfc-3b7bcb28c5de"
                 }
             ],
             "severity": "warning",
@@ -1784,153 +1715,15 @@
                         "x": 39.949999,
                         "y": -10.425
                     },
-                    "uuid": "4bcce85a-6cf1-4ef9-89c6-c3a9ff0e4750"
+                    "uuid": "2e3e3a24-eecf-4779-93c6-6a5a1fca3b43"
                 },
                 {
-                    "description": "NPTH pad of MB9",
+                    "description": "NPTH pad of MB13",
                     "pos": {
                         "x": 39.949999,
-                        "y": -11.025
-                    },
-                    "uuid": "d973c39c-898b-4554-938b-cd5b3009bbd1"
-                }
-            ],
-            "severity": "warning",
-            "type": "hole_to_hole"
-        },
-        {
-            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
-            "items": [
-                {
-                    "description": "NPTH pad of MB12",
-                    "pos": {
-                        "x": 41.65,
-                        "y": -10.425
-                    },
-                    "uuid": "01761ed8-c4af-442e-a59d-9613a5e3c21e"
-                },
-                {
-                    "description": "NPTH pad of MB10",
-                    "pos": {
-                        "x": 41.65,
-                        "y": -11.025
-                    },
-                    "uuid": "28a109e8-e035-4514-8faa-b4268bc04213"
-                }
-            ],
-            "severity": "warning",
-            "type": "hole_to_hole"
-        },
-        {
-            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
-            "items": [
-                {
-                    "description": "NPTH pad of MB6",
-                    "pos": {
-                        "x": 41.65,
-                        "y": -30.075
-                    },
-                    "uuid": "ae9fd555-a330-4ed0-88bf-403aa01f910e"
-                },
-                {
-                    "description": "NPTH pad of MB4",
-                    "pos": {
-                        "x": 41.65,
-                        "y": -30.675
-                    },
-                    "uuid": "bf83b324-cad4-43b2-9000-153921ec5435"
-                }
-            ],
-            "severity": "warning",
-            "type": "hole_to_hole"
-        },
-        {
-            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
-            "items": [
-                {
-                    "description": "NPTH pad of MB2",
-                    "pos": {
-                        "x": 41.65,
-                        "y": -31.275
-                    },
-                    "uuid": "0f708552-4bdf-4477-a253-99869b13343c"
-                },
-                {
-                    "description": "NPTH pad of MB4",
-                    "pos": {
-                        "x": 41.65,
-                        "y": -30.675
-                    },
-                    "uuid": "bf83b324-cad4-43b2-9000-153921ec5435"
-                }
-            ],
-            "severity": "warning",
-            "type": "hole_to_hole"
-        },
-        {
-            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
-            "items": [
-                {
-                    "description": "NPTH pad of MB12",
-                    "pos": {
-                        "x": 41.65,
-                        "y": -10.425
-                    },
-                    "uuid": "01761ed8-c4af-442e-a59d-9613a5e3c21e"
-                },
-                {
-                    "description": "NPTH pad of MB14",
-                    "pos": {
-                        "x": 41.65,
                         "y": -9.825
                     },
-                    "uuid": "55ecf042-8477-47f1-8d22-a226a4512b6d"
-                }
-            ],
-            "severity": "warning",
-            "type": "hole_to_hole"
-        },
-        {
-            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
-            "items": [
-                {
-                    "description": "NPTH pad of MB16",
-                    "pos": {
-                        "x": 41.65,
-                        "y": -9.225
-                    },
-                    "uuid": "2e885663-2bdf-4396-9e3e-656cb3f09364"
-                },
-                {
-                    "description": "NPTH pad of MB14",
-                    "pos": {
-                        "x": 41.65,
-                        "y": -9.825
-                    },
-                    "uuid": "55ecf042-8477-47f1-8d22-a226a4512b6d"
-                }
-            ],
-            "severity": "warning",
-            "type": "hole_to_hole"
-        },
-        {
-            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
-            "items": [
-                {
-                    "description": "NPTH pad of MB5",
-                    "pos": {
-                        "x": 39.949999,
-                        "y": -30.075
-                    },
-                    "uuid": "690c217c-0675-4308-993e-599dcf99fa27"
-                },
-                {
-                    "description": "NPTH pad of MB7",
-                    "pos": {
-                        "x": 39.949999,
-                        "y": -29.475
-                    },
-                    "uuid": "b4afb4bd-e10f-4af3-9902-54b2faa2d002"
+                    "uuid": "8f085275-5001-43c2-a09f-01b7536a09bc"
                 }
             ],
             "severity": "warning",
@@ -1945,7 +1738,7 @@
                         "x": 41.65,
                         "y": -29.475
                     },
-                    "uuid": "8236b4f8-c551-4012-b026-4f0a265cdde6"
+                    "uuid": "93cb9f0a-1441-4b21-82d3-f5fd80e1b13d"
                 },
                 {
                     "description": "NPTH pad of MB6",
@@ -1953,7 +1746,214 @@
                         "x": 41.65,
                         "y": -30.075
                     },
-                    "uuid": "ae9fd555-a330-4ed0-88bf-403aa01f910e"
+                    "uuid": "d41d40f5-598b-496d-88b2-f73cc00a85cd"
+                }
+            ],
+            "severity": "warning",
+            "type": "hole_to_hole"
+        },
+        {
+            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
+            "items": [
+                {
+                    "description": "NPTH pad of MB16",
+                    "pos": {
+                        "x": 41.65,
+                        "y": -9.225
+                    },
+                    "uuid": "6825a6d5-abe7-4346-9c89-1965e60a59c3"
+                },
+                {
+                    "description": "NPTH pad of MB14",
+                    "pos": {
+                        "x": 41.65,
+                        "y": -9.825
+                    },
+                    "uuid": "d754564e-c60e-46e5-9e92-cb6bcd598aa2"
+                }
+            ],
+            "severity": "warning",
+            "type": "hole_to_hole"
+        },
+        {
+            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
+            "items": [
+                {
+                    "description": "NPTH pad of MB12",
+                    "pos": {
+                        "x": 41.65,
+                        "y": -10.425
+                    },
+                    "uuid": "3e07f840-ab3c-40f6-b2c3-60e6b7c2e1b5"
+                },
+                {
+                    "description": "NPTH pad of MB14",
+                    "pos": {
+                        "x": 41.65,
+                        "y": -9.825
+                    },
+                    "uuid": "d754564e-c60e-46e5-9e92-cb6bcd598aa2"
+                }
+            ],
+            "severity": "warning",
+            "type": "hole_to_hole"
+        },
+        {
+            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
+            "items": [
+                {
+                    "description": "NPTH pad of MB1",
+                    "pos": {
+                        "x": 39.949999,
+                        "y": -31.275
+                    },
+                    "uuid": "289de01f-e95c-4173-b383-9f9e3de157c5"
+                },
+                {
+                    "description": "NPTH pad of MB3",
+                    "pos": {
+                        "x": 39.949999,
+                        "y": -30.675
+                    },
+                    "uuid": "6620ad2b-aa3c-4bcb-9042-e9dc992750c3"
+                }
+            ],
+            "severity": "warning",
+            "type": "hole_to_hole"
+        },
+        {
+            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
+            "items": [
+                {
+                    "description": "NPTH pad of MB3",
+                    "pos": {
+                        "x": 39.949999,
+                        "y": -30.675
+                    },
+                    "uuid": "6620ad2b-aa3c-4bcb-9042-e9dc992750c3"
+                },
+                {
+                    "description": "NPTH pad of MB5",
+                    "pos": {
+                        "x": 39.949999,
+                        "y": -30.075
+                    },
+                    "uuid": "f47e8cc9-5d05-4824-8324-264437774d60"
+                }
+            ],
+            "severity": "warning",
+            "type": "hole_to_hole"
+        },
+        {
+            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
+            "items": [
+                {
+                    "description": "NPTH pad of MB11",
+                    "pos": {
+                        "x": 39.949999,
+                        "y": -10.425
+                    },
+                    "uuid": "2e3e3a24-eecf-4779-93c6-6a5a1fca3b43"
+                },
+                {
+                    "description": "NPTH pad of MB9",
+                    "pos": {
+                        "x": 39.949999,
+                        "y": -11.025
+                    },
+                    "uuid": "4f51c8a1-46e3-4e15-9cfe-1e1193160a03"
+                }
+            ],
+            "severity": "warning",
+            "type": "hole_to_hole"
+        },
+        {
+            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
+            "items": [
+                {
+                    "description": "NPTH pad of MB4",
+                    "pos": {
+                        "x": 41.65,
+                        "y": -30.675
+                    },
+                    "uuid": "cbee46eb-8215-4447-81a7-75789ebd2465"
+                },
+                {
+                    "description": "NPTH pad of MB6",
+                    "pos": {
+                        "x": 41.65,
+                        "y": -30.075
+                    },
+                    "uuid": "d41d40f5-598b-496d-88b2-f73cc00a85cd"
+                }
+            ],
+            "severity": "warning",
+            "type": "hole_to_hole"
+        },
+        {
+            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
+            "items": [
+                {
+                    "description": "NPTH pad of MB2",
+                    "pos": {
+                        "x": 41.65,
+                        "y": -31.275
+                    },
+                    "uuid": "165a9b7d-4e7f-41c7-8be9-11ec0ce26991"
+                },
+                {
+                    "description": "NPTH pad of MB4",
+                    "pos": {
+                        "x": 41.65,
+                        "y": -30.675
+                    },
+                    "uuid": "cbee46eb-8215-4447-81a7-75789ebd2465"
+                }
+            ],
+            "severity": "warning",
+            "type": "hole_to_hole"
+        },
+        {
+            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
+            "items": [
+                {
+                    "description": "NPTH pad of MB7",
+                    "pos": {
+                        "x": 39.949999,
+                        "y": -29.475
+                    },
+                    "uuid": "68e99752-5dae-4ff1-b936-9718b5d862b5"
+                },
+                {
+                    "description": "NPTH pad of MB5",
+                    "pos": {
+                        "x": 39.949999,
+                        "y": -30.075
+                    },
+                    "uuid": "f47e8cc9-5d05-4824-8324-264437774d60"
+                }
+            ],
+            "severity": "warning",
+            "type": "hole_to_hole"
+        },
+        {
+            "description": "Drilled hole too close to other hole (board setup constraints min 0.2500 mm; actual 0.1000 mm)",
+            "items": [
+                {
+                    "description": "NPTH pad of MB10",
+                    "pos": {
+                        "x": 41.65,
+                        "y": -11.025
+                    },
+                    "uuid": "27d9da66-7385-4e3e-8d31-740e714e3d26"
+                },
+                {
+                    "description": "NPTH pad of MB12",
+                    "pos": {
+                        "x": 41.65,
+                        "y": -10.425
+                    },
+                    "uuid": "3e07f840-ab3c-40f6-b2c3-60e6b7c2e1b5"
                 }
             ],
             "severity": "warning",
@@ -1968,7 +1968,7 @@
                         "x": 39.8,
                         "y": -31.975
                     },
-                    "uuid": "3c7657d4-7408-4349-9d9e-3e86c15531cf"
+                    "uuid": "0102cff9-b535-46d5-85a8-87fb14b2bb45"
                 },
                 {
                     "description": "Segment on F.Silkscreen",
@@ -1976,7 +1976,7 @@
                         "x": 41.8,
                         "y": -39.5
                     },
-                    "uuid": "f416c030-f692-4372-90e3-7600a8eb56ab"
+                    "uuid": "fb9f6d96-4c32-4c9a-b3b0-bb5d33f841ac"
                 }
             ],
             "severity": "warning",
@@ -1991,7 +1991,7 @@
                         "x": 39.8,
                         "y": -28.775
                     },
-                    "uuid": "5c8ad05e-f6c5-43e7-8e17-2826ac2238c7"
+                    "uuid": "cf8884a2-fba9-4005-92d6-dc95ada7398b"
                 },
                 {
                     "description": "Segment on F.Silkscreen",
@@ -1999,7 +1999,7 @@
                         "x": 41.8,
                         "y": -28.985
                     },
-                    "uuid": "1028bace-4aee-4d89-9014-0900790453ab"
+                    "uuid": "eb53e2c2-6098-4254-a097-7839f5bf1c68"
                 }
             ],
             "severity": "warning",
@@ -2022,7 +2022,7 @@
                         "x": 42.14,
                         "y": -11.5
                     },
-                    "uuid": "dfdbfc60-b2f4-4354-b92d-683975b7be1b"
+                    "uuid": "a8674600-cb37-45a7-8e07-702214622b24"
                 }
             ],
             "severity": "warning",
@@ -2037,7 +2037,7 @@
                         "x": 41.8,
                         "y": -40.5
                     },
-                    "uuid": "e327be43-93e9-4221-ab80-45b2d41eebbf"
+                    "uuid": "06922367-ebc7-4816-acc5-ca1495f6eea7"
                 },
                 {
                     "description": "Segment on F.Silkscreen",

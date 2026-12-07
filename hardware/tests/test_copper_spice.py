@@ -775,7 +775,7 @@ def emit_system_netlist(
                 lines.append(
                     f"Q_{tag} {pnode(bname, ref, '3')} {pnode(bname, ref, '1')} {pnode(bname, ref, '2')} Q_BC857"
                 )
-            elif mpn == "MJD45H11":
+            elif mpn in ("MJD45H11", "MJD45H11J"):
                 # TO-252-2: 1=B, 2=C, 3=E -> SPICE Q: C B E
                 lines.append(
                     f"Q_{tag} {pnode(bname, ref, '2')} {pnode(bname, ref, '1')} {pnode(bname, ref, '3')} Q_MJD45H11"

@@ -173,6 +173,7 @@ MPN_WINDING_SIGN: dict[str, tuple[int, set[int]]] = {
     "AO3401A": (+1, set()),                # SOT-23 PMOS: pins 1..3 CCW
     "DF06S-T": (+1, set()),                # Vishay DFS bridge: 1(+), 2(-), 3(~), 4(~) CCW
     "MJD45H11": (-1, set()),               # JEDEC TO-252-2: 1=left, 2=top tab, 3=right -> CW
+    "MJD45H11J": (-1, set()),              # JEDEC TO-252-2: 1=left, 2=top tab, 3=right -> CW
     "WS2812B-MINI-V3J": (-1, set()),       # Worldsemi 3535 gull-wing: 1=TL, 2=TR, 3=BR, 4=BL -> CW
 }
 
@@ -367,7 +368,7 @@ def test_independent_mpn_pin_roles(assembly):
                         continue
                     assert actual == exp, f"{board}:{ref} XIAO pin {pin} -> {actual!r} != {exp!r}"
 
-            elif mpn == "MJD45H11":
+            elif mpn in ("MJD45H11", "MJD45H11J"):
                 # TO-252-2 PNP: 1=Base, 2=Collector, 3=Emitter
                 assert nets["2"] == "DALI_SUPPLY_SW"
                 assert any(v.startswith("3R3") and o == "DALI_ISO15V" for _, v, o in two_pin_other(two_pins, nets["3"], "R"))
@@ -417,7 +418,7 @@ def test_independent_mpn_pin_roles(assembly):
     required = {
         "NCN5130MNTWG", "SCT2400TVBR", "REM3-2415S/A/CTRL",
         "TLV803MDBZR-TP", "LM66100DCKR", "SN74AHCT1G125DBVR",
-        "TLP383(D4BLLTL,E", "102010636", "MJD45H11", "BC857C",
+        "TLP383(D4BLLTL,E", "102010636", "MJD45H11J", "BC857C",
         "BC847B", "IRLML0060TRPBF", "2N7002", "AO3401A",
         "DF06S-T", "TAXM16M2QLFCDT1T", "WS2812B-MINI-V3J",
     }

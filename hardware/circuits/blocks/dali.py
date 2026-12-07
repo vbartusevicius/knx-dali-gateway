@@ -172,7 +172,7 @@ def limiter_and_switch(gndd, iso15, sw_in, da1, da2):
     # I_limit = V_BE / R_sense = 0.6 / 3R3 = 182mA
     block("dali_limit")
     q_pass = part("Transistor_BJT", "Q_PNP_BCE", "MJD45H11", DPAK,
-                  src(mpn="MJD45H11", mfr="CJ", lcsc="C48580717",
+                  src(mpn="MJD45H11J", mfr="JSMC", lcsc="C551530",
                       source="PNP pass 80V 8A DPAK; h_FE(min)=40; "
                              "V_ECsat~0.5V -> bus idles ~14.5V"))
     q_sense = part("Transistor_BJT", "BC857", "BC857", SOT23,
