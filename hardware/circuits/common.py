@@ -72,6 +72,7 @@ PASSIVES = {
     ("R", "100k", "0805"): ("C149504", "UNI-ROYAL", "0805W8F1003T5E"),
     ("R", "120k", "0805"): ("C17436", "UNI-ROYAL", "0805W8F1203T5E"),
     ("R", "390k", "0805"): ("C17656", "UNI-ROYAL", "0805W8F3903T5E"),
+    ("R", "470k", "0805"): ("C17709", "UNI-ROYAL", "0805W8F4703T5E"),
     ("C", "18p C0G 50V", "0805"): ("C1797", "FH (Guangdong Fenghua)", "0805CG180J500NT"),
     ("C", "33p C0G 50V", "0805"): ("C157687", "FH (Guangdong Fenghua)", "0805CG330J500NT"),
     ("C", "47n 50V", "0805"): ("C53134", "Samsung", "CL21B473KBCNNNC"),
