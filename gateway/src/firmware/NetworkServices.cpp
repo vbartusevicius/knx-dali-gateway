@@ -84,21 +84,27 @@ void unlock_http() noexcept {
     }
 }
 
+esp_err_t send_gzip_asset(httpd_req_t* req, const char* mime, const std::uint8_t* data, std::size_t size) {
+    httpd_resp_set_type(req, mime);
+    httpd_resp_set_hdr(req, "Content-Encoding", "gzip");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+    return httpd_resp_send(req, reinterpret_cast<const char*>(data), static_cast<ssize_t>(size));
+}
+
 esp_err_t handle_static_asset(httpd_req_t* req) {
     const char* uri = req->uri;
     const char* route = (std::strcmp(uri, "/") == 0) ? "/index.html" : uri;
     if (std::strcmp(route, "/index.html") == 0) {
-        httpd_resp_set_type(req, "text/html; charset=utf-8");
-        return httpd_resp_send(req, web_assets::index_html_data,
-                               static_cast<ssize_t>(web_assets::index_html_size));
+        return send_gzip_asset(req, "text/html; charset=utf-8", web_assets::index_html_data,
+                               web_assets::index_html_size);
     }
     if (std::strcmp(route, "/app.css") == 0) {
-        httpd_resp_set_type(req, "text/css; charset=utf-8");
-        return httpd_resp_send(req, web_assets::app_css_data, static_cast<ssize_t>(web_assets::app_css_size));
+        return send_gzip_asset(req, "text/css; charset=utf-8", web_assets::app_css_data,
+                               web_assets::app_css_size);
     }
     if (std::strcmp(route, "/app.js") == 0) {
-        httpd_resp_set_type(req, "application/javascript; charset=utf-8");
-        return httpd_resp_send(req, web_assets::app_js_data, static_cast<ssize_t>(web_assets::app_js_size));
+        return send_gzip_asset(req, "application/javascript; charset=utf-8", web_assets::app_js_data,
+                               web_assets::app_js_size);
     }
     return httpd_resp_send_404(req);
 }

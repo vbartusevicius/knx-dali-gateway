@@ -25,6 +25,12 @@ struct SimInstance {
     std::uint8_t resolution = 0;
     std::optional<std::uint8_t> scheme;
     std::optional<std::uint32_t> filter;
+    std::optional<std::uint8_t> priority;
+    std::optional<std::uint8_t> hold_timer;
+    std::optional<std::uint8_t> report_timer;
+    std::optional<std::uint8_t> deadtime_timer;
+    std::optional<std::uint8_t> hysteresis;
+    std::optional<std::uint8_t> hysteresis_min;
     bool enabled = false;
 
     static SimInstance of(std::uint8_t type, std::uint8_t resolution = 0) {
@@ -117,6 +123,26 @@ public:
         case device::inst::set_event_filter:
             sim.filter = static_cast<std::uint32_t>(dtr0) | (static_cast<std::uint32_t>(dtr1) << 8) |
                          (static_cast<std::uint32_t>(dtr2) << 16);
+            break;
+        case device::inst::set_event_priority:
+            sim.priority = dtr0;
+            break;
+        case device::inst::occ_set_hold_timer:
+            sim.hold_timer = dtr0;
+            break;
+        case device::inst::occ_set_report_timer:
+        case device::inst::light_set_report_timer:
+            sim.report_timer = dtr0;
+            break;
+        case device::inst::occ_set_deadtime_timer:
+        case device::inst::light_set_deadtime_timer:
+            sim.deadtime_timer = dtr0;
+            break;
+        case device::inst::light_set_hysteresis:
+            sim.hysteresis = dtr0;
+            break;
+        case device::inst::light_set_hysteresis_min:
+            sim.hysteresis_min = dtr0;
             break;
         case device::inst::enable_instance:
             sim.enabled = true;
@@ -248,6 +274,49 @@ void test_apply_disables_unbound_instances() {
     TEST_ASSERT_EQUAL_UINT8(device::event_scheme_device_instance, *bus.devices[3][1].scheme);
 }
 
+void test_configure_instance_params_writes_part103_303_304_commands() {
+    InventoryBus bus;
+    bus.devices[1] = {SimInstance::of(device::type::occupancy), SimInstance::of(device::type::light, 10)};
+    DeviceInventory inventory{bus};
+    TEST_ASSERT_EQUAL(TransportStatus::Ok, inventory.scan());
+
+    gateway::dali::InstanceConfig occ{};
+    occ.enabled = 1;
+    occ.event_filter = 0x1B;
+    occ.event_priority = 3;
+    occ.hold_timer = 12;
+    occ.report_timer = 30;
+    occ.deadtime_timer = 4;
+    TEST_ASSERT_EQUAL(TransportStatus::Ok, inventory.configure_instance_params(1, 0, occ));
+
+    const auto& sim_occ = bus.devices[1][0];
+    TEST_ASSERT_TRUE(sim_occ.enabled);
+    TEST_ASSERT_EQUAL_UINT32(0x1B, *sim_occ.filter);
+    TEST_ASSERT_EQUAL_UINT8(3, *sim_occ.priority);
+    TEST_ASSERT_EQUAL_UINT8(12, *sim_occ.hold_timer);
+    TEST_ASSERT_EQUAL_UINT8(30, *sim_occ.report_timer);
+    TEST_ASSERT_EQUAL_UINT8(4, *sim_occ.deadtime_timer);
+
+    gateway::dali::InstanceConfig light{};
+    light.enabled = 1;
+    light.event_filter = 0x01;
+    light.event_priority = 4;
+    light.report_timer = 60;
+    light.hysteresis = 5;
+    light.deadtime_timer = 6;
+    light.hysteresis_min = 15;
+    TEST_ASSERT_EQUAL(TransportStatus::Ok, inventory.configure_instance_params(1, 1, light));
+
+    const auto& sim_light = bus.devices[1][1];
+    TEST_ASSERT_TRUE(sim_light.enabled);
+    TEST_ASSERT_EQUAL_UINT32(0x01, *sim_light.filter);
+    TEST_ASSERT_EQUAL_UINT8(4, *sim_light.priority);
+    TEST_ASSERT_EQUAL_UINT8(60, *sim_light.report_timer);
+    TEST_ASSERT_EQUAL_UINT8(5, *sim_light.hysteresis);
+    TEST_ASSERT_EQUAL_UINT8(6, *sim_light.deadtime_timer);
+    TEST_ASSERT_EQUAL_UINT8(15, *sim_light.hysteresis_min);
+}
+
 void test_scan_absent_devices_stay_absent() {
     InventoryBus bus;
     DeviceInventory inventory{bus};
@@ -262,5 +331,6 @@ void run_device_inventory_tests() {
     RUN_TEST(test_scan_finds_devices_and_instances);
     RUN_TEST(test_apply_configures_scheme_filter_and_enable);
     RUN_TEST(test_apply_disables_unbound_instances);
+    RUN_TEST(test_configure_instance_params_writes_part103_303_304_commands);
     RUN_TEST(test_scan_absent_devices_stay_absent);
 }

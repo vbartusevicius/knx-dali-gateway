@@ -89,6 +89,11 @@ commissioning::JobResult execute(lighting::LightingService& service, lighting::R
                 return commissioning.replace(alternative.address);
             } else if constexpr (std::is_same_v<Request, IdentifyDevice>) {
                 return commissioning.identify(alternative.address);
+            } else if constexpr (std::is_same_v<Request, IdentifyInputDevice>) {
+                return commissioning.identify_input(alternative.address);
+            } else if constexpr (std::is_same_v<Request, ConfigureInputInstance>) {
+                return commissioning.configure_input_instance(alternative.address, alternative.instance,
+                                                              alternative.config);
             } else if constexpr (std::is_same_v<Request, ResetAddresses>) {
                 return commissioning.reset_addresses();
             } else if constexpr (std::is_same_v<Request, ScanInputDevices>) {

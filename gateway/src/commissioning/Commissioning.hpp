@@ -100,6 +100,12 @@ public:
     // reconcile its groups and recover its level.
     JobResult replace(dali::ShortAddress target);
     JobResult identify(dali::ShortAddress address);
+    // IEC 62386-103 24-bit IDENTIFY DEVICE (opcode 0x00, send-twice) to blink
+    // the indicator LED on a DALI-2 input device for ~10 s.
+    JobResult identify_input(dali::ShortAddress address);
+    // Apply per-instance DALI-2 Part 103 / 303 / 304 configuration directly on the bus.
+    JobResult configure_input_instance(dali::ShortAddress address, std::uint8_t instance,
+                                       const dali::InstanceConfig& cfg);
     // Broadcasts DTR0 = 0xFF + SET SHORT ADDRESS, wiping all short addresses;
     // the trailing scan then finds no addressed gear.
     JobResult reset_addresses();

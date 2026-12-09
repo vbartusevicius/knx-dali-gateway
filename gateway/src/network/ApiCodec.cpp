@@ -13,6 +13,7 @@
 #include "dali/Scene.hpp"
 #include "dali/ShortAddress.hpp"
 #include "dali/Transport.hpp"
+#include "dali/devices/DeviceInventory.hpp"
 #include "device/OledDisplay.hpp"
 #include "diagnostics/ErrorCode.hpp"
 #include "lighting/LampFinder.hpp"
@@ -130,8 +131,41 @@ std::optional<control::Command> parse_api_command_json(const char* json, std::si
     if (std::strcmp(action, "scan_bus") == 0) {
         return control::ScanBus{};
     }
-    if (std::strcmp(action, "scan_inputs") == 0 || std::strcmp(action, "configure_input") == 0) {
+    if (std::strcmp(action, "scan_inputs") == 0) {
         return control::ScanInputDevices{};
+    }
+    if (std::strcmp(action, "configure_input") == 0) {
+        const auto s = dali::ShortAddress::from(static_cast<unsigned>(read_int(buf, "index").value_or(-1)));
+        const auto inst = read_int(buf, "instance");
+        if (!s || !inst || *inst < 0 || *inst >= static_cast<int>(dali::DeviceInventory::max_instances)) {
+            return control::ScanInputDevices{};
+        }
+        dali::InstanceConfig icfg{};
+        if (const auto v = read_bool(buf, "enabled")) {
+            icfg.enabled = *v ? 1U : 0U;
+        }
+        if (const auto v = read_int(buf, "event_priority"); v && *v >= 2 && *v <= 5) {
+            icfg.event_priority = static_cast<std::uint8_t>(*v);
+        }
+        if (const auto v = read_int(buf, "event_filter"); v && *v >= 0 && *v <= 0xFFFFFF) {
+            icfg.event_filter = static_cast<std::uint32_t>(*v);
+        }
+        if (const auto v = read_int(buf, "hold_timer"); v && *v >= 1 && *v <= 254) {
+            icfg.hold_timer = static_cast<std::uint8_t>(*v);
+        }
+        if (const auto v = read_int(buf, "report_timer"); v && *v >= 0 && *v <= 255) {
+            icfg.report_timer = static_cast<std::uint8_t>(*v);
+        }
+        if (const auto v = read_int(buf, "deadtime_timer"); v && *v >= 0 && *v <= 255) {
+            icfg.deadtime_timer = static_cast<std::uint8_t>(*v);
+        }
+        if (const auto v = read_int(buf, "hysteresis"); v && *v >= 0 && *v <= 25) {
+            icfg.hysteresis = static_cast<std::uint8_t>(*v);
+        }
+        if (const auto v = read_int(buf, "hysteresis_min"); v && *v >= 0 && *v <= 255) {
+            icfg.hysteresis_min = static_cast<std::uint8_t>(*v);
+        }
+        return control::ConfigureInputInstance{*s, static_cast<std::uint8_t>(*inst), icfg};
     }
     if (std::strcmp(action, "reset_addresses") == 0) {
         return control::ResetAddresses{};
@@ -166,9 +200,15 @@ std::optional<control::Command> parse_api_command_json(const char* json, std::si
     }
 
     const int idx = read_int(buf, "index").value_or(-1);
-    if (std::strcmp(action, "identify") == 0 || std::strcmp(action, "identify_input") == 0) {
+    if (std::strcmp(action, "identify") == 0) {
         if (const auto s = dali::ShortAddress::from(static_cast<unsigned>(idx))) {
             return control::IdentifyDevice{*s};
+        }
+        return std::nullopt;
+    }
+    if (std::strcmp(action, "identify_input") == 0) {
+        if (const auto s = dali::ShortAddress::from(static_cast<unsigned>(idx))) {
+            return control::IdentifyInputDevice{*s};
         }
         return std::nullopt;
     }
@@ -227,6 +267,12 @@ std::optional<control::Command> parse_api_command_json(const char* json, std::si
         }
         if (const auto v = read_int(buf, "fade_rate"); v && *v >= 1 && *v <= 15) {
             gcfg.fade_rate = static_cast<std::uint8_t>(*v);
+        }
+        if (const auto v = read_int(buf, "extended_fade_time"); v && *v >= 0 && *v <= 0x4F) {
+            gcfg.extended_fade_time = static_cast<std::uint8_t>(*v);
+        }
+        if (const auto v = read_int(buf, "fast_fade_time"); v && *v >= 0 && *v <= 27) {
+            gcfg.fast_fade_time = static_cast<std::uint8_t>(*v);
         }
         if (const auto v = read_int(buf, "dimming_curve"); v && *v >= 0 && *v <= 1) {
             gcfg.dimming_curve = static_cast<std::uint8_t>(*v);

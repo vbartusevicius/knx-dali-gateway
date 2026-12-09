@@ -629,6 +629,7 @@ std::size_t RuntimeState::format_channel_detail_json(std::uint8_t ch, char* out,
         "\"limit_error\":%s,\"fade_running\":%s,\"reset_state\":%s,\"missing_short\":%s,\"power_cycle\":%s,"
         "\"device_type\":%u,\"version\":%u,\"physical_min\":%u,\"min_level\":%u,\"max_level\":%u,"
         "\"power_on_level\":%u,\"system_failure_level\":%u,\"fade_time\":%u,\"fade_rate\":%u,"
+        "\"extended_fade_time\":%u,\"fast_fade_time\":%u,\"light_source_type\":%u,"
         "\"dimming_curve\":%u,"
         "\"groups\":%u,\"probed\":%s,\"kelvin\":%u,\"r\":%u,\"g\":%u,\"b\":%u,\"w\":%u,"
         "\"xy_x\":%u,\"xy_y\":%u,\"d4i_power_supported\":%s,\"use_manual_power_override\":%s,"
@@ -645,8 +646,9 @@ std::size_t RuntimeState::format_channel_detail_json(std::uint8_t ch, char* out,
         static_cast<unsigned>(d.physical_min), static_cast<unsigned>(d.min_level),
         static_cast<unsigned>(d.max_level), static_cast<unsigned>(d.power_on_level),
         static_cast<unsigned>(d.system_failure_level), static_cast<unsigned>(d.fade_time),
-        static_cast<unsigned>(d.fade_rate), static_cast<unsigned>(d.dimming_curve),
-        static_cast<unsigned>(d.groups), d.probed ? "true" : "false",
+        static_cast<unsigned>(d.fade_rate), static_cast<unsigned>(d.extended_fade_time),
+        static_cast<unsigned>(d.fast_fade_time), static_cast<unsigned>(d.light_source_type),
+        static_cast<unsigned>(d.dimming_curve), static_cast<unsigned>(d.groups), d.probed ? "true" : "false",
         static_cast<unsigned>(c.colour.temperature_kelvin), static_cast<unsigned>(c.colour.r),
         static_cast<unsigned>(c.colour.g), static_cast<unsigned>(c.colour.b),
         static_cast<unsigned>(c.colour.w), static_cast<unsigned>(c.colour.x),
@@ -726,13 +728,13 @@ std::size_t RuntimeState::format_trace_json(char* out, std::size_t out_size,
         const int w = std::snprintf(
             out + off, out_size - off,
             "%s{\"seq\":%lu,\"epoch_ms\":%llu,\"uptime_ms\":%lu,\"bits\":%u,\"frame\":%lu,"
-            "\"has_reply\":%s,\"reply\":%u,\"target\":\"%s\",\"mnemonic\":\"%s\","
+            "\"send_twice\":%s,\"has_reply\":%s,\"reply\":%u,\"target\":\"%s\",\"mnemonic\":\"%s\","
             "\"detail\":\"%s\",\"status\":\"%s\"}",
             idx == 0 ? "" : ",", static_cast<unsigned long>(e.seq),
             static_cast<unsigned long long>(e.epoch_ms), static_cast<unsigned long>(e.uptime_ms),
             static_cast<unsigned>(e.bits), static_cast<unsigned long>(e.frame),
-            e.has_reply ? "true" : "false", static_cast<unsigned>(e.reply), dec.target.data(),
-            dec.mnemonic.data(), dec.detail.data(), dec.status_text);
+            e.send_twice ? "true" : "false", e.has_reply ? "true" : "false", static_cast<unsigned>(e.reply),
+            dec.target.data(), dec.mnemonic.data(), dec.detail.data(), dec.status_text);
         if (w <= 0 || off + static_cast<std::size_t>(w) + 16 >= out_size) {
             break;
         }

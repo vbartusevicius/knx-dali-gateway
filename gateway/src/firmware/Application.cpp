@@ -338,6 +338,7 @@ void dali_task(void* arg) {
                 std::holds_alternative<control::AssignAddresses>(*command) ||
                 std::holds_alternative<control::ReplaceDevice>(*command) ||
                 std::holds_alternative<control::IdentifyDevice>(*command) ||
+                std::holds_alternative<control::IdentifyInputDevice>(*command) ||
                 std::holds_alternative<control::ResetAddresses>(*command) ||
                 std::holds_alternative<control::ScanInputDevices>(*command) ||
                 std::holds_alternative<control::AssignInputDevices>(*command)) {

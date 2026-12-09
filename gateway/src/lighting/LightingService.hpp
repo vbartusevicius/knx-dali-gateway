@@ -96,7 +96,10 @@ struct GearDetails {
     std::uint8_t system_failure_level = 254;
     std::uint8_t fade_time = 0;
     std::uint8_t fade_rate = 7;
-    std::uint8_t dimming_curve = 0;  // IEC 62386-207 (DT6): 0 = Logarithmic, 1 = Linear
+    std::uint8_t extended_fade_time = 0;  // IEC 62386-102 Ed.2: bits 6:4 mult (0..4), bits 3:0 base (0..15)
+    std::uint8_t fast_fade_time = 0;      // IEC 62386-207 (DT6): 0 = disabled, 1..27 (x25 ms)
+    std::uint8_t light_source_type = 6;   // IEC 62386-102 Ed.2 QUERY LIGHT SOURCE TYPE (6 = LED)
+    std::uint8_t dimming_curve = 0;       // IEC 62386-207 (DT6): 0 = Logarithmic, 1 = Linear
     std::uint16_t groups = 0;
     std::array<std::uint8_t, 16> scenes{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
                                         0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
@@ -120,7 +123,9 @@ struct GearConfig {
     std::uint8_t system_failure_level = 0xFF;
     std::uint8_t fade_time = 0xFF;
     std::uint8_t fade_rate = 0xFF;
-    std::uint8_t dimming_curve = 0xFF;  // 0 = Logarithmic, 1 = Linear, 0xFF = unchanged
+    std::uint8_t extended_fade_time = 0xFF;  // 0x00..0x4F, 0xFF = unchanged
+    std::uint8_t fast_fade_time = 0xFF;      // 0..27 (x25 ms), 0xFF = unchanged
+    std::uint8_t dimming_curve = 0xFF;       // 0 = Logarithmic, 1 = Linear, 0xFF = unchanged
     std::uint16_t full_power_deciwatts = 0xFFFF;
     std::uint16_t idle_power_centiwatts = 0xFFFF;
     std::uint8_t use_manual_power_override = 0xFF;  // 0 = false, 1 = true, 0xFF = unchanged

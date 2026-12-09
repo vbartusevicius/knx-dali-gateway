@@ -316,12 +316,33 @@ void test_bound_reports_configured_pairs() {
     TEST_ASSERT_FALSE(mapper.bound(0, 0));
 }
 
+void test_sensor_channels_ignore_knx_switch_feedback() {
+    InputMapper mapper;
+    auto config = one_channel(2, 0, InputType::Occupancy);
+    config.inputs[1] = InputChannel{3, 0, InputType::Light, InputFunction::Toggle, 1, 0};
+    mapper.configure(config);
+
+    // Occupancy & light sensors are read-only on KNX: writes must not mutate their state.
+    mapper.switch_feedback(0, true);
+    TEST_ASSERT_FALSE(mapper.toggle_state(0));
+    mapper.switch_feedback(1, true);
+    TEST_ASSERT_FALSE(mapper.toggle_state(1));
+
+    // Sensor event itself still updates and publishes the occupancy state.
+    const auto occ = map(mapper, 2, 0, 0x02, device::type::occupancy);
+    TEST_ASSERT_EQUAL_UINT8(1, occ.count);
+    TEST_ASSERT_TRUE(mapper.toggle_state(0));
+    mapper.switch_feedback(0, false);
+    TEST_ASSERT_TRUE(mapper.toggle_state(0));
+}
+
 }
 
 void run_input_mapper_tests() {
     UnitySetTestFile(__FILE__);
     RUN_TEST(test_toggle_short_press_alternates);
     RUN_TEST(test_switch_feedback_flips_next_toggle);
+    RUN_TEST(test_sensor_channels_ignore_knx_switch_feedback);
     RUN_TEST(test_on_and_off_functions);
     RUN_TEST(test_toggle_dim_short_toggle_and_alternating_long_press);
     RUN_TEST(test_scene_button_sends_scene_number);

@@ -25,7 +25,7 @@ Open-source DIN-rail gateway between a wired **KNX TP** line and one **DALI / DA
 | What | Where | Use |
 | --- | --- | --- |
 | **First install (USB)** | [`firmware-full-usb.bin`](https://github.com/vbartusevicius/knx-dali-gateway/releases/latest) | Bootloader, partition table and firmware in one image for an empty ESP32-C6. Connect the XIAO over USB-C and write it at `0x0`: `esptool.py --chip esp32c6 write_flash 0x0 firmware-full-usb.bin`. Clears all settings. |
-| **Update** | [`firmware.bin`](https://github.com/vbartusevicius/knx-dali-gateway/releases/latest) | Drop it onto the **Firmware** tab of the web interface. Updates firmware and web UI together; settings are kept. |
+| **Update** | [`firmware.bin`](https://github.com/vbartusevicius/knx-dali-gateway/releases/latest) | Drop it onto the **Settings & OTA** tab of the web interface. Updates firmware and web UI together; settings are kept. |
 | **ETS product database** | [`KnxDaliGateway.knxprod`](https://github.com/vbartusevicius/knx-dali-gateway/releases/latest) | Import into ETS 5.7 / 6: 64 lamp channels (DT6/DT7/DT8), 16 groups, broadcast, 8 DALI-2 input devices with up to 4 instances each (1,321 group objects). |
 | **Hardware bundles** | [`knx-dali-gateway-v2-hardware.zip` / `v3-hardware.zip`](https://github.com/vbartusevicius/knx-dali-gateway/releases/latest) | Per-variant manufacturing & assembly package (`boards/` with Gerbers, ODB++, BOM/CPL, STEP, KiCad files and renders; `enclosure/` with STLs, STEPs, fit drawings and renders; `assembly_parts.csv` and order CSVs). |
 | **Checksums** | [`SHA256SUMS.txt`](https://github.com/vbartusevicius/knx-dali-gateway/releases/latest) | SHA-256 checksums covering every release file above. |
@@ -34,27 +34,27 @@ Open-source DIN-rail gateway between a wired **KNX TP** line and one **DALI / DA
 
 ## Screenshots
 
-The web interface is built into the firmware and served by the ESP32-C6 itself (live WebSocket updates, no cloud):
+The web interface is gzipped into the firmware (`~34 KB`) and served directly by the ESP32-C6 (Dark Slate and Light Paper themes, live WebSocket updates, zero external CDNs):
 
-![Web UI overview: 64-lamp bus grid with lamp inspector](gateway/docs/screenshots/webui-overview.png)
+![Web UI overview: Schaltplan Ledger DALI bus view with inline luminaire drawer](gateway/docs/screenshots/webui-overview.png)
 
 <details>
-<summary><b>More of the web interface</b>: lamp settings, groups and scenes, error log, bus monitor, settings</summary>
+<summary><b>More of the web interface</b>: ballast settings, groups and scenes, error log, bus monitor, settings &amp; OTA</summary>
 
 <br>
 
-| Lamp settings | Groups & scenes |
+| Ballast settings | Groups & scenes |
 | :---: | :---: |
-| <img src="gateway/docs/screenshots/webui-lamp-settings.png" alt="Lamp settings" width="100%"> | <img src="gateway/docs/screenshots/webui-groups.png" alt="Groups and scenes" width="100%"> |
-| Device type, dimming curve, limits, fade, D4i or calculated power, ballast replacement | 16 scenes, 16 groups (G00–G15), group colour, membership written to the ballast |
+| <img src="gateway/docs/screenshots/webui-lamp-settings.png" alt="Ballast settings" width="100%"> | <img src="gateway/docs/screenshots/webui-groups.png" alt="Groups and scenes" width="100%"> |
+| Identity, dimming limits, DALI-2 extended & DT6 fast fade, D4i or calculated power, NVM commit | 16 scenes, 16 groups (G00-G15) with `+ Add group`, group colour, membership written to ballasts |
 | **Error log** | **Live DALI bus monitor** |
 | <img src="gateway/docs/screenshots/webui-logs.png" alt="Error log" width="100%"> | <img src="gateway/docs/screenshots/webui-bus-monitor.png" alt="Bus monitor" width="100%"> |
-| Persistent NVS history with remedies | 8/16/24-bit frames and collisions: 1,024 rows on the device, 10,000 in the browser |
-| **Settings** | |
-| <img src="gateway/docs/screenshots/webui-settings.png" alt="Settings" width="100%"> | |
-| WiFi, MQTT with Home Assistant auto-discovery, power model | |
+| Persistent NVS history with remedies and direct device links | 8/16/24-bit wire bytes, binary & replies: 1,024 rows on the device, 10,000 in the browser |
+| **Settings & OTA** | |
+| <img src="gateway/docs/screenshots/webui-settings.png" alt="Settings and OTA" width="100%"> | |
+| WiFi, MQTT with Home Assistant auto-discovery, DALI supply defaults, OTA upload | |
 
-- **Overview:** live level, DT8 colour (Tc, RGBW, xy), per-lamp power (native D4i Part 252 or calculated), lamp finder, fault codes; a second grid for DALI-2 buttons and sensors (IEC 62386-103 / 301–304).
+- **DALI Bus & Sensors:** direct drag dimming bars, non-draggable discrete relay status for DT7 switches, DT8 colour (Tc, RGBW, xy), green live D4i wattage cues & capability badges, lamp finder (Blink / Pulse), and a dedicated **Sensors** tab for DALI-2 Part 103 / 301-304 channel configuration (event filter, priority, occupancy hold/report/deadtime, lux hysteresis/timers, 24-bit `Identify` LED).
 - **Home Assistant:** one gateway device (total power and energy) plus every populated lamp with on/off, dimming, colour, power and fault entities.
 
 </details>

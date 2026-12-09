@@ -124,7 +124,7 @@ GitHub Releases are packaged solely by `scripts/package_release.py` (used by `.g
 - Persistence: NVS `targets_v1` (last target per short address = fallback B; last non-zero level per channel/group/broadcast), one commit per operation, failed commits retried. Factory reset erases `eeprom` (KNX stack), `targets_v1`, `net_cfg`, `diag_v1`; it never touches DALI gear addresses.
 - Mapping: DPT 5.001 0 = off, 1..255 linear to arc 1..254 (MASK 255 is never a level). Group status derives from member readback, never from one group query.
 - Buttons (ADC ladder on D2): left SCROLL tap = next OLED page, hold 5 s = WiFi setup portal; right RESET tap = reboot, hold 5 s = KNX programming mode; both 10 s = factory reset.
-- Images: 4 MB flash, two OTA slots, no `storage` partition; the web UI is compiled into the app (`pack_webui.py` → `WebAssets.hpp`), so `firmware.bin` OTA updates both. `merge_image.py` writes `firmware-full-usb.bin` for `0x0`.
+- Images: 4 MB flash, two OTA slots, no `storage` partition; the web UI (`docs/design/ui-ux-brand-system.md`, tested by `python3 -m unittest gateway/tests/test_pack_webui.py`) is deterministically gzipped into the app (`pack_webui.py` → `WebAssets.hpp`, served with `Content-Encoding: gzip`), so `firmware.bin` OTA updates both. `merge_image.py` writes `firmware-full-usb.bin` for `0x0`.
 - The `thelsing/knx` stack makes distributed firmware GPL-3.0-or-later.
 
 ## ETS product (`knxprod/`)

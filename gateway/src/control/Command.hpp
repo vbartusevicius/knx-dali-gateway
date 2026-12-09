@@ -75,6 +75,16 @@ struct IdentifyDevice {
     dali::ShortAddress address;
 };
 
+struct IdentifyInputDevice {
+    dali::ShortAddress address;
+};
+
+struct ConfigureInputInstance {
+    dali::ShortAddress address;
+    std::uint8_t instance;
+    dali::InstanceConfig config;
+};
+
 struct ResetAddresses {};
 
 // Part 103 control-device inventory + instance configuration (the worker's
@@ -151,11 +161,12 @@ struct FindLamp {
     lighting::FinderMode mode;
 };
 
-using Command = std::variant<SetLevel, SwitchOn, SwitchOff, Refresh, Recover, ReconcileGroups, DimStart,
-                             DimStop, RecallScene, StoreScene, ScanBus, AssignAddresses, ReplaceDevice,
-                             IdentifyDevice, ResetAddresses, ScanInputDevices, AssignInputDevices,
-                             InputFeedback, SetColourTemperature, SetRgb, SetRgbw, SetXy, ColourDimStart,
-                             ColourDimStop, QueryGearDetails, ConfigureGear, FindLamp>;
+using Command =
+    std::variant<SetLevel, SwitchOn, SwitchOff, Refresh, Recover, ReconcileGroups, DimStart, DimStop,
+                 RecallScene, StoreScene, ScanBus, AssignAddresses, ReplaceDevice, IdentifyDevice,
+                 IdentifyInputDevice, ConfigureInputInstance, ResetAddresses, ScanInputDevices,
+                 AssignInputDevices, InputFeedback, SetColourTemperature, SetRgb, SetRgbw, SetXy,
+                 ColourDimStart, ColourDimStop, QueryGearDetails, ConfigureGear, FindLamp>;
 
 static_assert(std::is_trivially_copyable_v<Command>, "Command travels through FreeRTOS queues");
 

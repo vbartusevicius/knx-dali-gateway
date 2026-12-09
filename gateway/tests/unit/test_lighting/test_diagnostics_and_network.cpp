@@ -3,6 +3,7 @@
 
 #include <unity.h>
 
+#include "dali/Commands.hpp"
 #include "dali/TracingTransport.hpp"
 #include "device/DaliPsuMonitor.hpp"
 #include "device/OledDisplay.hpp"
@@ -125,6 +126,37 @@ void test_dali_debug_trace_decodes_frames_and_auto_triggers() {
     TEST_ASSERT_EQUAL_STRING("A07", dec.target.data());
     TEST_ASSERT_EQUAL_STRING("QUERY_STATUS", dec.mnemonic.data());
     TEST_ASSERT_NOT_NULL(std::strstr(dec.detail.data(), "lampFail=1"));
+
+    // 24-bit Part 103 IDENTIFY_DEVICE & Part 303/304 timer/hysteresis opcodes.
+    trace.record(diagnostics::TraceKind::DeviceCommand24, 0x05FE00, 24, true, dali::TransportStatus::Ok,
+                 false, 0, 1'728'000'000'200ULL, 400);
+    diagnostics::decode_trace_entry(trace.entry_oldest_first(2), dec);
+    TEST_ASSERT_EQUAL_STRING("DEV02", dec.target.data());
+    TEST_ASSERT_EQUAL_STRING("DEV_IDENTIFY_DEVICE", dec.mnemonic.data());
+
+    trace.record(diagnostics::TraceKind::DeviceCommand24, 0x030021, 24, true, dali::TransportStatus::Ok,
+                 false, 0, 1'728'000'000'300ULL, 450);
+    diagnostics::decode_trace_entry(trace.entry_oldest_first(3), dec);
+    TEST_ASSERT_EQUAL_STRING("DEV01/I00", dec.target.data());
+    TEST_ASSERT_EQUAL_STRING("OCC_SET_HOLD_TIMER", dec.mnemonic.data());
+
+    trace.record(diagnostics::TraceKind::DeviceCommand24, 0x030131, 24, true, dali::TransportStatus::Ok,
+                 false, 0, 1'728'000'000'400ULL, 500);
+    diagnostics::decode_trace_entry(trace.entry_oldest_first(4), dec);
+    TEST_ASSERT_EQUAL_STRING("DEV01/I01", dec.target.data());
+    TEST_ASSERT_EQUAL_STRING("LIGHT_SET_HYSTERESIS", dec.mnemonic.data());
+
+    // 16-bit DALI-2 extended fade time & save persistent variables opcodes.
+    trace.record(diagnostics::TraceKind::Command16, 0x0930, 16, true, dali::TransportStatus::Ok, false, 0,
+                 1'728'000'000'500ULL, 550);
+    diagnostics::decode_trace_entry(trace.entry_oldest_first(5), dec);
+    TEST_ASSERT_EQUAL_STRING("A04", dec.target.data());
+    TEST_ASSERT_EQUAL_STRING("SET_EXTENDED_FADE", dec.mnemonic.data());
+
+    trace.record(diagnostics::TraceKind::Command16, 0x0922, 16, true, dali::TransportStatus::Ok, false, 0,
+                 1'728'000'000'600ULL, 600);
+    diagnostics::decode_trace_entry(trace.entry_oldest_first(6), dec);
+    TEST_ASSERT_EQUAL_STRING("SAVE_PERSISTENT_VARS", dec.mnemonic.data());
 }
 
 void test_tracing_transport_logs_collisions_and_gear_faults() {
@@ -232,7 +264,8 @@ void test_ha_discovery_and_mqtt_command_codec() {
 
 void test_api_codec_and_reconnect_backoff() {
     const char* json =
-        "{\"action\":\"configure_gear\",\"index\":4,\"min_level\":15,\"max_level\":240,\"fade_time\":3}";
+        "{\"action\":\"configure_gear\",\"index\":4,\"min_level\":15,\"max_level\":240,\"fade_time\":3,"
+        "\"extended_fade_time\":34,\"fast_fade_time\":8}";
     const auto cmd = network::parse_api_command_json(json, std::strlen(json));
     TEST_ASSERT_TRUE(cmd.has_value());
     TEST_ASSERT_TRUE(std::holds_alternative<control::ConfigureGear>(*cmd));
@@ -241,6 +274,37 @@ void test_api_codec_and_reconnect_backoff() {
     TEST_ASSERT_EQUAL_UINT8(15, cfg_cmd.config.min_level);
     TEST_ASSERT_EQUAL_UINT8(240, cfg_cmd.config.max_level);
     TEST_ASSERT_EQUAL_UINT8(3, cfg_cmd.config.fade_time);
+    TEST_ASSERT_EQUAL_UINT8(34, cfg_cmd.config.extended_fade_time);
+    TEST_ASSERT_EQUAL_UINT8(8, cfg_cmd.config.fast_fade_time);
+
+    const char* cfg_in_json =
+        "{\"action\":\"configure_input\",\"index\":1,\"instance\":0,\"enabled\":true,"
+        "\"event_priority\":3,\"event_filter\":27,\"hold_timer\":12,\"report_timer\":30,"
+        "\"deadtime_timer\":4}";
+    const auto cfg_in = network::parse_api_command_json(cfg_in_json, std::strlen(cfg_in_json));
+    TEST_ASSERT_TRUE(cfg_in.has_value());
+    TEST_ASSERT_TRUE(std::holds_alternative<control::ConfigureInputInstance>(*cfg_in));
+    const auto& ci = std::get<control::ConfigureInputInstance>(*cfg_in);
+    TEST_ASSERT_EQUAL_UINT8(1, ci.address.value());
+    TEST_ASSERT_EQUAL_UINT8(0, ci.instance);
+    TEST_ASSERT_EQUAL_UINT8(1, ci.config.enabled);
+    TEST_ASSERT_EQUAL_UINT8(3, ci.config.event_priority);
+    TEST_ASSERT_EQUAL_UINT32(27, ci.config.event_filter);
+    TEST_ASSERT_EQUAL_UINT8(12, ci.config.hold_timer);
+    TEST_ASSERT_EQUAL_UINT8(30, ci.config.report_timer);
+    TEST_ASSERT_EQUAL_UINT8(4, ci.config.deadtime_timer);
+
+    const char* id_gear_json = "{\"action\":\"identify\",\"index\":3}";
+    const auto id_gear = network::parse_api_command_json(id_gear_json, std::strlen(id_gear_json));
+    TEST_ASSERT_TRUE(id_gear.has_value());
+    TEST_ASSERT_TRUE(std::holds_alternative<control::IdentifyDevice>(*id_gear));
+    TEST_ASSERT_EQUAL_UINT8(3, std::get<control::IdentifyDevice>(*id_gear).address.value());
+
+    const char* id_input_json = "{\"action\":\"identify_input\",\"index\":2}";
+    const auto id_input = network::parse_api_command_json(id_input_json, std::strlen(id_input_json));
+    TEST_ASSERT_TRUE(id_input.has_value());
+    TEST_ASSERT_TRUE(std::holds_alternative<control::IdentifyInputDevice>(*id_input));
+    TEST_ASSERT_EQUAL_UINT8(2, std::get<control::IdentifyInputDevice>(*id_input).address.value());
 
     network::ReconnectBackoff backoff;
     backoff.on_disconnected(1000);
@@ -261,6 +325,8 @@ void test_lighting_service_queries_and_configures_gear_details() {
     cfg.min_level = 20;
     cfg.max_level = 250;
     cfg.fade_time = 4;
+    cfg.extended_fade_time = 0x24;   // 5 s (5 x 1 s)
+    cfg.fast_fade_time = 8;          // 200 ms (8 x 25 ms)
     cfg.full_power_deciwatts = 200;  // 20.0 W at 100%
     cfg.idle_power_centiwatts = 50;  // 0.50 W idle standby
     cfg.use_manual_power_override = 1;
@@ -269,6 +335,21 @@ void test_lighting_service_queries_and_configures_gear_details() {
     TEST_ASSERT_EQUAL_UINT8(20, service.gear_details(ch).min_level);
     TEST_ASSERT_EQUAL_UINT8(250, service.gear_details(ch).max_level);
     TEST_ASSERT_EQUAL_UINT8(4, service.gear_details(ch).fade_time);
+    TEST_ASSERT_EQUAL_UINT8(0x24, service.gear_details(ch).extended_fade_time);
+    TEST_ASSERT_EQUAL_UINT8(8, service.gear_details(ch).fast_fade_time);
+
+    // Verify DALI-2 extended fade (0x30), DT6 fast fade (0xE4), and NVM commit (0x22) were sent twice.
+    auto has_cmd_twice = [&](std::uint8_t opcode) {
+        for (const auto& w : bus.command_writes) {
+            if (w.opcode == opcode && w.twice) {
+                return true;
+            }
+        }
+        return false;
+    };
+    TEST_ASSERT_TRUE(has_cmd_twice(dali::cmd::set_extended_fade_time));
+    TEST_ASSERT_TRUE(has_cmd_twice(0xE4U));
+    TEST_ASSERT_TRUE(has_cmd_twice(dali::cmd::save_persistent_variables));
     // At arc level 0 (off), effective power is the 0.5 W ballast idle power (5 deciwatts)
     TEST_ASSERT_EQUAL_UINT16(5, service.effective_power_deciwatts(ch));
     // At arc level 254 (100%), effective power is 20.0 W + 0.5 W = 20.5 W (205 deciwatts)

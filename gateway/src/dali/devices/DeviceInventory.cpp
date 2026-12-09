@@ -135,6 +135,106 @@ TransportStatus DeviceInventory::configure_instance(std::uint8_t device_addr, st
                 true);
 }
 
+TransportStatus DeviceInventory::configure_instance_params(std::uint8_t device_addr, std::uint8_t instance,
+                                                           const InstanceConfig& cfg) {
+    if (device_addr >= ShortAddress::capacity || instance >= max_instances) {
+        return TransportStatus::InvalidResponse;
+    }
+    const auto send = [&](std::uint32_t frame, bool twice) { return bus_.send_device_frame(frame, twice); };
+    const auto write_dtr0_inst = [&](std::uint8_t val, std::uint8_t opcode) -> TransportStatus {
+        const auto dtr_st = send(device::special::dtr0(val), false);
+        if (dtr_st != TransportStatus::Ok) {
+            return dtr_st;
+        }
+        return send(
+            device::command(device::address_short(device_addr), device::instance_number(instance), opcode),
+            true);
+    };
+
+    if (cfg.event_filter != 0xFFFFFFFFU) {
+        const std::uint32_t dtr_frames[3] = {
+            device::special::dtr0(static_cast<std::uint8_t>(cfg.event_filter)),
+            device::special::dtr1(static_cast<std::uint8_t>(cfg.event_filter >> 8)),
+            device::special::dtr2(static_cast<std::uint8_t>(cfg.event_filter >> 16)),
+        };
+        for (const auto frame : dtr_frames) {
+            const auto st = send(frame, false);
+            if (st != TransportStatus::Ok) {
+                return st;
+            }
+        }
+        const auto st =
+            send(device::command(device::address_short(device_addr), device::instance_number(instance),
+                                 device::inst::set_event_filter),
+                 true);
+        if (st != TransportStatus::Ok) {
+            return st;
+        }
+    }
+
+    if (cfg.event_priority >= 2U && cfg.event_priority <= 5U) {
+        const auto st = write_dtr0_inst(cfg.event_priority, device::inst::set_event_priority);
+        if (st != TransportStatus::Ok) {
+            return st;
+        }
+    }
+
+    const auto type = instance_type(device_addr, instance).value_or(0);
+    if (type == device::type::occupancy) {
+        if (cfg.hold_timer >= 1U && cfg.hold_timer <= 254U) {
+            const auto st = write_dtr0_inst(cfg.hold_timer, device::inst::occ_set_hold_timer);
+            if (st != TransportStatus::Ok) {
+                return st;
+            }
+        }
+        if (cfg.report_timer != 0xFFU) {
+            const auto st = write_dtr0_inst(cfg.report_timer, device::inst::occ_set_report_timer);
+            if (st != TransportStatus::Ok) {
+                return st;
+            }
+        }
+        if (cfg.deadtime_timer != 0xFFU) {
+            const auto st = write_dtr0_inst(cfg.deadtime_timer, device::inst::occ_set_deadtime_timer);
+            if (st != TransportStatus::Ok) {
+                return st;
+            }
+        }
+    } else if (type == device::type::light) {
+        if (cfg.report_timer != 0xFFU) {
+            const auto st = write_dtr0_inst(cfg.report_timer, device::inst::light_set_report_timer);
+            if (st != TransportStatus::Ok) {
+                return st;
+            }
+        }
+        if (cfg.hysteresis <= 25U) {
+            const auto st = write_dtr0_inst(cfg.hysteresis, device::inst::light_set_hysteresis);
+            if (st != TransportStatus::Ok) {
+                return st;
+            }
+        }
+        if (cfg.deadtime_timer != 0xFFU) {
+            const auto st = write_dtr0_inst(cfg.deadtime_timer, device::inst::light_set_deadtime_timer);
+            if (st != TransportStatus::Ok) {
+                return st;
+            }
+        }
+        if (cfg.hysteresis_min != 0xFFU) {
+            const auto st = write_dtr0_inst(cfg.hysteresis_min, device::inst::light_set_hysteresis_min);
+            if (st != TransportStatus::Ok) {
+                return st;
+            }
+        }
+    }
+
+    if (cfg.enabled <= 1U) {
+        return send(
+            device::command(device::address_short(device_addr), device::instance_number(instance),
+                            cfg.enabled ? device::inst::enable_instance : device::inst::disable_instance),
+            true);
+    }
+    return TransportStatus::Ok;
+}
+
 TransportStatus DeviceInventory::apply(bool (*bound)(std::uint8_t, std::uint8_t, void*), void* context) {
     auto error = TransportStatus::Ok;
     for (std::uint8_t device = 0; device < ShortAddress::capacity; ++device) {

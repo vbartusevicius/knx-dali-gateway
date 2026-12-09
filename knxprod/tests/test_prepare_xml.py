@@ -46,3 +46,26 @@ def test_replaces_the_reserved_openknx_names_from_the_producer_template():
     assert root.find(".//Product").get("Text") == "KNX DALI Gateway"
     assert root.get("CreatedBy") == "OpenKNXproducer"
     assert prepare(prepare(PRODUCER_NAMES)) == prepare(PRODUCER_NAMES)
+
+
+def test_input_sensors_are_read_only_on_knx():
+    xml_path = Path(__file__).resolve().parents[1] / "src" / "DaliInput.templ.xml"
+    root = ET.fromstring(xml_path.read_text(encoding="utf-8"))
+    ns = {"knx": "http://knx.org/xml/project/20"}
+
+    occ_refs = [
+        el for el in root.findall(".//knx:ComObjectRef", ns) if el.get("FunctionText") == "Occupancy"
+    ]
+    assert len(occ_refs) == 4
+    for ref in occ_refs:
+        assert ref.get("ReadFlag") == "Enabled"
+        assert ref.get("WriteFlag") == "Disabled"
+
+    lux_objs = [
+        el for el in root.findall(".//knx:ComObject", ns) if el.get("FunctionText") == "Illuminance"
+    ]
+    assert len(lux_objs) == 4
+    for obj in lux_objs:
+        assert obj.get("ReadFlag") == "Enabled"
+        assert obj.get("WriteFlag") == "Disabled"
+        assert obj.get("TransmitFlag") == "Enabled"

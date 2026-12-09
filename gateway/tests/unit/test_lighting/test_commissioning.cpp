@@ -364,6 +364,9 @@ public:
     std::vector<Unit> units;
     unsigned quiescent_starts = 0;
     unsigned quiescent_stops = 0;
+    std::vector<std::uint8_t> identified_inputs;
+    bool last_identify_twice = false;
+    std::vector<std::uint32_t> device_frames;
 
     Unit* unit_at(int address) {
         for (auto& unit : units) {
@@ -374,7 +377,8 @@ public:
         return nullptr;
     }
 
-    TransportStatus send_device_frame(std::uint32_t frame, bool) override {
+    TransportStatus send_device_frame(std::uint32_t frame, bool twice) override {
+        device_frames.push_back(frame);
         const auto address = static_cast<std::uint8_t>(frame >> 16);
         const auto operation = static_cast<std::uint8_t>(frame >> 8);
         const auto operand = static_cast<std::uint8_t>(frame);
@@ -434,6 +438,11 @@ public:
             return TransportStatus::Ok;
         }
         if ((address & 0x81) == 0x01) {
+            if (operation == device::instance_device && operand == device::cmd::identify_device) {
+                identified_inputs.push_back(static_cast<std::uint8_t>(address >> 1));
+                last_identify_twice = twice;
+                return TransportStatus::Ok;
+            }
             auto* unit = unit_at(address >> 1);
             if (unit && operation < unit->enabled.size()) {
                 if (operand == device::inst::enable_instance) {
@@ -616,6 +625,23 @@ void test_execute_dispatches_input_commands() {
     TEST_ASSERT_EQUAL(0, f.bus.units[0].short_address);
     TEST_ASSERT_TRUE(f.commissioning.devices().present().test(0));
     TEST_ASSERT_TRUE(f.bus.units[0].enabled[0]);  // the bound channel's instance
+
+    result = gateway::control::execute(f.service, dimmer, colour_dimmer, f.commissioning, inputs, 0,
+                                       gateway::control::IdentifyInputDevice{channel(0)});
+    TEST_ASSERT_EQUAL(static_cast<int>(ControlError::None), static_cast<int>(result.result.error));
+    TEST_ASSERT_EQUAL_UINT32(1, f.bus.identified_inputs.size());
+    TEST_ASSERT_EQUAL_UINT8(0, f.bus.identified_inputs.front());
+    TEST_ASSERT_TRUE(f.bus.last_identify_twice);
+    TEST_ASSERT_EQUAL_UINT32(0, f.bus.identifies.size());  // never touches 16-bit lamp A00!
+
+    // Configure DALI-2 Part 103 instance params (event priority + disable) via command dispatcher.
+    gateway::dali::InstanceConfig icfg{};
+    icfg.event_priority = 3;
+    icfg.enabled = 0;
+    result = gateway::control::execute(f.service, dimmer, colour_dimmer, f.commissioning, inputs, 0,
+                                       gateway::control::ConfigureInputInstance{channel(0), 0, icfg});
+    TEST_ASSERT_EQUAL(static_cast<int>(ControlError::None), static_cast<int>(result.result.error));
+    TEST_ASSERT_FALSE(f.bus.units[0].enabled[0]);
 
     // KNX feedback on the channel's switch object reaches the mapper.
     result = gateway::control::execute(f.service, dimmer, colour_dimmer, f.commissioning, inputs, 0,

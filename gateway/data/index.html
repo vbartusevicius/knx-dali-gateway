@@ -1,464 +1,335 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KNX-DALI Gateway</title>
+  <title>DIN Lighting Gateway - KNX TP · IEC 62386</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23232830'/><rect x='2' y='11' width='12' height='3' fill='%23eb6a24'/></svg>">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <!-- Top Bar -->
-  <header class="topbar">
-    <div class="topbar-left">
-      <div class="logo-mark">KNX<span>⇄</span>DALI</div>
-      <div class="device-meta">
-        <span class="device-title">KNX-DALI Gateway</span>
-        <span class="device-sub" id="hdr-meta">v26.10.15.1915</span>
+  <div class="sch-app">
+    <header class="sch-top">
+      <div class="sch-brand">
+        <strong class="brand-name">DIN Lighting Gateway</strong>
+        <span class="brand-sub">KNX TP · IEC 62386</span>
       </div>
-    </div>
 
-    <nav class="nav-tabs" role="tablist">
-      <button class="nav-tab active" data-tab="overview">Overview</button>
-      <button class="nav-tab" data-tab="groups">Groups &amp; Scenes</button>
-      <button class="nav-tab" data-tab="logs">Errors &amp; Bus Log</button>
-      <button class="nav-tab" data-tab="settings">Settings</button>
-      <button class="nav-tab" data-tab="firmware">Firmware</button>
+      <div class="sch-telemetry" aria-label="Gateway bus telemetry">
+        <span class="sch-titem" id="tel-knx">
+          <span class="sch-dot" id="dot-knx"></span>
+          <span>KNX</span>
+          <strong id="sum-knx-ia">-</strong>
+          <span class="titem-tag" id="sum-knx-state">OFF</span>
+        </span>
+        <span class="sch-arrow" aria-hidden="true">→</span>
+        <span class="sch-titem" id="tel-psu">
+          <span class="sch-dot" id="dot-psu"></span>
+          <span>DALI PSU</span>
+          <strong id="pwr-psu-state">ON</strong>
+        </span>
+        <span class="sch-arrow" aria-hidden="true">→</span>
+        <span class="sch-titem" id="tel-load">
+          <span>Load</span>
+          <strong id="pwr-active-w">0.0 W</strong>
+        </span>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="sch-fault-link" id="hdr-fault-link" style="display:none" onclick="openFaultsTab()">0 faults →</button>
+        <span class="conn-badge" id="pill-ws"><span class="sch-dot" id="dot-ws"></span><span id="ws-text">Connecting</span></span>
+        <button type="button" class="sch-btn icon-btn" id="btn-theme" title="Toggle Dark / Light theme" aria-label="Toggle Dark or Light theme" onclick="toggleTheme()"></button>
+      </div>
+    </header>
+
+    <nav class="sch-nav" role="tablist">
+      <div class="sch-tabs">
+        <button type="button" class="nav-tab active" data-tab="overview">
+          <span class="tab-num">01</span><span>DALI Bus</span><span class="tab-cnt" id="cnt-nav-lamps">0</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="sensors">
+          <span class="tab-num">02</span><span>Sensors</span><span class="tab-cnt" id="cnt-nav-sensors">0</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="groups">
+          <span class="tab-num">03</span><span>Groups &amp; Scenes</span><span class="tab-cnt" id="cnt-nav-groups">0</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="logs">
+          <span class="tab-num">04</span><span>Errors &amp; Trace</span><span class="tab-cnt" id="cnt-nav-errors" style="display:none">0</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="settings">
+          <span class="tab-num">05</span><span>Settings &amp; OTA</span>
+        </button>
+      </div>
+      <div class="nav-meta">
+        <span id="sum-mqtt-pill">MQTT OFF</span>
+      </div>
     </nav>
 
-    <div class="topbar-right">
-      <span class="conn-badge" id="pill-ws"><span class="status-dot"></span><span id="ws-text">Connecting</span></span>
+    <div class="sch-alert-banner" id="psu-short-banner" style="display:none">
+      <span><strong>DALI bus short-circuit latched</strong> - Internal DALI supply cut off to protect hardware. Clear the bus wiring short, then re-arm.</span>
+      <button type="button" class="sch-btn danger" onclick="sendCmd({action:'reset_psu'})">Re-arm DALI PSU</button>
     </div>
-  </header>
 
-  <main class="workspace">
-    <!-- TAB 1: OVERVIEW -->
-    <section id="panel-overview" class="tab-panel active">
-      <!-- Slim 1-Line Hardware Status Bar (Shelly Pro / UniFi style) -->
-      <div class="status-strip">
-        <div class="stat-pill">
-          <span class="stat-lbl">Lamps</span>
-          <strong class="mono" id="sum-lamps">0/64</strong>
-          <span class="stat-sub" id="sum-comm-state">0 on</span>
-          <span class="summary-tag err" id="sum-lamps-err" style="display:none">0 errors</span>
-        </div>
-        <div class="stat-divider"></div>
-        <div class="stat-pill">
-          <span class="stat-lbl">Power</span>
-          <strong class="mono" id="pwr-active-w">0.0 W</strong>
-          <span class="stat-sub" id="pwr-standby-w">(Idle 0.0W)</span>
-          <span class="summary-tag" id="pwr-daily-kwh" style="display:none">0.00 kWh/d</span>
-        </div>
-        <div class="stat-divider"></div>
-        <div class="stat-pill">
-          <span class="stat-lbl">DALI Supply</span>
-          <strong class="mono ok" id="pwr-psu-state">ON</strong>
-          <span class="stat-sub" id="pwr-psu-sub" style="display:none"></span>
-          <button class="btn btn-xs" id="btn-rearm-psu" onclick="sendCmd({action:'reset_psu'})" style="display:none">Reset</button>
-        </div>
-        <div class="stat-divider"></div>
-        <div class="stat-pill">
-          <span class="stat-lbl">KNX</span>
-          <strong class="mono ok" id="sum-knx-state">ON</strong>
-          <span class="stat-sub mono" id="sum-knx-ia">1.1.20</span>
-        </div>
-        <div class="stat-divider"></div>
-        <div class="stat-pill">
-          <span class="stat-lbl">MQTT</span>
-          <strong class="mono" id="sum-mqtt-state">OFF</strong>
-          <span class="stat-sub" id="sum-mqtt-sub" style="display:none"></span>
-        </div>
-        <div class="stat-divider"></div>
-        <div class="stat-pill">
-          <span class="stat-lbl">Uptime</span>
-          <strong class="mono" id="sum-uptime">0m</strong>
-          <span class="stat-sub mono" id="sum-ram">229 KB</span>
-        </div>
-      </div>
+    <div class="sch-scan-banner" id="comm-progress-banner" style="display:none">
+      <span class="mono" id="comm-progress-text">Commissioning…</span>
+      <div class="scan-track"><div class="scan-fill" id="comm-progress-fill" style="width:0%"></div></div>
+    </div>
 
-      <!-- Master-Detail Layout: 64-Lamp Grid + Compact Progressive-Disclosure Inspector -->
-      <div class="master-detail">
-        <div class="matrix-pane">
-          <div class="matrix-header">
-            <div class="btn-row">
-              <div class="filter-pills">
-                <button class="pill-btn active" data-filter="all" onclick="setLampFilter('all',this)">All <span id="cnt-all">64</span></button>
-                <button class="pill-btn" data-filter="present" onclick="setLampFilter('present',this)">Installed <span id="cnt-present">0</span></button>
-                <button class="pill-btn" data-filter="on" onclick="setLampFilter('on',this)">On <span id="cnt-on">0</span></button>
-                <button class="pill-btn" data-filter="fault" onclick="setLampFilter('fault',this)">Errors <span id="cnt-fault">0</span></button>
-              </div>
-              <div class="stat-divider"></div>
-              <div class="filter-pills">
-                <button class="pill-btn" data-filter="sensors" onclick="setLampFilter('sensors',this)">Sensors &amp; Buttons <span id="cnt-sensors">0</span></button>
-              </div>
+    <main class="sch-body" id="sch-scroll">
+      <!-- TAB 01: DALI BUS LEDGER -->
+      <section id="panel-overview" class="tab-panel active">
+        <div class="sch-subbar">
+          <div class="sch-seg" id="lamp-filter-seg">
+            <button type="button" class="active" data-filter="present" onclick="setLampFilter('present',this)">Installed <span class="seg-cnt" id="cnt-present">0</span></button>
+            <button type="button" data-filter="on" onclick="setLampFilter('on',this)">On <span class="seg-cnt" id="cnt-on">0</span></button>
+            <button type="button" data-filter="fault" onclick="setLampFilter('fault',this)">Faults <span class="seg-cnt" id="cnt-fault">0</span></button>
+            <button type="button" data-filter="all" onclick="setLampFilter('all',this)">All <span class="seg-cnt" id="cnt-all">64</span></button>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="sch-btn" title="Query all 64 addresses on the DALI bus" onclick="sendCmd({action:'scan_bus'})">Scan bus</button>
+            <button type="button" class="sch-btn" title="Assign free short addresses to newly wired unaddressed ballasts" onclick="sendCmd({action:'assign_addresses',mode:'new'})">Address new</button>
+          </div>
+        </div>
+
+        <div class="sch-row hdr">
+          <span>Luminaire</span>
+          <span>Output level (drag bar to dim)</span>
+          <span class="col-right">Telemetry</span>
+          <span class="col-right">Power</span>
+        </div>
+        <div id="lamps-ledger"></div>
+        <div class="sch-collapse-bar" id="free-slots-bar" style="display:none" onclick="setLampFilter('all', document.querySelector('#lamp-filter-seg button[data-filter=all]'))">
+          <span id="free-slots-text">0 unassigned addresses hidden</span>
+          <span class="mono">Show all 64</span>
+        </div>
+      </section>
+
+      <!-- TAB 02: DALI-2 SENSORS & INPUTS -->
+      <section id="panel-sensors" class="tab-panel">
+        <div class="sch-subbar">
+          <span class="subbar-copy">DALI-2 Part 103 input devices - expand a device to view its channels, live readings, and ETS mapping.</span>
+          <div class="btn-row">
+            <button type="button" class="sch-btn" onclick="sendCmd({action:'scan_inputs'})">Scan sensors</button>
+            <button type="button" class="sch-btn" onclick="sendCmd({action:'assign_inputs',mode:'new'})">Address new</button>
+          </div>
+        </div>
+        <div class="sch-row hdr sensors-cols">
+          <span>Input device</span>
+          <span>Channels (instances)</span>
+          <span>Latest event</span>
+          <span class="col-right">Locate</span>
+        </div>
+        <div id="sensors-ledger"></div>
+      </section>
+
+      <!-- TAB 03: GROUPS & SCENES -->
+      <section id="panel-groups" class="tab-panel">
+        <div class="sch-subbar">
+          <div class="btn-row">
+            <span class="subbar-copy">Scenes (click to recall):</span>
+            <div class="sch-seg" id="scenes-bar"></div>
+            <button type="button" class="sch-btn" id="btn-store-scene" onclick="storeSelectedScene()">Save current levels</button>
+          </div>
+          <button type="button" class="sch-btn primary" id="btn-add-group" onclick="addNewGroup()">+ Add group</button>
+        </div>
+
+        <div class="sch-row hdr groups-cols">
+          <span>DALI group</span>
+          <span>Group brightness (drag to dim)</span>
+          <span>Assigned luminaires</span>
+          <span class="col-right">Locate</span>
+        </div>
+        <div id="groups-ledger"></div>
+        <div class="sch-collapse-bar" id="groups-free-bar">
+          <span id="groups-free-text">IEC 62386 supports up to 16 DALI groups (G00–G15)</span>
+        </div>
+      </section>
+
+      <!-- TAB 04: ERRORS & BUS TRACE -->
+      <section id="panel-logs" class="tab-panel">
+        <div class="sch-subbar">
+          <div class="btn-row">
+            <div class="sch-seg">
+              <button type="button" class="active" id="log-mode-errors" onclick="setLogViewMode('errors')">Errors <span class="seg-cnt" id="cnt-log-errors">0</span></button>
+              <button type="button" id="log-mode-bus" onclick="setLogViewMode('bus')">Live bus trace <span class="seg-cnt" id="cnt-log-frames">0</span></button>
             </div>
-            <div class="btn-row" id="bus-action-btns">
-              <button class="btn btn-sm" title="Query all 64 addresses on the DALI bus" onclick="sendCmd({action:'scan_bus'})">Scan</button>
-              <button class="btn btn-sm" title="Assign free short addresses to newly wired unaddressed ballasts" onclick="sendCmd({action:'assign_addresses',mode:'new'})">Address New</button>
+            <div class="sch-seg" id="bus-filter-pills" style="display:none">
+              <button type="button" class="active" data-bfilter="all" onclick="setBusFrameFilter('all',this)">All</button>
+              <button type="button" data-bfilter="lamps" onclick="setBusFrameFilter('lamps',this)">Lamps</button>
+              <button type="button" data-bfilter="sensors" onclick="setBusFrameFilter('sensors',this)">Sensors</button>
+              <button type="button" data-bfilter="err" onclick="setBusFrameFilter('err',this)">Faults</button>
             </div>
-          </div>
-          <div class="lamps-grid" id="lamps-grid"></div>
-          <div class="inputs-grid" id="inputs-grid" style="display:none"></div>
-        </div>
-
-        <aside class="inspector-pane" id="inspector-pane">
-          <div id="inspector-content"></div>
-        </aside>
-      </div>
-    </section>
-
-    <!-- TAB 2: GROUPS & SCENES -->
-    <section id="panel-groups" class="tab-panel">
-      <!-- Top Full-Width Bar: Scenes -->
-      <div class="card">
-        <div class="scenes-toolbar">
-          <div>
-            <h2>Scenes</h2>
-            <p class="subtext">Recall a saved lighting scene across the bus, or save the current lamp brightness levels into a scene.</p>
-          </div>
-          <div class="scenes-actions">
-            <div class="scenes-grid" id="scenes-bar"></div>
-            <div class="btn-row">
-              <button class="btn btn-primary btn-sm" onclick="recallSelectedScene()">Recall Scene</button>
-              <button class="btn btn-sm" onclick="storeSelectedScene()">Save Current Levels to Scene</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Master-Detail Layout: 16 DALI Groups List (Left) + Selected Group Lamp Assignment (Right) -->
-      <div class="groups-split">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h2>DALI Groups</h2>
-              <p class="subtext">Select any group to assign or remove lamps. Empty groups have no dimming controls.</p>
-            </div>
-          </div>
-          <div class="groups-list" id="groups-grid"></div>
-        </div>
-
-        <aside class="card group-detail-pane" id="group-detail-pane">
-          <div id="group-detail-content"></div>
-        </aside>
-      </div>
-    </section>
-
-    <!-- TAB 3: ERRORS & BUS LOG (UNIFIED MASTER-DETAIL VIEW) -->
-    <section id="panel-logs" class="tab-panel">
-      <!-- Top Control & Filter Bar -->
-      <div class="toolbar-card">
-        <div class="toolbar-group">
-          <div class="filter-pills">
-            <button class="pill-btn active" id="log-mode-errors" onclick="setLogViewMode('errors')">Errors <span id="cnt-log-errors">0</span></button>
-            <button class="pill-btn" id="log-mode-bus" onclick="setLogViewMode('bus')">Live Bus Monitor <span id="cnt-log-frames">0</span></button>
+            <input type="text" class="sch-search" id="log-search" placeholder="Filter A07, D00, command…" oninput="renderActiveLogTable()">
           </div>
 
-          <div class="stat-divider" id="bus-filter-div" style="display:none"></div>
-
-          <div class="filter-pills" id="bus-filter-pills" style="display:none">
-            <button class="pill-btn active" data-bfilter="all" onclick="setBusFrameFilter('all',this)">All</button>
-            <button class="pill-btn" data-bfilter="lamps" onclick="setBusFrameFilter('lamps',this)">Lamps</button>
-            <button class="pill-btn" data-bfilter="sensors" onclick="setBusFrameFilter('sensors',this)">Sensors &amp; Buttons</button>
-            <button class="pill-btn" data-bfilter="err" onclick="setBusFrameFilter('err',this)">Collisions / Timeouts</button>
+          <div class="btn-row" id="log-actions-errors">
+            <button type="button" class="sch-btn" onclick="loadErrorLogs()">Refresh</button>
+            <button type="button" class="sch-btn" onclick="clearErrorLogs()">Clear</button>
+            <button type="button" class="sch-btn" onclick="exportJson('error-log.json', window.lastLogData)">Export JSON</button>
           </div>
 
-          <input type="text" class="search-input" id="log-search" placeholder="Filter by A07, D00, command…" oninput="renderActiveLogTable()">
+          <div class="btn-row" id="log-actions-bus" style="display:none">
+            <label class="sw-row compact">
+              <input type="checkbox" id="dbg-autotrigger" checked onchange="controlDebug('auto')">
+              <span class="sw-track"></span>
+              <span>Auto on error</span>
+            </label>
+            <button type="button" class="sch-btn primary" id="btn-trace-toggle" onclick="toggleDebugRecording()">Pause (0/1024)</button>
+            <button type="button" class="sch-btn" onclick="controlDebug('clear')">Clear</button>
+            <button type="button" class="sch-btn" onclick="loadDebugTrace()">Refresh</button>
+            <button type="button" class="sch-btn" onclick="exportJson('dali-frames.json', window.lastTraceData)">Export JSON</button>
+          </div>
         </div>
 
-        <!-- Actions for Errors mode -->
-        <div class="btn-row" id="log-actions-errors">
-          <button class="btn btn-sm" onclick="loadErrorLogs()">Refresh</button>
-          <button class="btn btn-sm" onclick="clearErrorLogs()">Clear</button>
-          <button class="btn btn-sm" onclick="exportJson('error-log.json', window.lastLogData)">Export JSON</button>
-        </div>
-
-        <!-- Actions for Live Bus Monitor mode -->
-        <div class="btn-row" id="log-actions-bus" style="display:none">
-          <span class="badge ok" id="trace-stats">Recording (3/512)</span>
-          <label class="check-inline" style="font-size:12px">
-            <input type="checkbox" id="dbg-autotrigger" checked onchange="controlDebug('auto')">
-            <span>Auto on error</span>
-          </label>
-          <button class="btn btn-primary btn-sm" id="btn-trace-rec" onclick="controlDebug('start')">Record</button>
-          <button class="btn btn-sm" id="btn-trace-pause" onclick="controlDebug('stop')">Pause</button>
-          <button class="btn btn-sm" onclick="controlDebug('clear')">Clear</button>
-          <button class="btn btn-sm" onclick="loadDebugTrace()">Refresh</button>
-          <button class="btn btn-sm" onclick="exportJson('dali-frames.json', window.lastTraceData)">Export JSON</button>
-        </div>
-      </div>
-
-      <!-- Master-Detail Split: Single-Line Log Table (Left) + Entry Inspector (Right) -->
-      <div class="master-detail">
-        <div class="card" style="padding:0;overflow:hidden">
-          <div class="table-scroll" style="max-height:560px;border:none;border-radius:0">
-            <table class="data-table log-table">
+        <div class="logs-split">
+          <div class="logs-table-wrap">
+            <table class="data-table">
               <thead>
                 <tr>
-                  <th style="width:155px">Time</th>
-                  <th style="width:110px">Target</th>
-                  <th>Event / Command</th>
-                  <th style="width:95px;text-align:right">Status</th>
+                  <th style="width:150px">Time</th>
+                  <th style="width:96px">Target</th>
+                  <th>Event / Decoded Command</th>
+                  <th style="width:84px;text-align:right">Status</th>
                 </tr>
               </thead>
               <tbody id="logs-unified-tbody"></tbody>
             </table>
           </div>
+          <aside class="log-detail-pane" id="log-inspector-content"></aside>
         </div>
+      </section>
 
-        <aside class="inspector-pane" id="log-inspector-pane">
-          <div id="log-inspector-content"></div>
-        </aside>
-      </div>
-    </section>
+      <!-- TAB 05: SETTINGS & FIRMWARE OTA -->
+      <section id="panel-settings" class="tab-panel">
+        <form id="form-config" onsubmit="saveConfig(event)">
+          <div class="sch-subbar">
+            <span class="subbar-copy">Gateway network, Home Assistant discovery, DALI supply defaults, and OTA firmware update.</span>
+            <div class="btn-row">
+              <span id="cfg-save-msg" class="save-msg"></span>
+              <button type="submit" class="sch-btn primary">Save settings</button>
+            </div>
+          </div>
 
-    <!-- TAB 4: SETTINGS (2-PANE SIDEBAR + SECTION PANEL) -->
-    <section id="panel-settings" class="tab-panel">
-      <form id="form-config" onsubmit="saveConfig(event)" class="settings-split">
-        <!-- Left Section Sidebar -->
-        <nav class="card settings-nav">
-          <button type="button" class="settings-nav-item active" data-sec="wifi" onclick="selectSettingsSection('wifi',this)">
-            <div>
-              <strong>WiFi Network</strong>
-              <span>Station credentials &amp; power save</span>
-            </div>
-            <span class="badge ok" id="nav-badge-wifi">ON</span>
-          </button>
-          <button type="button" class="settings-nav-item" data-sec="mqtt" onclick="selectSettingsSection('mqtt',this)">
-            <div>
-              <strong>MQTT &amp; Home Assistant</strong>
-              <span>Broker &amp; auto-discovery</span>
-            </div>
-            <span class="badge" id="nav-badge-mqtt">OFF</span>
-          </button>
-          <button type="button" class="settings-nav-item" data-sec="display" onclick="selectSettingsSection('display',this)">
-            <div>
-              <strong>Display, Supply &amp; Power</strong>
-              <span>OLED screen, DALI supply &amp; default W</span>
-            </div>
-          </button>
-          <button type="button" class="settings-nav-item" data-sec="system" onclick="selectSettingsSection('system',this)">
-            <div>
-              <strong>System &amp; Clock</strong>
-              <span>Time sync &amp; controller restart</span>
-            </div>
-          </button>
-        </nav>
-
-        <!-- Right Active Section Content -->
-        <div class="card settings-content">
-          <!-- Section 1: WiFi -->
-          <div class="settings-sec active" id="sec-wifi">
-            <div class="card-head">
-              <div>
-                <h2>WiFi Network</h2>
-                <p class="subtext">KNX and DALI lighting control works independently even with WiFi turned off.</p>
-              </div>
-              <div class="btn-row">
-                <span id="cfg-save-msg" class="save-msg"></span>
-                <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
-              </div>
-            </div>
-            <div class="form-stack">
-              <label class="check-row">
+          <div class="settings-grid">
+            <div class="settings-col">
+              <h2 class="sec-title">WiFi Network</h2>
+              <p class="sec-desc">KNX TP and DALI lighting control operate independently even when WiFi is disabled or unreachable.</p>
+              <label class="sw-row">
                 <input type="checkbox" id="cfg-wifi-enabled" checked onchange="toggleSettingsCollapse()">
+                <span class="sw-track"></span>
                 <span>Enable WiFi</span>
               </label>
               <div id="wifi-fields-wrap" class="form-stack">
-                <label class="check-row">
+                <label class="sw-row">
                   <input type="checkbox" id="cfg-wifi-ps" checked>
-                  <span>Low-power WiFi sleep (recommended when powered from KNX bus)</span>
+                  <span class="sw-track"></span>
+                  <span>Low-power WiFi sleep (recommended on KNX bus power)</span>
                 </label>
                 <div class="form-grid-2">
-                  <label class="field">
-                    <span>WiFi Network (SSID)</span>
-                    <input type="text" id="cfg-wifi-ssid" maxlength="32" placeholder="MyNetwork">
-                  </label>
-                  <label class="field">
-                    <span>WiFi Password</span>
-                    <input type="password" id="cfg-wifi-pass" maxlength="64" placeholder="Password">
-                  </label>
+                  <label class="sch-field"><span>WiFi network (SSID)</span><input type="text" id="cfg-wifi-ssid" maxlength="32" placeholder="MyNetwork"></label>
+                  <label class="sch-field"><span>WiFi password</span><input type="password" id="cfg-wifi-pass" maxlength="64" placeholder="Password"></label>
                 </div>
               </div>
-            </div>
-          </div>
 
-          <!-- Section 2: MQTT & Home Assistant -->
-          <div class="settings-sec" id="sec-mqtt">
-            <div class="card-head">
-              <div>
-                <h2>MQTT &amp; Home Assistant</h2>
-                <p class="subtext">Automatically publishes the gateway and all installed lamps to Home Assistant when connected.</p>
-              </div>
-              <div class="btn-row">
-                <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
-              </div>
-            </div>
-            <div class="form-stack">
-              <label class="check-row">
+              <div class="sec-divider"></div>
+
+              <h2 class="sec-title">MQTT &amp; Home Assistant</h2>
+              <p class="sec-desc">Publishes the gateway and discovered luminaires via Home Assistant MQTT auto-discovery.</p>
+              <label class="sw-row">
                 <input type="checkbox" id="cfg-mqtt-enabled" onchange="toggleSettingsCollapse()">
-                <span>Connect to MQTT Broker</span>
+                <span class="sw-track"></span>
+                <span>Connect to MQTT broker</span>
               </label>
               <div id="mqtt-fields-wrap" class="form-stack">
-                <label class="field">
-                  <span>Device Name (Chip ID <code id="cfg-chip-id-preview">f5aa11f</code> is appended automatically)</span>
-                  <input type="text" id="cfg-hostname" maxlength="32" value="knx-dali-gw">
-                </label>
+                <label class="sch-field"><span>Device hostname</span><input type="text" id="cfg-hostname" maxlength="32" value="knx-dali-gw"></label>
                 <div class="form-grid-2">
-                  <label class="field">
-                    <span>Broker Address</span>
-                    <input type="text" id="cfg-mqtt-host" maxlength="64" placeholder="192.168.1.10">
-                  </label>
-                  <label class="field">
-                    <span>Port</span>
-                    <input type="number" id="cfg-mqtt-port" min="1" max="65535" value="1883">
-                  </label>
+                  <label class="sch-field"><span>Broker address</span><input type="text" id="cfg-mqtt-host" maxlength="64" placeholder="192.168.1.10"></label>
+                  <label class="sch-field"><span>Port</span><input type="number" id="cfg-mqtt-port" min="1" max="65535" value="1883"></label>
                 </div>
                 <div class="form-grid-2">
-                  <label class="field">
-                    <span>Username</span>
-                    <input type="text" id="cfg-mqtt-user" maxlength="32">
-                  </label>
-                  <label class="field">
-                    <span>Password</span>
-                    <input type="password" id="cfg-mqtt-pass" maxlength="64">
-                  </label>
+                  <label class="sch-field"><span>Username</span><input type="text" id="cfg-mqtt-user" maxlength="32"></label>
+                  <label class="sch-field"><span>Password</span><input type="password" id="cfg-mqtt-pass" maxlength="64"></label>
                 </div>
                 <div class="form-grid-2">
-                  <label class="field">
-                    <span>Base Topic</span>
-                    <input type="text" id="cfg-mqtt-base" maxlength="32" value="knx_dali">
-                  </label>
-                  <label class="field">
-                    <span>Home Assistant Prefix</span>
-                    <input type="text" id="cfg-ha-prefix" maxlength="32" value="homeassistant">
-                  </label>
+                  <label class="sch-field"><span>Base topic</span><input type="text" id="cfg-mqtt-base" maxlength="32" value="knx_dali"></label>
+                  <label class="sch-field"><span>Home Assistant prefix</span><input type="text" id="cfg-ha-prefix" maxlength="32" value="homeassistant"></label>
                 </div>
               </div>
             </div>
-          </div>
 
-          <!-- Section 3: Display, Supply & Power -->
-          <div class="settings-sec" id="sec-display">
-            <div class="card-head">
-              <div>
-                <h2>Display, Supply &amp; Power</h2>
-                <p class="subtext">Front OLED display geometry, internal DALI bus power supply, and default lamp wattage.</p>
-              </div>
-              <div class="btn-row">
-                <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
-              </div>
-            </div>
-            <div class="form-stack">
+            <div class="settings-col">
+              <h2 class="sec-title">DALI Supply &amp; Hardware Defaults</h2>
+              <p class="sec-desc">Internal 16 V DALI supply interlock, default estimation wattage for non-D4i ballasts, and screen sleep.</p>
+              <label class="sw-row">
+                <input type="checkbox" id="cfg-dali-psu" checked>
+                <span class="sw-track"></span>
+                <span>Use internal DALI bus power supply (latches off on short circuit)</span>
+              </label>
               <div class="form-grid-2">
-                <label class="field">
-                  <span>Front OLED Screen</span>
+                <label class="sch-field">
+                  <span>Default lamp power (100%)</span>
+                  <div class="num-unit"><input type="number" id="nominal-watts" min="0" max="500" step="0.5" value="15.0" onchange="if(latestState)handleLiveState(latestState)"><span>W</span></div>
+                </label>
+                <label class="sch-field">
+                  <span>Default ballast idle power</span>
+                  <div class="num-unit"><input type="number" id="idle-watts" min="0" max="20" step="0.05" value="0.40" onchange="if(latestState)handleLiveState(latestState)"><span>W</span></div>
+                </label>
+                <label class="sch-field">
+                  <span>Enclosure display orientation</span>
                   <select id="cfg-oled-geom">
-                    <option value="0">Auto (V3 — 64×128 Portrait)</option>
-                    <option value="2">V3 — 64×128 Portrait</option>
-                    <option value="1">V2 — 128×64 Landscape</option>
+                    <option value="0">Auto (V3 - 64×128 Portrait)</option>
+                    <option value="2">V3 - 64×128 Portrait</option>
+                    <option value="1">V2 - 128×64 Landscape</option>
                     <option value="3">Off</option>
                   </select>
                 </label>
-                <label class="field">
-                  <span>Screen Sleep (seconds, 0 = never)</span>
-                  <input type="number" id="cfg-oled-sleep" min="0" max="3600" value="60">
+                <label class="sch-field">
+                  <span>Screen sleep (0 = never)</span>
+                  <div class="num-unit"><input type="number" id="cfg-oled-sleep" min="0" max="3600" value="60"><span>s</span></div>
                 </label>
               </div>
-              <div class="form-grid-2">
-                <label class="field">
-                  <span>Default Lamp Power at 100% (W)</span>
-                  <input type="number" id="nominal-watts" min="0" max="500" step="0.5" value="15.0" onchange="if(latestState)handleLiveState(latestState)">
-                </label>
-                <label class="field">
-                  <span>Default Ballast Idle Power (W)</span>
-                  <input type="number" id="idle-watts" min="0" max="20" step="0.05" value="0.40" onchange="if(latestState)handleLiveState(latestState)">
-                </label>
+
+              <div class="sec-divider"></div>
+
+              <h2 class="sec-title">System &amp; Clock</h2>
+              <div class="btn-row">
+                <button type="button" class="sch-btn" onclick="syncGatewayTime()">Sync clock from browser</button>
+                <button type="button" class="sch-btn" onclick="sendCmd({action:'reset_psu'})">Re-arm DALI supply</button>
+                <button type="button" class="sch-btn" onclick="rebootDevice()">Restart gateway</button>
               </div>
-              <label class="check-row">
-                <input type="checkbox" id="cfg-dali-psu" checked>
-                <span>Use internal DALI bus power supply (cuts off automatically on short circuit)</span>
+
+              <div class="sec-divider"></div>
+
+              <h2 class="sec-title">Firmware OTA Update (<code>firmware.bin</code>)</h2>
+              <p class="sec-desc">Updates application firmware and web console in the inactive OTA slot while keeping NVS settings.</p>
+              <label class="dropzone" id="drop-firmware"
+                ondragover="onOtaDragOver(event,this)" ondragleave="onOtaDragLeave(this)" ondrop="onOtaDrop(event,'firmware')">
+                <input type="file" id="file-firmware" accept=".bin" hidden onchange="uploadOta('firmware')">
+                <strong class="dropzone-title">Drop <code>firmware.bin</code> here or click to select file</strong>
+                <span class="ctrl-hint" id="status-firmware">Uploads and flashes immediately upon selection</span>
               </label>
-            </div>
-          </div>
-
-          <!-- Section 4: System & Clock -->
-          <div class="settings-sec" id="sec-system">
-            <div class="card-head">
-              <div>
-                <h2>System &amp; Clock</h2>
-                <p class="subtext">Synchronize the gateway clock for error log timestamps or restart the controller.</p>
-              </div>
-            </div>
-            <div class="action-stack">
-              <div class="action-row">
-                <div>
-                  <strong>System Clock</strong>
-                  <p>Copy current date and time from your browser so error logs show exact timestamps.</p>
-                </div>
-                <button type="button" class="btn btn-sm" onclick="syncGatewayTime()">Sync Clock</button>
-              </div>
-              <div class="action-row">
-                <div>
-                  <strong>Reset DALI Bus Supply</strong>
-                  <p>Re-arms the internal DALI power supply after fixing a bus short circuit.</p>
-                </div>
-                <button type="button" class="btn btn-sm" onclick="sendCmd({action:'reset_psu'})">Reset Supply</button>
-              </div>
-              <div class="action-row">
-                <div>
-                  <strong>Restart Gateway</strong>
-                  <p>Reboots the controller while preserving all saved settings and lamp states.</p>
-                </div>
-                <button type="button" class="btn btn-sm" onclick="rebootDevice()">Restart</button>
+              <div class="progress-track" id="wrap-prog-firmware" style="display:none">
+                <div class="progress-fill" id="prog-firmware" style="width:0%"></div>
               </div>
             </div>
           </div>
-        </div>
-      </form>
-    </section>
+        </form>
+      </section>
+    </main>
 
-    <!-- TAB 5: FIRMWARE (STATUS STRIP + DRAG & DROP OTA CARDS) -->
-    <section id="panel-firmware" class="tab-panel">
-      <div class="status-strip">
-        <div class="stat-pill">
-          <span class="stat-lbl">Current Firmware</span>
-          <strong class="mono" id="info-fw-ver">26.10.15.1915</strong>
-        </div>
-        <div class="stat-divider"></div>
-        <div class="stat-pill">
-          <span class="stat-lbl">Chip ID</span>
-          <strong class="mono" id="info-chip-id">f5aa11f</strong>
-        </div>
-        <div class="stat-divider"></div>
-        <div class="stat-pill">
-          <span class="stat-lbl">Active Slot</span>
-          <strong class="mono" id="info-part">ota_0</strong>
-        </div>
-        <div style="margin-left:auto">
-          <button class="btn btn-sm" onclick="rebootDevice()">Restart Gateway</button>
-        </div>
-      </div>
+    <footer class="prov-footer">
+      <span>
+        FW <strong id="info-fw-ver">-</strong>
+        · Slot <strong id="info-part">ota_0</strong>
+        · Chip <strong id="info-chip-id">-</strong>
+        · Uptime <strong id="sum-uptime">0m</strong>
+        · Free RAM <strong id="sum-ram">-</strong>
+      </span>
+      <span id="prov-ets-note">ETS is the primary provisioning source · Offline local console</span>
+    </footer>
+  </div>
 
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2>Application Firmware (<code>firmware.bin</code>)</h2>
-            <p class="subtext">Updates the gateway application and its web interface, then restarts into the new partition. Settings are kept.</p>
-          </div>
-        </div>
-        <label class="dropzone" id="drop-firmware"
-          ondragover="onOtaDragOver(event,this)" ondragleave="onOtaDragLeave(this)" ondrop="onOtaDrop(event,'firmware')">
-          <input type="file" id="file-firmware" accept=".bin" hidden onchange="uploadOta('firmware')">
-          <strong class="dropzone-title">Drop <code>firmware.bin</code> here or click to select file</strong>
-          <span class="subtext" id="status-firmware">Uploads and flashes immediately upon selection</span>
-        </label>
-        <div class="progress-track" id="wrap-prog-firmware" style="display:none;margin-top:10px">
-          <div class="progress-fill" id="prog-firmware" style="width:0%"></div>
-        </div>
-      </div>
-    </section>
-  </main>
-
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>
 </html>

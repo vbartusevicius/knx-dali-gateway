@@ -6,6 +6,7 @@
 #include "dali/Commands.hpp"
 #include "dali/SpecialCommands.hpp"
 #include "dali/Transport.hpp"
+#include "dali/devices/DeviceFrames.hpp"
 
 namespace gateway::diagnostics {
 namespace {
@@ -85,6 +86,10 @@ const char* gear_opcode_name(std::uint8_t opcode) noexcept {
         return "SET_FADE_TIME";
     case set_fade_rate:
         return "SET_FADE_RATE";
+    case set_extended_fade_time:
+        return "SET_EXTENDED_FADE";
+    case save_persistent_variables:
+        return "SAVE_PERSISTENT_VARS";
     case store_dtr_as_short_address:
         return "STORE_DTR_SHORT_ADDR";
     case query_status:
@@ -287,13 +292,59 @@ void decode_24bit(const TraceEntry& entry, DecodedTrace& out) noexcept {
     if (b0 == 0xFFu) {
         std::snprintf(out.target.data(), out.target.size(), "DEV_BCAST");
     } else if ((b0 & 0x80u) == 0) {
-        std::snprintf(out.target.data(), out.target.size(), "DEV%02u/I%02u",
-                      static_cast<unsigned>((b0 >> 1) & 0x3Fu), static_cast<unsigned>(b1 & 0x1Fu));
+        if (b1 == dali::device::instance_device) {
+            std::snprintf(out.target.data(), out.target.size(), "DEV%02u",
+                          static_cast<unsigned>((b0 >> 1) & 0x3Fu));
+        } else {
+            std::snprintf(out.target.data(), out.target.size(), "DEV%02u/I%02u",
+                          static_cast<unsigned>((b0 >> 1) & 0x3Fu), static_cast<unsigned>(b1 & 0x1Fu));
+        }
     } else {
         std::snprintf(out.target.data(), out.target.size(), "DEV_SPECIAL");
     }
-    std::snprintf(out.mnemonic.data(), out.mnemonic.size(),
-                  entry.kind == TraceKind::DeviceQuery24 ? "DEV_QUERY_24" : "DEV_CMD_24");
+    const char* dev_mnemonic = entry.kind == TraceKind::DeviceQuery24 ? "DEV_QUERY_24" : "DEV_CMD_24";
+    if (b1 == dali::device::instance_device && b2 == dali::device::cmd::identify_device) {
+        dev_mnemonic = "DEV_IDENTIFY_DEVICE";
+    } else if (entry.kind != TraceKind::DeviceQuery24 && b1 != dali::device::instance_device) {
+        switch (b2) {
+        case dali::device::inst::set_event_filter:
+            dev_mnemonic = "DEV_SET_EVENT_FILTER";
+            break;
+        case dali::device::inst::set_event_priority:
+            dev_mnemonic = "DEV_SET_EVENT_PRIORITY";
+            break;
+        case dali::device::inst::enable_instance:
+            dev_mnemonic = "DEV_ENABLE_INSTANCE";
+            break;
+        case dali::device::inst::disable_instance:
+            dev_mnemonic = "DEV_DISABLE_INSTANCE";
+            break;
+        case dali::device::inst::occ_set_hold_timer:
+            dev_mnemonic = "OCC_SET_HOLD_TIMER";
+            break;
+        case dali::device::inst::occ_set_report_timer:
+            dev_mnemonic = "OCC_SET_REPORT_TIMER";
+            break;
+        case dali::device::inst::occ_set_deadtime_timer:
+            dev_mnemonic = "OCC_SET_DEADTIME_TIMER";
+            break;
+        case dali::device::inst::light_set_report_timer:
+            dev_mnemonic = "LIGHT_SET_REPORT_TIMER";
+            break;
+        case dali::device::inst::light_set_hysteresis:
+            dev_mnemonic = "LIGHT_SET_HYSTERESIS";
+            break;
+        case dali::device::inst::light_set_deadtime_timer:
+            dev_mnemonic = "LIGHT_SET_DEADTIME_TIMER";
+            break;
+        case dali::device::inst::light_set_hysteresis_min:
+            dev_mnemonic = "LIGHT_SET_HYSTERESIS_MIN";
+            break;
+        default:
+            break;
+        }
+    }
+    std::snprintf(out.mnemonic.data(), out.mnemonic.size(), "%s", dev_mnemonic);
     if (entry.has_reply) {
         std::snprintf(out.detail.data(), out.detail.size(), "frame=0x%06lX -> reply=0x%02X",
                       static_cast<unsigned long>(entry.frame & 0xFFFFFFu), entry.reply);

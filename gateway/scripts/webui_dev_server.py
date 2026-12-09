@@ -250,6 +250,9 @@ class LabState:
                 "system_failure_level": 254,
                 "fade_time": 4,
                 "fade_rate": 7,
+                "extended_fade_time": 0,
+                "fast_fade_time": 0,
+                "light_source_type": 6,
                 "groups": groups_mask,
                 "probed": True,
                 "kelvin": kelvin,
@@ -277,14 +280,17 @@ class LabState:
         now_ms = int(time.time() * 1000)
         self.trace_ring = [
             {
-                "seq": 104,
-                "epoch_ms": now_ms - 2000,
-                "uptime_ms": 540120,
-                "bits": 16,
-                "frame": 0x0EC8,
-                "target": "A07",
-                "mnemonic": "DAPC",
-                "detail": "arc=200 (79%)",
+                "seq": 106,
+                "epoch_ms": now_ms - 800,
+                "uptime_ms": 541320,
+                "bits": 24,
+                "frame": 0x020155,
+                "send_twice": False,
+                "has_reply": False,
+                "reply": 0,
+                "target": "D00/I00",
+                "mnemonic": "PART103_EVENT",
+                "detail": "Short press event",
                 "status": "OK",
             },
             {
@@ -293,25 +299,41 @@ class LabState:
                 "uptime_ms": 540620,
                 "bits": 16,
                 "frame": 0x0F90,
+                "send_twice": False,
+                "has_reply": True,
+                "reply": 0x06,
                 "target": "A07",
                 "mnemonic": "QUERY_STATUS",
                 "detail": "reply=0x06 (lampFail=1, arcOn=1)",
                 "status": "OK",
             },
             {
-                "seq": 106,
-                "epoch_ms": now_ms - 800,
-                "uptime_ms": 541320,
-                "bits": 24,
-                "frame": 0x020155,
-                "target": "D00/I00",
-                "mnemonic": "PART103_EVENT",
-                "detail": "Short press event",
+                "seq": 104,
+                "epoch_ms": now_ms - 2000,
+                "uptime_ms": 540120,
+                "bits": 16,
+                "frame": 0x0EC8,
+                "send_twice": False,
+                "has_reply": False,
+                "reply": 0,
+                "target": "A07",
+                "mnemonic": "DAPC",
+                "detail": "arc=200 (79%)",
                 "status": "OK",
             },
         ]
 
-    def _push_trace(self, target_str: str, mnemonic: str, detail: str, frame: int = 0x00FE, bits: int = 16) -> None:
+    def _push_trace(
+        self,
+        target_str: str,
+        mnemonic: str,
+        detail: str,
+        frame: int = 0x00FE,
+        bits: int = 16,
+        send_twice: bool = False,
+        has_reply: bool = False,
+        reply: int = 0,
+    ) -> None:
         if not self.trace_active:
             return
         self.trace_seq += 1
@@ -324,6 +346,9 @@ class LabState:
                 "uptime_ms": int((time.time() - START_TIME) * 1000) + 541320,
                 "bits": bits,
                 "frame": frame,
+                "send_twice": send_twice,
+                "has_reply": has_reply,
+                "reply": reply,
                 "target": target_str,
                 "mnemonic": mnemonic,
                 "detail": detail,
@@ -341,7 +366,32 @@ class LabState:
         idx = int(cmd.get("index", 0))
         self.tx_frames += 1
         tgt_label = "BROADCAST" if target == "broadcast" else (f"G{idx:02d}" if target == "grp" else f"A{idx:02d}")
-        self._push_trace(tgt_label, action.upper(), json.dumps(cmd))
+        addr_byte = 0xFE if target == "broadcast" else ((0x80 | (idx << 1)) if target == "grp" else (idx << 1))
+        if action == "switch_off":
+            self._push_trace(tgt_label, "OFF", "cmd=0x00 (Off)", frame=((addr_byte | 1) << 8) | 0x00)
+        elif action == "switch_on":
+            self._push_trace(tgt_label, "DAPC", "arc=254 (100%)", frame=(addr_byte << 8) | 0xFE)
+        elif action == "set_level":
+            lvl = max(0, min(254, int(cmd.get("level", 200))))
+            self._push_trace(tgt_label, "DAPC", f"arc={lvl} ({round(lvl * 100 / 254)}%)", frame=(addr_byte << 8) | lvl)
+        elif action == "identify_input":
+            dev_frame = (((idx << 1) | 1) << 16) | (0xFE << 8) | 0x00
+            self._push_trace(f"D{idx:02d}", "DEV_IDENTIFY_DEVICE", "IEC 62386-103 10s LED blink", frame=dev_frame, bits=24, send_twice=True)
+            return
+        elif action == "configure_input":
+            inst = int(cmd.get("instance", 0))
+            dev_frame = (((idx << 1) | 1) << 16) | (inst << 8) | 0x68
+            self._push_trace(
+                f"D{idx:02d}/I{inst:02d}",
+                "DEV_SET_EVENT_FILTER",
+                f"filter=0x{int(cmd.get('event_filter', 0)):02X} prio={cmd.get('event_priority', 4)}",
+                frame=dev_frame,
+                bits=24,
+                send_twice=True,
+            )
+            return
+        else:
+            self._push_trace(tgt_label, action.upper(), json.dumps(cmd), frame=((addr_byte | 1) << 8) | 0x20)
 
         if action == "find_lamp":
             mode = cmd.get("mode", "blink")
@@ -407,7 +457,7 @@ class LabState:
                         self.ch_names[str(i)] = nm
                     else:
                         self.ch_names.pop(str(i), None)
-                for k in ("min_level", "max_level", "power_on_level", "system_failure_level", "fade_time", "fade_rate", "dimming_curve"):
+                for k in ("min_level", "max_level", "power_on_level", "system_failure_level", "fade_time", "fade_rate", "extended_fade_time", "fast_fade_time", "dimming_curve"):
                     if k in cmd:
                         d[k] = int(cmd[k])
                 if "device_type" in cmd:

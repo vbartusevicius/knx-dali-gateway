@@ -829,6 +829,8 @@ void test_address_of_returns_each_command_address() {
         gateway::control::DimStop{channel_address(12)},
         gateway::control::ReplaceDevice{target},
         gateway::control::IdentifyDevice{target},
+        gateway::control::IdentifyInputDevice{target},
+        gateway::control::ConfigureInputInstance{target, 0, {}},
     };
     for (const auto& command : commands) {
         const auto resolved = gateway::control::address_of(command);

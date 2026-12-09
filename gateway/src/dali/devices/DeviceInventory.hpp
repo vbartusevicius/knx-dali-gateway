@@ -17,6 +17,22 @@ namespace gateway::dali {
 // event scheme, the per-type default event filter, and enable/disable
 // according to which instances ETS parameters bind to input channels.
 // Runs on the DALI worker; pure C++, hardware independent.
+// Per-instance DALI-2 (Part 103 + Part 303/304) configuration payload.
+// Sentinel values (0xFF / 0xFFFFFFFF) mean "leave unchanged".
+struct InstanceConfig {
+    std::uint8_t enabled = 0xFF;         // 0 = disable, 1 = enable
+    std::uint8_t event_priority = 0xFF;  // 2 (highest) .. 5 (lowest)
+    std::uint32_t event_filter = 0xFFFFFFFFU;
+    // Part 303 (Occupancy): hold = 1..255 (x10s), report = 0..255 (x1s), deadtime = 0..255 (x50ms)
+    // Part 304 (Light): report = 0..255 (x1s), deadtime = 0..255 (x50ms), hysteresis = 0..25 (%),
+    // hysteresis_min = 0..255 (lx)
+    std::uint8_t hold_timer = 0xFF;
+    std::uint8_t report_timer = 0xFF;
+    std::uint8_t deadtime_timer = 0xFF;
+    std::uint8_t hysteresis = 0xFF;
+    std::uint8_t hysteresis_min = 0xFF;
+};
+
 class DeviceInventory {
 public:
     static constexpr std::uint8_t max_instances = 32;
@@ -35,6 +51,10 @@ public:
     // Unbound instances get DISABLE INSTANCE. Returns the first error.
     TransportStatus apply(bool (*bound)(std::uint8_t device, std::uint8_t instance, void* context),
                           void* context);
+
+    // Apply explicit DALI-2 Part 103 / 303 / 304 configuration to one instance.
+    TransportStatus configure_instance_params(std::uint8_t device, std::uint8_t instance,
+                                              const InstanceConfig& cfg);
 
     const std::bitset<ShortAddress::capacity>& present() const noexcept { return present_; }
     std::optional<std::uint8_t> instance_count(std::uint8_t device) const noexcept;

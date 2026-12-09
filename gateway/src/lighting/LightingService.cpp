@@ -987,6 +987,20 @@ ControlResult LightingService::query_gear_details(dali::ShortAddress address) {
         }
     }
 
+    if (const auto ext_fade = transport_.query(address, dali::cmd::query_extended_fade_time);
+        ext_fade.status == dali::TransportStatus::Ok && ext_fade.value) {
+        details.extended_fade_time = *ext_fade.value;
+    }
+    if (const auto src_type = transport_.query(address, dali::cmd::query_light_source_type);
+        src_type.status == dali::TransportStatus::Ok && src_type.value) {
+        details.light_source_type = *src_type.value;
+    }
+    if (transport_.enable_device_type(6U) == dali::TransportStatus::Ok) {
+        if (const auto fast = transport_.query(address, 0xFDU);
+            fast.status == dali::TransportStatus::Ok && fast.value && *fast.value <= 27U) {
+            details.fast_fade_time = *fast.value;
+        }
+    }
     if (const auto d4i = dali::read_d4i_power_energy(transport_, address)) {
         details.d4i_power_supported = true;
         details.d4i_active_power_deciwatts = d4i->active_power_deciwatts;
@@ -1066,6 +1080,21 @@ ControlResult LightingService::configure_gear(dali::ShortAddress address, const 
         }
         details.fade_rate = cfg.fade_rate;
     }
+    if (cfg.extended_fade_time <= 0x4FU) {
+        if (!write_dtr_cmd(cfg.extended_fade_time, dali::cmd::set_extended_fade_time)) {
+            return result;
+        }
+        details.extended_fade_time = cfg.extended_fade_time;
+    }
+    // IEC 62386-207 (DT6 LED module): SET FAST FADE TIME (0xE4, send-twice) preceded by DTR0 + ENABLE
+    // DEVICE TYPE 6
+    if (cfg.fast_fade_time <= 27U) {
+        if (transport_.set_dtr(dali::Dtr::Dtr0, cfg.fast_fade_time) == dali::TransportStatus::Ok &&
+            transport_.enable_device_type(6U) == dali::TransportStatus::Ok) {
+            (void)transport_.send_command(target, 0xE4U, true);
+        }
+        details.fast_fade_time = cfg.fast_fade_time;
+    }
     // IEC 62386-207 (DT6 LED module): SELECT DIMMING CURVE (0xE3, send-twice) preceded by DTR0 + ENABLE
     // DEVICE TYPE 6
     if (cfg.dimming_curve <= 1U) {
@@ -1074,6 +1103,14 @@ ControlResult LightingService::configure_gear(dali::ShortAddress address, const 
             (void)transport_.send_command(target, 0xE3U, true);
         }
         details.dimming_curve = cfg.dimming_curve;
+    }
+    // Commit DALI-2 Edition 2 persistent variables to ballast NVM when any bus parameter changed.
+    if (cfg.min_level <= dali::ArcLevel::maximum || cfg.max_level <= dali::ArcLevel::maximum ||
+        cfg.power_on_level <= dali::ArcLevel::maximum ||
+        cfg.system_failure_level <= dali::ArcLevel::maximum || cfg.fade_time <= 15U ||
+        (cfg.fade_rate >= 1U && cfg.fade_rate <= 15U) || cfg.extended_fade_time <= 0x4FU ||
+        cfg.fast_fade_time <= 27U || cfg.dimming_curve <= 1U) {
+        (void)transport_.send_command(target, dali::cmd::save_persistent_variables, true);
     }
     if (cfg.full_power_deciwatts != 0xFFFFU) {
         details.full_power_deciwatts = cfg.full_power_deciwatts;

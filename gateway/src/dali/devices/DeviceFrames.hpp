@@ -56,6 +56,7 @@ constexpr std::uint32_t command(std::uint8_t address, std::uint8_t instance, std
 
 // Table 21 device-level opcodes (instance byte 0xFE "device").
 namespace cmd {
+inline constexpr std::uint8_t identify_device = 0x00;
 inline constexpr std::uint8_t set_short_address = 0x14;
 inline constexpr std::uint8_t start_quiescent_mode = 0x1D;
 inline constexpr std::uint8_t stop_quiescent_mode = 0x1E;
@@ -70,6 +71,16 @@ inline constexpr std::uint8_t query_quiescent_mode = 0x40;
 
 // Table 21 instance-level opcodes (instance byte selects the instance).
 namespace inst {
+// Part 303 (Occupancy sensor) instance configuration opcodes.
+inline constexpr std::uint8_t occ_set_hold_timer = 0x21;
+inline constexpr std::uint8_t occ_set_report_timer = 0x22;
+inline constexpr std::uint8_t occ_set_deadtime_timer = 0x23;
+// Part 304 (Light sensor) instance configuration opcodes.
+inline constexpr std::uint8_t light_set_report_timer = 0x30;
+inline constexpr std::uint8_t light_set_hysteresis = 0x31;
+inline constexpr std::uint8_t light_set_deadtime_timer = 0x32;
+inline constexpr std::uint8_t light_set_hysteresis_min = 0x33;
+
 inline constexpr std::uint8_t set_event_priority = 0x61;
 inline constexpr std::uint8_t enable_instance = 0x62;
 inline constexpr std::uint8_t disable_instance = 0x63;

@@ -115,22 +115,22 @@
             </ComObjectTable>
             <ComObjectRefs>
               <ComObjectRef Id="%AID%_O-%TT%%CC%001_R-%TT%%CC%00101" RefId="%AID%_O-%TT%%CC%001" FunctionText="Switch" Text="{{0:Instance 1}}" TextParameterRefId="%AID%_P-%TT%%CC%015_R-%TT%%CC%01501" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%001_R-%TT%%CC%00102" RefId="%AID%_O-%TT%%CC%001" FunctionText="Occupancy" Text="{{0:Instance 1}}" TextParameterRefId="%AID%_P-%TT%%CC%015_R-%TT%%CC%01501" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%001_R-%TT%%CC%00102" RefId="%AID%_O-%TT%%CC%001" FunctionText="Occupancy" ReadFlag="Enabled" WriteFlag="Disabled" Text="{{0:Instance 1}}" TextParameterRefId="%AID%_P-%TT%%CC%015_R-%TT%%CC%01501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%002_R-%TT%%CC%00201" RefId="%AID%_O-%TT%%CC%002" Text="{{0:Instance 1}}" TextParameterRefId="%AID%_P-%TT%%CC%015_R-%TT%%CC%01501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%003_R-%TT%%CC%00301" RefId="%AID%_O-%TT%%CC%003" Text="{{0:Instance 1}}" TextParameterRefId="%AID%_P-%TT%%CC%015_R-%TT%%CC%01501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%004_R-%TT%%CC%00401" RefId="%AID%_O-%TT%%CC%004" Text="{{0:Instance 1}}" TextParameterRefId="%AID%_P-%TT%%CC%015_R-%TT%%CC%01501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%005_R-%TT%%CC%00501" RefId="%AID%_O-%TT%%CC%005" FunctionText="Switch" Text="{{0:Instance 2}}" TextParameterRefId="%AID%_P-%TT%%CC%025_R-%TT%%CC%02501" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%005_R-%TT%%CC%00502" RefId="%AID%_O-%TT%%CC%005" FunctionText="Occupancy" Text="{{0:Instance 2}}" TextParameterRefId="%AID%_P-%TT%%CC%025_R-%TT%%CC%02501" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%005_R-%TT%%CC%00502" RefId="%AID%_O-%TT%%CC%005" FunctionText="Occupancy" ReadFlag="Enabled" WriteFlag="Disabled" Text="{{0:Instance 2}}" TextParameterRefId="%AID%_P-%TT%%CC%025_R-%TT%%CC%02501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%006_R-%TT%%CC%00601" RefId="%AID%_O-%TT%%CC%006" Text="{{0:Instance 2}}" TextParameterRefId="%AID%_P-%TT%%CC%025_R-%TT%%CC%02501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%007_R-%TT%%CC%00701" RefId="%AID%_O-%TT%%CC%007" Text="{{0:Instance 2}}" TextParameterRefId="%AID%_P-%TT%%CC%025_R-%TT%%CC%02501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%008_R-%TT%%CC%00801" RefId="%AID%_O-%TT%%CC%008" Text="{{0:Instance 2}}" TextParameterRefId="%AID%_P-%TT%%CC%025_R-%TT%%CC%02501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%009_R-%TT%%CC%00901" RefId="%AID%_O-%TT%%CC%009" FunctionText="Switch" Text="{{0:Instance 3}}" TextParameterRefId="%AID%_P-%TT%%CC%035_R-%TT%%CC%03501" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%009_R-%TT%%CC%00902" RefId="%AID%_O-%TT%%CC%009" FunctionText="Occupancy" Text="{{0:Instance 3}}" TextParameterRefId="%AID%_P-%TT%%CC%035_R-%TT%%CC%03501" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%009_R-%TT%%CC%00902" RefId="%AID%_O-%TT%%CC%009" FunctionText="Occupancy" ReadFlag="Enabled" WriteFlag="Disabled" Text="{{0:Instance 3}}" TextParameterRefId="%AID%_P-%TT%%CC%035_R-%TT%%CC%03501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%010_R-%TT%%CC%01001" RefId="%AID%_O-%TT%%CC%010" Text="{{0:Instance 3}}" TextParameterRefId="%AID%_P-%TT%%CC%035_R-%TT%%CC%03501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%011_R-%TT%%CC%01101" RefId="%AID%_O-%TT%%CC%011" Text="{{0:Instance 3}}" TextParameterRefId="%AID%_P-%TT%%CC%035_R-%TT%%CC%03501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%012_R-%TT%%CC%01201" RefId="%AID%_O-%TT%%CC%012" Text="{{0:Instance 3}}" TextParameterRefId="%AID%_P-%TT%%CC%035_R-%TT%%CC%03501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%013_R-%TT%%CC%01301" RefId="%AID%_O-%TT%%CC%013" FunctionText="Switch" Text="{{0:Instance 4}}" TextParameterRefId="%AID%_P-%TT%%CC%045_R-%TT%%CC%04501" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%013_R-%TT%%CC%01302" RefId="%AID%_O-%TT%%CC%013" FunctionText="Occupancy" Text="{{0:Instance 4}}" TextParameterRefId="%AID%_P-%TT%%CC%045_R-%TT%%CC%04501" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%013_R-%TT%%CC%01302" RefId="%AID%_O-%TT%%CC%013" FunctionText="Occupancy" ReadFlag="Enabled" WriteFlag="Disabled" Text="{{0:Instance 4}}" TextParameterRefId="%AID%_P-%TT%%CC%045_R-%TT%%CC%04501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%014_R-%TT%%CC%01401" RefId="%AID%_O-%TT%%CC%014" Text="{{0:Instance 4}}" TextParameterRefId="%AID%_P-%TT%%CC%045_R-%TT%%CC%04501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%015_R-%TT%%CC%01501" RefId="%AID%_O-%TT%%CC%015" Text="{{0:Instance 4}}" TextParameterRefId="%AID%_P-%TT%%CC%045_R-%TT%%CC%04501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%016_R-%TT%%CC%01601" RefId="%AID%_O-%TT%%CC%016" Text="{{0:Instance 4}}" TextParameterRefId="%AID%_P-%TT%%CC%045_R-%TT%%CC%04501" />

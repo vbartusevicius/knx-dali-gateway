@@ -48,6 +48,25 @@ void test_command_frames() {
     // QUERY INSTANCE TYPE on instance 0 of device 3.
     TEST_ASSERT_EQUAL_UINT32(0x070080, device::command(device::address_short(3), device::instance_number(0),
                                                        device::inst::query_instance_type));
+    // Part 103 IDENTIFY DEVICE (opcode 0x00) to device short 5.
+    TEST_ASSERT_EQUAL_UINT32(0x0BFE00, device::command(device::address_short(5), device::instance_device,
+                                                       device::cmd::identify_device));
+    // Part 303 Occupancy timers on device 1 instance 0.
+    TEST_ASSERT_EQUAL_UINT32(0x030021, device::command(device::address_short(1), device::instance_number(0),
+                                                       device::inst::occ_set_hold_timer));
+    TEST_ASSERT_EQUAL_UINT32(0x030022, device::command(device::address_short(1), device::instance_number(0),
+                                                       device::inst::occ_set_report_timer));
+    TEST_ASSERT_EQUAL_UINT32(0x030023, device::command(device::address_short(1), device::instance_number(0),
+                                                       device::inst::occ_set_deadtime_timer));
+    // Part 304 Light sensor timers & hysteresis on device 1 instance 1.
+    TEST_ASSERT_EQUAL_UINT32(0x030130, device::command(device::address_short(1), device::instance_number(1),
+                                                       device::inst::light_set_report_timer));
+    TEST_ASSERT_EQUAL_UINT32(0x030131, device::command(device::address_short(1), device::instance_number(1),
+                                                       device::inst::light_set_hysteresis));
+    TEST_ASSERT_EQUAL_UINT32(0x030132, device::command(device::address_short(1), device::instance_number(1),
+                                                       device::inst::light_set_deadtime_timer));
+    TEST_ASSERT_EQUAL_UINT32(0x030133, device::command(device::address_short(1), device::instance_number(1),
+                                                       device::inst::light_set_hysteresis_min));
 }
 
 void test_special_command_frames() {

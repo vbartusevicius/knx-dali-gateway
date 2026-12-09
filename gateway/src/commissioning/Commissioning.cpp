@@ -9,6 +9,7 @@
 #include "dali/ShortAddress.hpp"
 #include "dali/Transport.hpp"
 #include "dali/devices/DeviceFrames.hpp"
+#include "dali/devices/DeviceInventory.hpp"
 #include "lighting/LightingService.hpp"
 
 namespace gateway::commissioning {
@@ -179,6 +180,30 @@ JobResult Commissioning::identify(dali::ShortAddress address) {
         emit(Phase::Done, 100, 0, dali::TransportStatus::Ok);
     } else {
         emit(Phase::Failed, 0, 0, status);
+        output.result = {lighting::ControlError::TransportFailure, status, {}, {}, {}};
+    }
+    return output;
+}
+
+JobResult Commissioning::identify_input(dali::ShortAddress address) {
+    JobResult output{};
+    emit(Phase::Identifying, 0, 0, dali::TransportStatus::Ok);
+    const auto status = transport_.send_device_command(dali::device::address_short(address.value()),
+                                                       dali::device::cmd::identify_device, true);
+    if (status == dali::TransportStatus::Ok) {
+        emit(Phase::Done, 100, 0, dali::TransportStatus::Ok);
+    } else {
+        emit(Phase::Failed, 0, 0, status);
+        output.result = {lighting::ControlError::TransportFailure, status, {}, {}, {}};
+    }
+    return output;
+}
+
+JobResult Commissioning::configure_input_instance(dali::ShortAddress address, std::uint8_t instance,
+                                                  const dali::InstanceConfig& cfg) {
+    JobResult output{};
+    const auto status = devices_.configure_instance_params(address.value(), instance, cfg);
+    if (status != dali::TransportStatus::Ok) {
         output.result = {lighting::ControlError::TransportFailure, status, {}, {}, {}};
     }
     return output;

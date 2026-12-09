@@ -75,9 +75,17 @@ std::uint8_t InputMapper::resolution(std::uint8_t channel) const noexcept {
 }
 
 void InputMapper::switch_feedback(std::uint8_t channel, bool on) noexcept {
-    if (channel < config::input_count) {
-        state_[channel].on = on;
+    if (channel >= config::input_count) {
+        return;
     }
+    // Sensors (occupancy, illuminance) are read-only on the KNX bus; only
+    // push-button toggle functions accept actuator state feedback.
+    const auto& cfg = channels_[channel];
+    if (cfg.type != config::InputType::PushButton ||
+        (cfg.function != config::InputFunction::Toggle && cfg.function != config::InputFunction::ToggleDim)) {
+        return;
+    }
+    state_[channel].on = on;
 }
 
 bool InputMapper::toggle_state(std::uint8_t channel) const noexcept {
