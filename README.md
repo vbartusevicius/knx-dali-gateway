@@ -6,8 +6,6 @@
   </picture>
 </p>
 
-<h1 align="center">KNX–DALI Gateway</h1>
-
 <p align="center">
   <strong>One DIN-rail box bridging a wired KNX TP line to 64 DALI/DALI-2 lights + 8 input devices — commissioned entirely in ETS.</strong>
 </p>
