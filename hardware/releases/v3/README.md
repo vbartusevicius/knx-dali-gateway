@@ -29,7 +29,7 @@ no longer matches this release.
 | Main (`main`) | 39.8 x 78.0 mm | 4 | 1.2 mm | vertical along the left side wall (two-sided): tall parts on the front (+x: KNX/AUX/DALI push-in pin strips, 470 uF SMD cap, 220 uH inductor, XIAO on 5 mm sockets with 5 V buck underneath, REM3-2415S/A/CTRL, JP1, DALI bridge/pass transistor/optocouplers, UI FFC), low SMD parts on the back (-x, inside the THT solder-tail shadow: NCN5130 + crystal + passives, DALI TX/RX passives & transistors) | `main/` |
 | UI (`ui`) | 13.8 x 40.5 mm | 4 | 1.2 mm | snapped into the cover protrusion: 0.96" 64x128 portrait SSD1312 OLED (QG-6428TSWCG02 / JLX12864OLED-S096W / NFP1312-15AY, 14.0 x 28.0 mm) soldered to the 14-pad 0.62 mm pitch footprint on the back with 3.3 V charge-pump passives, two Omron B3U-1000P buttons with 1.4 mm protruding caps, three RGB LEDs in a row below the buttons, 8-pin FFC to main | `ui/` |
 
-A single 8-pin 0.5 mm **Type B (reverse / opposite-side contacts)** FFC cable (`SHOU HAN FFC-0.5-8P-50mm-B`, LCSC `C42416274`, 50 mm) connects `main` J4 to `ui` J1 (since both `J4` and `J1` are bottom-contact FFC connectors with Pin 1 on the same side, a Type B reverse cable connects Pin 1 `+3V3` to Pin 1 `+3V3`).
+A single 8-pin 0.5 mm **Type B (reverse / opposite-side contacts)** FFC cable (`DEALON FC-0.5B-8P-50mm`, LCSC `C5242660`, or alt `SHOU HAN FFC-0.5-8P-50mm-B`, LCSC `C42416274`, 50 mm) connects `main` J4 to `ui` J1 (since both `J4` and `J1` are bottom-contact FFC connectors with Pin 1 on the same side, a Type B reverse cable connects Pin 1 `+3V3` to Pin 1 `+3V3`).
 
 ## Ordering at JLCPCB
 
@@ -88,13 +88,12 @@ Not needed when JLCPCB assembles the boards: then order only the hand-fit lines.
   face down, about 2.8 mm inside the open bottom of the pockets. With the
   11.5 mm plug, about 1 mm of it stands out of the case's right side: leave
   that gap to the next device on the rail.
-- `main` J3: **WAGO 2086-1202/700-000/997-604**, the 2-pole 3.5 mm SMD DALI
-  push-in terminal. Hand-solder it (JLCPCB has none in stock; Digi-Key
-  `2946-2086-1202/700-000/997-604CT-ND`). Its wire entries and both release
-  buttons are in the face that sits in the top-wall opening: press a button
-  with a 2-2.5 mm flat screwdriver to release a wire. Strip 8-9 mm,
-  0.14-1.5 mm2. Rated 160 V (overvoltage cat. III) / 320 V (cat. II): fine for
-  DALI, not for a 230 V circuit.
+- `main` J3: **Cixi Kefa KF350-3.5-2P** (`LCSC C474892`), 2-pole 3.5 mm vertical
+  THT DALI screw terminal (`300 V / 10 A`, `7.0 × 6.9 × 8.8 mm`, M2 screws).
+  Hand-solder it onto `main` J3 and trim leads to `<= 1.5 mm` above `B.Cu`. Its
+  wire entries sit flush in the top-wall opening (`0.14–1.5 mm²`) and both M2
+  screw heads are accessible through the two `Ø 2.8 mm` right-wall holes
+  (`3.5 mm` pitch) directly above the engraved `DALI` side label.
 - `main` U3: RECOM **REM3-2415S/A/CTRL** (or **REM3-2415SW/A/CTRL**, 5 kVAC/1 min reinforced / 2xMOPP @ 250 VAC, 8 mm internal creepage, DIP-24 A pinning with pin 1 CTRL; clip unused pin 11 flush if fitted).
 - `main` U8: Seeed **XIAO ESP32C6 Pre-Soldered (SKU 102010636)** in two 1x7
   5.0 mm female headers (`assembly_parts.csv`).

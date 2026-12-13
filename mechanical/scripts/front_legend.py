@@ -235,7 +235,9 @@ def side_labels():
     labels = [Label(name, -(p["z0"] + p["z1"]) / 2, above_pockets, LABEL_H)
               for name, p in (("KNX", be.plug_pocket("J1")), ("AUX", be.plug_pocket("J2")))]
     j3 = next(b for b in ef.part_boxes("body") if (b["board"], b["ref"]) == ("main", "J3"))
-    labels.append(Label("DALI", -(j3["z0"] + j3["z1"]) / 2, (j3["y0"] + j3["y1"]) / 2, LABEL_H))
+    dali_holes = ef.terminal_holes()["DALI"]
+    below_dali_holes = min(h["y"] for h in dali_holes) - be.SCREW_HOLE / 2 - SIDE_GAP - LABEL_H / 2
+    labels.append(Label("DALI", -(j3["z0"] + j3["z1"]) / 2, below_dali_holes, LABEL_H))
     return labels
 
 

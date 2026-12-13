@@ -82,7 +82,7 @@ STANDOFF_DIAMETER = 3.0
 LED_WINDOW = 2.2 if VARIANT == "v3" else 3.0
 BAFFLE_WALL = 0.6 if VARIANT == "v3" else 0.8   # >= 0.6 mm for a powder print; v3 tubes 3.4 mm OD at 4.1 mm pitch
 BUTTON_HOLE = 2.6 if VARIANT == "v3" else 4.0
-SCREW_HOLE = 3.2 if VARIANT == "v3" else 4.0
+SCREW_HOLE = 2.8 if VARIANT == "v3" else 4.0
 CASE_SCREW = {"pilot": 2.2, "clearance": 2.8, "depth": 8.5, "z": BASE_TOP_Z - 2.0}
 SCREW_TAB = {"width": 4.0 if VARIANT == "v3" else 5.0, "depth": 8.5,
              "z0": 39.85 if VARIANT == "v3" else MAIN_Z + 2.0 + SPEC["checks"]["component_air_gap"]}
@@ -579,6 +579,12 @@ def build_base():
         for vx in (-2.2, 0.0, 2.2):
             base = base.cut(box(vx - 0.45, vx + 0.45, -0.1, WALL + 0.1, 7.5, 12.5))
             base = base.cut(box(vx - 0.45, vx + 0.45, HIDDEN_H - WALL - 0.1, HIDDEN_H + 0.1, 7.5, 12.5))
+        # Right-wall (+X) screwdriver-access holes for J3 (KF350-3.5-2P M2 screws, 3.5 mm pitch)
+        for hole in terminal_holes()["DALI"]:
+            base = base.cut(
+                cq.Workplane("YZ", origin=(INNER_W / 2 - 1, hole["y"], hole["z"]))
+                .circle(SCREW_HOLE / 2).extrude(WALL + 2)
+            )
 
     else:
         x0, x1, _ = knx_pocket_walls()

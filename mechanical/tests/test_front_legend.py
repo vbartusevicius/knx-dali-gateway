@@ -213,8 +213,9 @@ def test_connector_names_sit_on_the_right_side_next_to_their_connectors(side):
         assert pocket["z0"] < z < pocket["z1"], text
         assert by_text[text].box()[1] > pocket["y1"], f"{text} above its pocket"
     j3 = next(b for b in ef.part_boxes("body") if (b["board"], b["ref"]) == ("main", "J3"))
-    z, y = fl.side_to_enc(by_text["DALI"].x, by_text["DALI"].y)
-    assert j3["z0"] < z < j3["z1"] and j3["y0"] < y < j3["y1"]
+    z, _ = fl.side_to_enc(by_text["DALI"].x, by_text["DALI"].y)
+    hole_y_min = min(h["y"] for h in ef.terminal_holes()["DALI"]) - be.SCREW_HOLE / 2
+    assert j3["z0"] < z < j3["z1"] and by_text["DALI"].box()[3] < hole_y_min
     assert not {"KNX", "AUX", "DALI"} & {lb.text for lb in fl.labels()}, "not repeated on the front"
 
 

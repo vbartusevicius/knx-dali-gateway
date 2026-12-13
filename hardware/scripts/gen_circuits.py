@@ -192,6 +192,20 @@ def collect_assembly_parts(variant, spec):
             "tme": "DEP128064F1-W (or DEP128064F1-Y)",
             "source": "RS / TME / Digi-Key / Mouser / AliExpress (VCC-GND-SCL-SDA 4-pin)",
         })
+    if "KF350-3.5-2P" in hand_by_mpn:
+        locs = hand_by_mpn["KF350-3.5-2P"]["locs"]
+        items.append({
+            "item": "DALI screw terminal (hand-soldered, THT)",
+            "qty": len(locs),
+            "kind": "electronics",
+            "part": "Cixi Kefa KF350-3.5-2P (LCSC C474892)",
+            "description": f"2-pole 3.5 mm vertical THT screw terminal (300 V / 10 A, M2 screws, 7.0 x 6.9 x 8.8 mm, "
+                           f"0.14-1.5 mm2); solder onto {', '.join(locs)} and trim leads to <= 1.5 mm",
+            "mouser": "-",
+            "digikey": "-",
+            "tme": "-",
+            "source": "LCSC C474892",
+        })
     if "2086-1202/700-000/997-604" in hand_by_mpn:
         locs = hand_by_mpn["2086-1202/700-000/997-604"]["locs"]
         items.append({
@@ -260,9 +274,9 @@ def collect_assembly_parts(variant, spec):
             "item": "OLED backing foam",
             "qty": 1,
             "kind": "utility",
-            "part": "open-cell PU or EPDM foam pad, 4 mm thick, 10 x 20 mm",
-            "description": "sits on the UI board front under the panel (no parts there) and presses the 1.22 mm OLED into "
-                           "its recess behind the 0.8 mm front skin; compresses to about 3.6 mm when the UI board snaps in",
+            "part": "open-cell PU or EPDM foam pad, 2.0-2.5 mm thick, 10 x 16 mm (or double-sided tape on cover ledges)",
+            "description": "sits between the single-sided F.Cu UI components (<= 1.45 mm) and the 1.22 mm OLED back "
+                           "(3.13 mm nominal air gap) to press the panel gently into its recess behind the 0.8 mm front skin",
             "mouser": "-",
             "digikey": "-",
             "tme": "-",
@@ -293,11 +307,11 @@ def collect_assembly_parts(variant, spec):
             "item": "Main-to-UI FFC cable",
             "qty": len(ffc_links),
             "kind": "electronics",
-            "part": "Wuerth 687708050002 / Molex 15166-0076 / GCT 05-08-D-0050-A / SHOU HAN FFC-0.5-8P-50mm-B",
+            "part": "Wuerth 687708050002 / Molex 15166-0076 / GCT 05-08-D-0050-A / DEALON FC-0.5B-8P-50mm / SHOU HAN FFC-0.5-8P-50mm-B",
             "description": f"8-pin 0.5 mm reverse/opposite-side (Type B / Type 2, 1:1 pin-to-pin between bottom-contact connectors) FFC, 50 mm (0.3 mm insert thickness); {pairs}",
             "mouser": "710-687708050002 (or 538-15166-0076)",
             "digikey": "732-3911-ND (or WM10282-ND)",
-            "tme": "05-08-D-0050-A (LCSC C42416274)",
+            "tme": "05-08-D-0050-A (LCSC C5242660 / alt C42416274)",
             "source": "Mouser / Digi-Key / TME / LCSC",
         })
     if cable_links:

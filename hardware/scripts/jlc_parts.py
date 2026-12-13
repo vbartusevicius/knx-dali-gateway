@@ -130,7 +130,10 @@ def fit(ours, theirs, bottom, pad_map=None):
     pad_map = pad_map or {}
     allowed = {n: set(pad_map.get(n, [n])) for n, _, _ in theirs}
     numbers = {p.number for p in ours}
-    theirs = [(n, x, -y if bottom else y) for n, x, y in theirs if allowed[n] & numbers]
+    # Placement model (JLCPCB): Top rotates CCW as seen from Top; Bottom rotates
+    # CCW as seen from the mirrored Bottom view (x_view = -x_top), then mirrors
+    # horizontally (x -> -x) back into Top-view coordinates.
+    theirs = [(n, x, y) for n, x, y in theirs if allowed[n] & numbers]
     if not theirs:
         return None
     reference = [p for p in ours if any(p.number in allowed[n] for n, _, _ in theirs)]
@@ -139,6 +142,8 @@ def fit(ours, theirs, bottom, pad_map=None):
     landing = []
     for rotation in (0, 90, 180, 270):
         placed = [(n, *rotate(x, y, rotation)) for n, x, y in theirs]
+        if bottom:
+            placed = [(n, -x, y) for n, x, y in placed]
         cx = ox - sum(x for _, x, _ in placed) / len(placed)
         cy = oy - sum(y for _, _, y in placed) / len(placed)
         hit = set()

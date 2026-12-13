@@ -150,14 +150,15 @@ def bbox_centre(comp):
 
 
 def terminal_holes():
-    """KNX: one opening centred on the mated plug body (on inputs in v3, main in
-    v2). DALI and AUX: one hole per pole on v2, one lever opening on the
-    WAGO terminal in v3."""
+    """KNX: one opening centred on the mated plug body (on main). DALI and AUX:
+    one hole per pole on v2; on v3, one pocket per plug (KNX, AUX) and two M2
+    right-wall screwdriver-access holes aligned to J3 (KF350-3.5-2P) pins."""
     if VARIANT in ("v3", "v4"):
         main = components("main")
         return {"KNX": [dict(zip(("x", "y", "z"), board_point("main", *bbox_centre(main["J1"]))))],
                 "AUX": [dict(zip(("x", "y", "z"), board_point("main", *bbox_centre(main["J2"]))))],
-                "DALI": [dict(zip(("x", "y", "z"), board_point("main", *bbox_centre(main["J3"]))))]}
+                "DALI": [dict(zip(("x", "y", "z"), board_point("main", px, py)))
+                         for px, py in sorted(pad_points(main["J3"]))]}
     main = components("main")
     holes = {"KNX": [dict(zip(("x", "y"), main_to_enc(*bbox_centre(main["J1"]))))]}
     for name, ref in (("AUX", "J2"), ("DALI", "J3")):

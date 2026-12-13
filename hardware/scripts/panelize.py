@@ -298,18 +298,22 @@ def build_panel(
     run("kicad-cli", "pcb", "export", "svg", "--output", str(renders_dir / "bottom.svg"),
         "--layers", "B.Cu,B.Mask,B.SilkS,Edge.Cuts", "--mirror", "--page-size-mode", "2", str(panel_pcb_path))
 
-    # Write consolidated panel_bom_jlc.csv, panel_cpl_jlc.csv, panel_assembly_check.csv, panel_hand_fit.csv
+    # Write consolidated panel_bom_jlc.csv (grouped strictly by LCSC Part #), CPL, check, hand_fit
     by_ref = {p["ref"]: p for p in combined_parts}
-    groups: dict[tuple[str, str, str], list[str]] = {}
+    groups: dict[str, dict] = {}
     for p in by_ref.values():
         if p["assembly"] == "jlc":
-            key = (p["value"], p["footprint"].split(":")[1], p["lcsc"])
-            groups.setdefault(key, []).append(p["ref"])
+            entry = groups.setdefault(p["lcsc"], {"values": set(), "footprint": p["footprint"].split(":")[1], "refs": []})
+            entry["values"].add(p["value"])
+            entry["refs"].append(p["ref"])
     with open(panel_dir / "panel_bom_jlc.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
-        for (value, footprint, lcsc), refs in sorted(groups.items()):
-            w.writerow([value, ",".join(sorted(refs)), footprint, lcsc])
+        rows = sorted(
+            (min(e["values"], key=lambda v: (len(v), v)), ",".join(sorted(e["refs"])), e["footprint"], lcsc)
+            for lcsc, e in groups.items()
+        )
+        w.writerows(rows)
 
     cpl_rows = []
     check_rows = []

@@ -8,7 +8,7 @@ and the exact same **Seeed XIAO ESP32-C6** pin map, LED chain and ADC button lad
 | Variant | Width | Boards | Main-to-UI Link | DALI Terminal | KNX / AUX Terminals | OLED Display | Case Closure |
 |---|---|---|---|---|---|---|---|
 | **V2** (`v2`) | 2 DIN (`36 mm`) | 3 (`main`, `interface`, `ui`) | 10-pin JST-SH cable (`100 mm`) + 2 B2B headers (`1x4`, `1x3`) | MaiXu `MX126-5.0-02P` screw | Phoenix `PST 1,0` (KNX) + `MX126` screw (AUX) | Winstar `WEA012864D-03` 0.96" 128x64 (4-pin THT) | 2 x 2.5x10 screws + UI snap hooks |
-| **V3** (`v3`) | 1 DIN (`18 mm`) | 2 (`main` two-sided vertical, `ui`) | 8-pin 0.5 mm Type B FFC (`50 mm`, `C42416274`) | WAGO `2086-1202/700-000/997-604` 3.5 mm SMD push-in, buttons in the wire-entry face (hand-soldered; 160 V III / 320 V II) | Two Phoenix `PST 1,0` pin strips on `main` (red/black KNX + yellow/white AUX, right-side pockets) | `QG-6428TSWCG02` / `NFP1312-15AY` 0.96" `64×128` portrait `SSD1312` (`14 × 28 mm`, 14-pin 0.62 mm solder FPC) | Side-opening clamshell with 6 side snap-clicks + UI snaps |
+| **V3** (`v3`) | 1 DIN (`18 mm`) | 2 (`main` two-sided vertical, `ui` single-sided `F.Cu` SMT + `B.Cu` hotbar `J2`) | 8-pin 0.5 mm Type B FFC (`50 mm`, `C5242660` / alt `C42416274`) through `1.6 × 6.0 mm` UI slot | Cixi Kefa `KF350-3.5-2P` (`C474892`) 3.5 mm vertical THT screw terminal (hand-soldered; 300 V / 10 A, top wire entry, right-wall M2 screw holes) | Two Phoenix `PST 1,0` pin strips on `main` (red/black KNX + yellow/white AUX, right-side pockets) | `QG-6428TSWCG02` / `NFP1312-15AY` 0.96" `64×128` portrait `SSD1312` (`14 × 28 mm`, 14-pin 0.62 mm solder FPC) | Side-opening clamshell with 6 side snap-clicks + UI snaps |
 
 ## Unified XIAO ESP32-C6 Pin Map (`V2`, `V3`)
 
@@ -63,3 +63,9 @@ Every variant (`v2`, `v3`) includes two ready-to-print cover files generated
 from the exact same `front_legend.py` geometry:
 1. **`cover.stl` / `cover.step`:** plain cover without legend cuts.
 2. **`cover_embossed.stl` / `cover_embossed.step` (v2 only):** single-colour cover with **`0.6 mm` recessed text** (no marks around the LEDs). V3 has no front text; its button bumps are plain (SCROLL) and X-grooved (RESET).
+
+## PCB & 3D-Printing Finishing Specs
+
+- **PCB surface finish & stackup (`v3`):** **4-layer `1.2 mm` FR-4**, **Lead-Free HASL (`HASL-LF`)** (`ENIG` optional; `1.2 mm` thickness is mandatory for the 1-DIN enclosure card guides).
+- **Conformal coating:** None required (dry indoor electrical distribution cabinet).
+- **3D-printed enclosure (`enclosure/`):** **Indoor `PETG`** (own FDM or Craftcloud EU) or **MJF/SLS `PA12`** (`JLC3DP` / Craftcloud EU; `0.15 mm` precision matches the `v3` side snap-clicks). For commercial CE/LVD volume in distribution cabinets, use **UL94 V-0 `PC-FR` or `PA12-FR`**.

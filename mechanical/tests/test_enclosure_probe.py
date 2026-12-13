@@ -69,6 +69,15 @@ def test_shoulder_openings_clear(solids):
     assert not blocked
 
 
+def test_dali_screwdriver_holes_clear_right_wall(solids):
+    if ef.VARIANT not in ("v3", "v4"):
+        return
+    j3 = next(b for b in ef.part_boxes("body") if (b["board"], b["ref"]) == ("main", "J3"))
+    for h in ef.terminal_holes()["DALI"]:
+        xs = [j3["x1"] + 0.1 + (ef.WIDTH / 2 + 1 - (j3["x1"] + 0.1)) * i / 30 for i in range(31)]
+        assert not any(solid_at(solids, x, h["y"], h["z"]) for x in xs), h
+
+
 def test_terminal_faces_open_in_the_top_wall(solids):
     for s in ef.wire_entries():
         for fx in (0.15, 0.5, 0.85):

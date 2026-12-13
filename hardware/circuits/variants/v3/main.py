@@ -55,11 +55,11 @@ def build():
     power_flag(aux_in)
 
     block("dali_terminal")
-    dali_conn = part("Connector", "Screw_Terminal_01x02", "DALI bus (push-in)",
-                     "gateway_fp:TerminalBlock_WAGO_2086-1202_SMD",
-                     src(mpn="2086-1202/700-000/997-604", mfr="WAGO", hand=True,
-                         source="2-pole 3.5 mm SMD push-in terminal, push-button in the wire-entry direction "
-                                "(160 V III/2, 320 V II/2; JLCPCB C3309855 has no stock: hand-soldered)"),
+    dali_conn = part("Connector", "Screw_Terminal_01x02", "DALI bus",
+                     "gateway_fp:TerminalBlock_Kefa_KF350-3.5-2P",
+                     src(mpn="KF350-3.5-2P", mfr="Cixi Kefa Elec", lcsc="C474892", hand=True,
+                         source="2-pole 3.5 mm vertical THT screw terminal (300 V / 10 A, M2 screws, "
+                                "7.0 x 6.9 x 8.8 mm, LCSC C474892; hand-soldered, excluded from SMT CPL)"),
                      ref="J3")
     dali_conn[1] += da1
     dali_conn[2] += da2

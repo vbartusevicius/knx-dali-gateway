@@ -85,3 +85,36 @@ def test_link_path_crosses_no_other_board(link):
     corridor = ef.interconnect_corridor(link)
     blocking = [b for b in BOARDS for slab in ef.board_slabs(b) if b not in link["refs"] and overlaps(corridor, slab)]
     assert not blocking
+
+
+@pytest.mark.skipif(ef.VARIANT != "v3", reason="v3 single-sided F.Cu UI + FFC slot chirality")
+def test_v3_ui_single_sided_ffc_slot_and_chirality():
+    """v3/ui: all SMT parts on F.Cu (only bare-copper J2 on B.Cu); FFC slot
+    aligns with J1 mouth, clears standoffs/OLED ledges/snaps/SW1; Pin 1..8 on
+    main:J4 and ui:J1 both run top-to-bottom (+enc_y -> -enc_y) with zero twist."""
+    ui_comps = ef.components("ui")
+    back_refs = sorted(ref for ref, c in ui_comps.items() if c["side"] == "back")
+    assert back_refs == ["J2"], f"expected only J2 on B.Cu, found {back_refs}"
+
+    plan = ef.layout_plan("ui")
+    slots = plan["frame"].get("slots", [])
+    assert len(slots) == 1
+    slot = slots[0]
+    assert (slot["x1"] - slot["x0"]) >= 1.5 and (slot["y1"] - slot["y0"]) >= 5.5
+
+    j1 = ui_comps["J1"]
+    assert j1["side"] == "front"
+    # Slot sits directly to the left (-x) of J1's mouth and spans J1's 4.5 mm FFC width
+    assert slot["x1"] < j1["x"] and j1["x"] - slot["x1"] <= 3.5
+    assert slot["y0"] <= j1["y"] - 2.25 and slot["y1"] >= j1["y"] + 2.25
+    # Slot clears SW1 and OLED locating ledges (y <= 11.4) and left FR4 edge (x >= 1.2)
+    assert slot["x0"] >= 1.2
+    assert slot["y0"] > ui_comps["SW1"]["bbox"]["y1"] + 0.5
+    assert slot["y0"] > 11.4 + 0.5
+
+    # 3D Pin 1..8 ordering along +enc_y matches 1:1 between main:J4 and ui:J1
+    main_j4 = ef.components("main")["J4"]
+    j4_y = {num: ef.board_point("main", px, py)[1] for px, py, num in main_j4["pads"] if int(num) <= 8}
+    j1_y = {num: ef.board_point("ui", px, py)[1] for px, py, num in j1["pads"] if int(num) <= 8}
+    assert sorted(j4_y, key=lambda n: -j4_y[n]) == [str(i) for i in range(1, 9)], j4_y
+    assert sorted(j1_y, key=lambda n: -j1_y[n]) == [str(i) for i in range(1, 9)], j1_y

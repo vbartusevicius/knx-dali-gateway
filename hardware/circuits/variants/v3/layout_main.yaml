@@ -110,7 +110,7 @@ heights:
   default: 1.2
   J1: 9.9
   J2: 9.9
-  J3: 8.15
+  J3: 8.8
   C4: 10.5
   L1: 4.5
   U3: 10.9
@@ -164,12 +164,12 @@ parts:
   D5: { x: 33.9, y: 41.25, rot: 90,   block: dali_supply_off }
   C16: { x: 33.6, y: 8.65, rot: 0,   block: dcdc_iso }
 
-  # Top front (DALI): REC3 DC-DC on rear half, DALI optos across y 42..48, WAGO 2086-1202
-  # SMD push-in terminal J3 at top-front (wire entry + push-buttons flush with y=81), JP1 and current limiter
+  # Top front (DALI): REC3 DC-DC on rear half, DALI optos across y 42..48, Kefa KF350-3.5-2P
+  # THT screw terminal J3 at top-front (wire entry flush with y=81, M2 screws facing +X right wall), JP1 and current limiter
   U3: { x: 36.9, y: 46.8, rot: 180, block: dcdc_iso, locked: true }
   U5: { x: 4.2, y: 45.0, rot: 90,  block: dali_tx_led, locked: true }
   U6: { x: 11.2, y: 45.0, rot: -90, block: dali_rx, locked: true }
-  J3:  { x: 6.4,   y: 70.35, rot: 180, block: dali_terminal, locked: true }
+  J3:  { x: 7.5,   y: 76.0,  rot: 180, block: dali_terminal, locked: true }
   JP1: { x: 14.2, y: 72.5, rot: 0,   block: dali_switch, locked: true }
   Q1: { x: 10.4, y: 56.05, rot: 0,   block: dali_limit }
   Q2: { x: 10.35, y: 61.65, rot: 0,   block: dali_limit }
@@ -211,8 +211,8 @@ parts:
   C20: { x: -6.8, y: 56.33, rot: 90,  side: back, block: aux_core }
   C21: { x: 3.25, y: 41.15, rot: 0,   side: back, block: aux_core }
 
-  # Back DALI: bridge D6 and RX between U3 pin columns (x 24..34, y 61..75), TX in x 1..12, y 52..64
-  D6: { x: 7.2, y: 69.55, rot: 270,  side: back, block: dali_bridge }
+  # Back DALI: bridge D6 (shifted slightly below J3 THT pins at y=76.0) and RX/TX
+  D6: { x: 7.2, y: 69.0, rot: 270,  side: back, block: dali_bridge }
   C17: { x: 1.25, y: 65.05, rot: 90,  side: back, block: dali_tx }
   Q5: { x: 9.0, y: 49.75, rot: 0,   side: back, block: dali_rx }
   Q6: { x: 9.0, y: 53.85, rot: 0,   side: back, block: dali_rx }

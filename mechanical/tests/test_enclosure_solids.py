@@ -49,7 +49,9 @@ def solid(b):
 
 
 def collisions(case, boxes):
-    return {b["ref"]: round(v, 3) for b in boxes for v in [overlap(solid(b), case)] if v > TOLERANCE_MM3}
+    return {b["ref"]: round(v, 3) for b in boxes
+            if b["x1"] > b["x0"] and b["y1"] > b["y0"] and b["z1"] > b["z0"]
+            for v in [overlap(solid(b), case)] if v > TOLERANCE_MM3}
 
 
 @pytest.mark.parametrize("board", BOARDS)

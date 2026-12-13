@@ -44,9 +44,11 @@ def test_fit_rejects_a_different_package():
     assert jp.fit(our_pads(SOT23), sot89, bottom=False) is None
 
 
-def test_fit_mirrors_bottom_parts_about_their_x_axis():
-    mirrored = [(n, x, -y) for n, x, y in SOT23]
-    assert jp.fit(our_pads(mirrored), SOT23, bottom=True).rotation == 0
+@pytest.mark.parametrize("rotation", [0, 90, 180, 270])
+def test_fit_mirrors_bottom_parts_about_their_y_axis(rotation):
+    rotated = [(n, *jp.rotate(x, y, rotation)) for n, x, y in SOT23]
+    mirrored = [(n, -x, y) for n, x, y in rotated]
+    assert jp.fit(our_pads(mirrored), SOT23, bottom=True).rotation == rotation
     assert jp.fit(our_pads(mirrored), SOT23, bottom=False) is None
 
 

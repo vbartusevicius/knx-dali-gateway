@@ -83,6 +83,15 @@ def make_maixu():
     _export_asm("TerminalBlock_MaiXu_MX126-5.0-02P", [(body, C_GREEN_TERM), (s1, C_SILVER), (s2, C_SILVER)])
 
 
+def make_kf350():
+    w, d, h = 7.1, 6.9, 8.8
+    # Pin centerline at y=0; wire entry face at y=-3.4 (KiCad +3.4), back face at y=+3.5 -> centre y=+0.05
+    body = cq.Workplane("XY").box(w, d, h, centered=(True, True, False)).translate((0, 0.05, 0))
+    s1 = cq.Workplane("XY").circle(1.25).extrude(0.25).translate((-1.75, 0, h))
+    s2 = cq.Workplane("XY").circle(1.25).extrude(0.25).translate((1.75, 0, h))
+    _export_asm("TerminalBlock_Kefa_KF350-3.5-2P", [(body, C_GREEN_TERM), (s1, C_SILVER), (s2, C_SILVER)])
+
+
 def make_wago_2086():
     w, d, h, y = 7.7, 13.6, 8.15, -2.25
     body = cq.Workplane("XY").box(w, d, h, centered=(True, True, False)).translate((0, y, 0))
@@ -144,6 +153,7 @@ def main():
     make_traco_sip("TRN3_SIP5", 11.9, 7.7, 11.0)
     make_traco_sip("TMR1_SIP6", 17.0, 6.0, 10.2)
     make_kf142r()
+    make_kf350()
     make_maixu()
     make_wago_2086()
     make_phoenix_pst()

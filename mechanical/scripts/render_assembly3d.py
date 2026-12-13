@@ -146,6 +146,17 @@ def realistic_part(b, comp):
             return [(housing, GREEN_TERM)] + [(bt, ORANGE_BTN) for bt in btns]
         return [(box(x0, x1, y0, y1, z0, z1), GREEN_TERM)]
 
+    # KF350-3.5-2P vertical THT screw terminal: green housing, wire entries in top face, M2 screws on +X
+    if "KF350" in fp:
+        housing = box(x0, x1, y0, y1, z0, z1)
+        if perp:
+            screws = []
+            for z in (cz - 1.75, cz + 1.75):
+                housing = housing.cut(box(x0 + 1.2, x0 + 4.4, y1 - 2.0, y1 + 0.1, z - 1.0, z + 1.0))
+                screws.append(cq.Workplane("YZ", origin=(x1 - 0.1, cy, z)).circle(1.2).extrude(0.25))
+            return [(housing, GREEN_TERM)] + [(s, SILVER) for s in screws]
+        return [(housing, GREEN_TERM)]
+
     # WAGO 2086 SMD push-in terminal: black housing, wire entries and push-buttons in the top face
     if "WAGO_2086" in fp:
         housing = box(x0, x1, y0, y1, z0, z1)
@@ -222,6 +233,10 @@ def realistic_part(b, comp):
             return [(tab, COPPER), (body, PART), (leads, SILVER)]
         return [(box(x0 + 0.4, x1 - 0.4, y0 + 0.4, y1 - 0.4, z0, z0 + 0.5), COPPER),
                 (box(x0 + 1.2, x1 - 1.2, y0 + 0.6, y1 - 0.6, z0 + 0.3, z1), PART)]
+
+    # Bare-copper OLED hotbar solder footprint (0.0 mm height): flat gold pad strip
+    if "Hotbar" in fp or (z1 - z0 < 0.05 and not perp):
+        return [(box(x0 + 0.2, x1 - 0.2, y0 + 0.2, y1 - 0.2, z0 - 0.05, z0), GOLD)]
 
     # ZIF / FFC / JST connectors: ivory body + dark flip latch
     if "FPC_" in fp or "JST_SH" in fp:

@@ -85,16 +85,21 @@ def gate(board, out, checks):
 def assembly_files(board, out, checks):
     checks = [c for c in checks if c.assembly == "jlc"]
     by_ref = {p["ref"]: p for p in parts(board)}
+    # Group BOM strictly by LCSC Part # (one row per unique LCSC SKU, shortest canonical comment)
     groups = {}
     for p in by_ref.values():
         if p["assembly"] == "jlc":
-            key = (p["value"], p["footprint"].split(":")[1], p["lcsc"])
-            groups.setdefault(key, []).append(p["ref"])
+            entry = groups.setdefault(p["lcsc"], {"values": set(), "footprint": p["footprint"].split(":")[1], "refs": []})
+            entry["values"].add(p["value"])
+            entry["refs"].append(p["ref"])
     with open(out / f"{board}_bom_jlc.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
-        for (value, footprint, lcsc), refs in sorted(groups.items()):
-            w.writerow([value, ",".join(sorted(refs)), footprint, lcsc])
+        rows = sorted(
+            (min(e["values"], key=lambda v: (len(v), v)), ",".join(sorted(e["refs"])), e["footprint"], lcsc)
+            for lcsc, e in groups.items()
+        )
+        w.writerows(rows)
     pcb = pcbnew.LoadBoard(str(layout_path(board)))
     with open(out / f"{board}_cpl_jlc.csv", "w", newline="") as f:
         w = csv.writer(f)

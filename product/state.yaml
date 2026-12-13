@@ -7,11 +7,12 @@ commercial_role: "Highest EU B2B/prosumer price umbrella (EUR 200-450+ comps), m
 stage: P2_EVT_BRINGUP_AND_FIXES
 physical_units_built: 1 # Early rev C/D boards/prints ordered for rework; current v2/v3 firmware/ETS unvalidated on hardware
 units_sold: 0
-last_pulse_date: "2026-12-03"
+last_pulse_date: "2026-12-13"
 
 next_action: "Bench-verify E13-E15 firmware fixes + calibrate E13 tx_active_trim_us on oscilloscope + real ETS 5.7/6 TP import via /hardware-product-os:bench-bringup, close E12 (AUX hot-unplug brownout), and plan REM3-2415S/A/CTRL procurement (currently 0 authorized stock / ~13 wk lead time)"
 
 open_blockers:
+  - "v3/panel assembly side note: v3/ui is now 100% single-sided Top-only SMT (24 Top / 0 Bottom CPL rows; only bare-copper 0.0 mm J2 OLED hotbar footprint remains on B.Cu, hand-fit; 1.6x6.0 mm FFC pass-through slot at x=1.6..3.2, y=13.2..19.2; J3 DALI replaced with hand-fit THT KF350-3.5-2P LCSC C474892 + two Ø 2.8 mm right-wall screwdriver holes; J1/J2 Phoenix 1574200 unchanged). However, v3/main still has 34 Top / 45 Bottom SMT parts in 1-DIN (39.8x78.0 mm w/ 5.5 mm SELV-DALI creepage), so v3/panel remains Standard Both-Sides (58 Top / 45 Bottom = 103 SMT) unless v3/main is also re-routed single-sided later or v3/ui is ordered standalone"
   - "Open findings E12-E13 in hardware/docs/review-2026-10-23.md: E12 (AUX hot-unplug brownout) open; E13 bounded TX active half-bit trim implemented & unit-tested in firmware (Timing.hpp tx_active_trim_us=0, max 60 us; Manchester.cpp apply_tx_active_trim; RmtDaliBus), strict-xfail kept honestly until oscilloscope calibration across TLP383 toff spread; E14 & E15 fixed in firmware + native/sanitized unit-tested (KnxBusSupervisor/KnxUartPlatform), pending physical bench verification"
   - "U3 DALI isolated DC-DC BOM upgraded in v2 & v3 sources/releases from REC3-2415SRW/H2/A/CTRL to drop-in reinforced RECOM REM3-2415S/A/CTRL (5 kVAC/1 min, 2xMOPP @ 250 VAC, 8 mm internal creepage, zero PCB respin); procurement risk: Mouser (919-REM3-2415SACTRL), Digi-Key (REM3-2415S/A/CTRL-ND), and Newark (40Y1254) show 0 live stock (~13 wk factory lead time, ~$47-70/ea)"
   - "ETS 5.7/6 import, online-button JS API, and physical TP-bus programming untested on real hardware"
@@ -23,15 +24,15 @@ gates:
   P0_DIGITAL_TWIN:
     status: PASS
     criteria:
-      - item: "v2 (2-DIN) & v3 (1-DIN) boards DRC 0/0 + independent pinout & copper ngspice gates"
+      - item: "v2 (2-DIN) & v3 (1-DIN: single-sided F.Cu UI + KF350-3.5-2P J3) boards DRC 0/0 + independent pinout, copper ngspice & JLC CPL audit gates"
         status: PASS
-        evidence: "hardware/tests/test_independent_pinout.py, hardware/tests/test_copper_spice.py"
+        evidence: "hardware/tests/ (190 passed, 0 failed; DRC 0/0 on v3/ui, v3/main, v3/panel); jlc_cpl_audit.py PASS 0 FAILs (ui 24T/0B, main 34T/45B, panel 58T/45B)"
       - item: "Docker KNX/DALI integration lab & native/sanitized C++ tests"
         status: PASS
         evidence: "simulation/run-tests.sh"
-      - item: "CadQuery DIN enclosure solids, fit drawings, print rules"
+      - item: "CadQuery DIN enclosure solids, fit drawings, print rules & STEP alignment"
         status: PASS
-        evidence: "mechanical/tests/"
+        evidence: "mechanical/tests/ + test_step_geometry.py (102 passed, 0 failed)"
 
   P2_EVT_BENCH_PROOF:
     status: OPEN
@@ -66,3 +67,9 @@ bench_plans:
   - "bench/bringup-v3.md"
 orders: []
 bench_results: []
+
+manufacturing_finish:
+  environment: "Indoor 1-DIN electrical distribution cabinet (dry, SELV + DALI 16 V / 5.5 mm reinforced creepage)"
+  pcb_finish: "HASL-LF (Lead-Free HASL), 4L 1.2 mm FR-4 (ENIG optional for shelf-life/flatness; 1.2 mm thickness mandatory for DIN rail enclosure slots)"
+  pcb_conformal_coat: "None required (dry indoor distribution cabinet)"
+  enclosure_3dp: "Indoor PETG (own FDM or Craftcloud EU) OR MJF/SLS PA12 (JLC3DP/Craftcloud); optional UL94 V-0 PC-FR/PA12-FR recommended before commercial CE/LVD volume"
