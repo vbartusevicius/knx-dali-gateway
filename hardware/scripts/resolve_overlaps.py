@@ -895,8 +895,8 @@ def solve_batch(
     model.Minimize(sum(obj_terms))
 
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = max_time_s
     solver.parameters.max_deterministic_time = min(max_time_s, 8.0)
+    solver.parameters.max_time_in_seconds = max(max_time_s * 6.0, 60.0)
     solver.parameters.random_seed = RANDOM_SEED
     solver.parameters.num_search_workers = 1
     status = solver.Solve(model)
