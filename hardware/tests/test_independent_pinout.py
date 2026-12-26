@@ -160,6 +160,7 @@ def test_zero_circuit_generator_imports():
 MPN_WINDING_SIGN: dict[str, tuple[int, set[int]]] = {
     "NCN5130MNTWG": (+1, {41}),            # onsemi QFN-40: pins 1..40 CCW, pad 41 central EPAD
     "SCT2400TVBR": (+1, set()),            # TSOT-23-6: pins 1..6 CCW
+    "SGM61410XN6G(TOKMAS)": (+1, set()),     # TSOT-23-6: pins 1..6 CCW
     "LM66100DCKR": (+1, set()),            # TI SC-70-6 (DCK): pins 1..6 CCW
     "SN74AHCT1G125DBVR": (+1, set()),      # TI SOT-23-5 (DBV): pins 1..5 CCW
     "TLV803MDBZR-TP": (+1, set()),         # SOT-23-3: pins 1..3 CCW
@@ -293,7 +294,7 @@ def test_independent_mpn_pin_roles(assembly):
                     f"{board}:{ref} pin 27 SDI/RXD missing 1k series resistor to KNX_RXD: {r_sdi}"
                 )
 
-            elif mpn == "SCT2400TVBR":
+            elif mpn in ("SCT2400TVBR", "SGM61410XN6G(TOKMAS)"):
                 # TSOT-23-6: 1=BST, 2=GND, 3=FB, 4=EN, 5=VIN, 6=SW
                 assert nets["2"] == "GND"
                 assert nets["5"] == "VFILT"
@@ -416,7 +417,7 @@ def test_independent_mpn_pin_roles(assembly):
                 assert nets["1"] == "+5V" and nets["3"] == "GND" and nets["4"] != ""
 
     required = {
-        "NCN5130MNTWG", "SCT2400TVBR", "REM3-2415S/A/CTRL",
+        "NCN5130MNTWG", "SGM61410XN6G(TOKMAS)", "REM3-2415S/A/CTRL",
         "TLV803MDBZR-TP", "LM66100DCKR", "SN74AHCT1G125DBVR",
         "TLP383(D4BLLTL,E", "102010636", "MJD45H11J", "BC857C",
         "BC847B", "IRLML0060TRPBF", "2N7002", "AO3401A",

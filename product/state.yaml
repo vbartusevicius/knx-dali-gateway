@@ -7,19 +7,16 @@ commercial_role: "Highest EU B2B/prosumer price umbrella (EUR 200-450+ comps), m
 stage: P2_EVT_BRINGUP_AND_FIXES
 physical_units_built: 1 # Early rev C/D boards/prints ordered for rework; current v2/v3 firmware/ETS unvalidated on hardware
 units_sold: 0
-last_pulse_date: "2026-12-13"
+last_pulse_date: "2026-12-26"
 
-next_action: "Bench-verify E13-E15 firmware fixes + calibrate E13 tx_active_trim_us on oscilloscope + real ETS 5.7/6 TP import via /hardware-product-os:bench-bringup, close E12 (AUX hot-unplug brownout), and plan REM3-2415S/A/CTRL procurement (currently 0 authorized stock / ~13 wk lead time)"
+next_action: "Fix or explicitly accept the conditional items: REM3 supply, C2886701 shortage, AUX mux latch, U2 bench risk, sustained-short heat and E13; do not place the order as-is"
 
 open_blockers:
-  - "v3/panel assembly side note: v3/ui is now 100% single-sided Top-only SMT (24 Top / 0 Bottom CPL rows; only bare-copper 0.0 mm J2 OLED hotbar footprint remains on B.Cu, hand-fit; 1.6x6.0 mm FFC pass-through slot at x=1.6..3.2, y=13.2..19.2; J3 DALI replaced with hand-fit THT KF350-3.5-2P LCSC C474892 + two Ø 2.8 mm right-wall screwdriver holes; J1/J2 Phoenix 1574200 unchanged). However, v3/main still has 34 Top / 45 Bottom SMT parts in 1-DIN (39.8x78.0 mm w/ 5.5 mm SELV-DALI creepage), so v3/panel remains Standard Both-Sides (58 Top / 45 Bottom = 103 SMT) unless v3/main is also re-routed single-sided later or v3/ui is ordered standalone"
-  - "Open findings E12-E13 in hardware/docs/review-2026-10-23.md: E12 (AUX hot-unplug brownout) open; E13 bounded TX active half-bit trim implemented & unit-tested in firmware (Timing.hpp tx_active_trim_us=0, max 60 us; Manchester.cpp apply_tx_active_trim; RmtDaliBus), strict-xfail kept honestly until oscilloscope calibration across TLP383 toff spread; E14 & E15 fixed in firmware + native/sanitized unit-tested (KnxBusSupervisor/KnxUartPlatform), pending physical bench verification"
-  - "U3 DALI isolated DC-DC BOM upgraded in v2 & v3 sources/releases from REC3-2415SRW/H2/A/CTRL to drop-in reinforced RECOM REM3-2415S/A/CTRL (5 kVAC/1 min, 2xMOPP @ 250 VAC, 8 mm internal creepage, zero PCB respin); procurement risk: Mouser (919-REM3-2415SACTRL), Digi-Key (REM3-2415S/A/CTRL-ND), and Newark (40Y1254) show 0 live stock (~13 wk factory lead time, ~$47-70/ea)"
-  - "ETS 5.7/6 import, online-button JS API, and physical TP-bus programming untested on real hardware"
-  - "DALI RMT timing & sustained bus-short behavior untested on oscilloscope"
-  - "Commercial legal blockers: provisional M-00FA manufacturer ID, KNX/DALI-2 trademark rules, GPL-3.0 firmware obligations (thelsing/knx), CE/EMC/RED"
-  - "Hand-fit cost bottleneck at volume (TRACO TMR 2411 ~$15, REM3 ~$47-70, socketed XIAO, hand-folded OLED FPC)"
-
+  - "REM3 U3 zero stock (~13 weeks); boards can be built without it using external DALI supply"
+  - "Header C2886701 short: stock 5/9 versus need 12"
+  - "AUX mux latch strict xfail: loss of AUX is not detected in simulation although XIAO rail stays >=4.76 V"
+  - "New U2 clone regulator unproven on bench; 80 ns min on-time vs about 83 ns needed at 30 V and 4.7 uH vs 15 uH recommended"
+  - "Sustained-short heat and E13 oscilloscope proof open"
 gates:
   P0_DIGITAL_TWIN:
     status: PASS
@@ -61,6 +58,7 @@ reviews:
   - "hardware/docs/review-2026-10-22.md"
   - "hardware/docs/review-2026-10-23.md"
   - "product/reviews/bom-cost-down-2026-12-03.md"
+  - "product/reviews/gate-EVT-2026-12-26.md"
 compliance_dossiers:
   - "product/compliance/dossier-2026-12-03.md"
 bench_plans:

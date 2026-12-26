@@ -165,7 +165,7 @@ Reference docs: [Variants &amp; pin table](hardware/docs/variants.md) · [Review
 
 ## Building One
 
-1. **Order PCBs + SMT (JLCPCB or any fab):** Upload `panel/panel_gerbers.zip`, `panel/panel_bom_jlc.csv`, and `panel/panel_cpl_jlc.csv` from `hardware/releases/<v3|v2>/` (**both sides**, 4 layers; `V3`: `66.0 × 78.1 mm`, `1.2 mm`; `V2`: `98.5 × 76.6 mm`, `1.6 mm`). ODB++, generic BOM/CPL, and per-board folders are also included.
+1. **Order PCBs + SMT (JLCPCB or any fab):** Upload `panel/panel_gerbers.zip`, `panel/panel_bom_jlc.csv`, and `panel/panel_cpl_jlc.csv` from `hardware/releases/<v3|v2>/` (**both sides**, 4 layers; `V3`: `79.9 × 85.0 mm`, `1.2 mm`; `V2`: `98.5 × 76.6 mm`, `1.6 mm`). ODB++, generic BOM/CPL, and per-board folders are also included.
 2. **Order hand-fitted electronics:** `order_elsewhere.csv` and `assembly_parts.csv` list Mouser/Digi-Key/TME SKUs for the XIAO ESP32-C6 + sockets, isolated DALI &amp; AUX DC-DC converters, Phoenix `PST` headers/plugs, OLED, FFC/JST cable, and `JP1` jumpers.
 3. **3D-print the DIN case:** Print `enclosure/base.stl` and `cover.stl` (`cover_embossed.stl` on V2) in PETG or ASA at `0.2 mm` layers.
 

@@ -2,8 +2,16 @@
 # All figures marked (est.) until refreshed by /hardware-product-os:bom-cost-down or live quotes.
 currency: EUR
 vat_rate_lt: 0.21
-last_updated: "2026-12-03"
-confidence: estimated
+last_updated: "2026-12-26"
+confidence: refreshed_qty5_live_prices
+basis_qty5_2026_12_26:
+  smt_parts: "$100.9/order for main+ui panel from product/orders/stock-2026-12-26.csv (sum need*price; NCN5130 C513000 alone $63/5u)"
+  unique_parts: 51 # unique LCSC in panel/panel_assembly_check.csv; 31 are Extended
+  pcba_tier: "Standard PCBA double-sided mandatory (main has ~40 Bottom placements); +$51.12 extra-design fee (main+ui = 2 designs)"
+  jlc_fees_usd: "setup 51.12 + extra-design 51.12 + stencil 16.42 + feeders 51x1.53=78.03 + handling 14.93 + 5x0.48 (jlcpcb.com/help/article/pcb-assembly-price, 2026-10-22)"
+  bare_pcb_usd: 22 # panel 4L 5pcs (est.)
+  usd_to_eur: 0.93 # (est. 2026-12-26)
+  rem3_unavailable: "REM3-2415S/A/CTRL (main U3, order_elsewhere.csv): 0 stock at Mouser/Digi-Key, ~13 wk lead 2026-12-26 (est.) - totals given with and without"
 
 bom_snapshot:
   source_files:
@@ -26,17 +34,19 @@ fixed_nre_est_eur:
 
 tiers:
   qty_5:
-    pcb_smt_parts_eur: 30.00 # incl. NCN5130, optos, passives across main+ui (est.)
-    jlc_setup_and_feeders_amortized_eur: 24.00 # (est.)
-    hand_fit_parts_eur: 36.00 # TMR 2411 + REC3 + XIAO + OLED + FFC + headers (est.)
+    pcb_smt_parts_eur: 23.00 # bare panel PCB ~EUR 20.5 + SMT parts $100.9*0.93/5 = EUR 18.8 (stock-2026-12-26.csv; NCN5130 EUR 11.7/u alone)
+    jlc_setup_and_feeders_amortized_eur: 39.40 # Std 2-side setup+extra-design+stencil+51 feeders+handling $212*0.93/5 (JLCPCB fee page 2026-10-22)
+    hand_fit_parts_eur: 58.00 # REM3 ~EUR 22 (UNAVAILABLE 2026-12-26, ~13 wk) + TMR 2411 ~EUR 15 + XIAO EUR 6 + PST/PTS plugs ~EUR 10 + OLED ~EUR 4 + sockets/FFC/jumpers ~EUR 1 (est.)
+    hand_fit_parts_without_rem3_eur: 36.00 # if DALI rail unpowered / REM3 substituted or backordered
     enclosure_eur: 15.00 # (est.)
     packaging_and_freight_eur: 8.00 # (est.)
+    inbound_vat_and_duty_eur: 8.00 # 21% LT VAT on inbound + duty (est.)
     assembly_and_test_labor_eur: 17.50 # 35 min @ EUR 30/hr (est.)
-    yield_scrap_eur: 6.50 # (est.)
-    landed_cogs_eur: 137.00
-    gross_margin_pct: 17.0
+    yield_scrap_eur: 8.50 # ~5.5% (est.)
+    landed_cogs_eur: 177.40 # with REM3; EUR 155.40 without REM3; total order cash ~EUR 890 / ~EUR 780 (est.)
+    gross_margin_pct: -7.5 # At EUR 165 ex-VAT with REM3; +5.8% without REM3
 
-  qty_50:
+  qty_50: # STALE - not recomputed 2026-12-26
     pcb_smt_parts_eur: 22.00 # (est.)
     jlc_setup_and_feeders_amortized_eur: 3.50 # (est.)
     hand_fit_parts_eur: 28.00 # (est.)
@@ -47,7 +57,7 @@ tiers:
     landed_cogs_eur: 82.50
     gross_margin_pct: 50.0 # Viable direct; needs hand-fit cost-down for reseller margin
 
-  qty_500:
+  qty_500: # STALE - not recomputed 2026-12-26
     pcb_smt_parts_eur: 17.00 # (est. with SMT isolated DC-DC + bare ESP32-C6-MINI-1)
     jlc_setup_and_feeders_amortized_eur: 0.50 # (est.)
     hand_fit_parts_eur: 9.00 # OLED + FFC + terminals (est.)

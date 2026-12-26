@@ -150,7 +150,7 @@ about 1 mm proud of the front. Press check: a clear click with each pin, and no 
 Before plugging the 8-pin FFC in, fold a paper strip of the same width along the intended path
 between main J4 and UI J1. Mark pin 1 at J4 (main side, the pin nearest the board's lower edge on the
 silkscreen) and check it arrives at pin 1 of J1. Check also whether the contacts face the same side at
-both ends (Type A) or opposite sides (Type B; the BOM lists Type B). If it disagrees, use the other
+the same side at both ends or on opposite sides (the BOM requires opposite-side contacts). If it disagrees, use a cable with the other
 cable type.
 
 ## 7. Bring-up measurements (expected values)

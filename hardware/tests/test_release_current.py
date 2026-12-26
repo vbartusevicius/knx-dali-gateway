@@ -89,3 +89,13 @@ def test_order_elsewhere_holds_only_electronics_lcsc_does_not_sell():
         assert kinds[row["Item"]] == "electronics", row["Item"]
         assert "LCSC C" not in row["Part"] + row["TME"] + row["Source"], row["Item"]
         assert row["Mouser"] or row["Digi-Key"] or row["TME"] or row["Source"], row["Item"]
+
+
+def test_ffc_cable_is_the_opposite_side_a_variant():
+    import yaml
+
+    items = yaml.safe_load((REPO / "hardware/circuits/variants" / release.VARIANT / "assembly_parts.yaml").read_text())
+    row = next(item for item in items if item["item"] == "Main-to-UI FFC cable")
+    assert row["contact_side"] == "opposite"
+    assert "FC-0.5A-8P-50mm" in row["part"]
+    assert "C5242661" in row["part"] + row.get("lcsc", "") + row.get("tme", "")

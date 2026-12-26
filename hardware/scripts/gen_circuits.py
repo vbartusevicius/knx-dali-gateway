@@ -307,11 +307,12 @@ def collect_assembly_parts(variant, spec):
             "item": "Main-to-UI FFC cable",
             "qty": len(ffc_links),
             "kind": "electronics",
-            "part": "Wuerth 687708050002 / Molex 15166-0076 / GCT 05-08-D-0050-A / DEALON FC-0.5B-8P-50mm / SHOU HAN FFC-0.5-8P-50mm-B",
-            "description": f"8-pin 0.5 mm reverse/opposite-side (Type B / Type 2, 1:1 pin-to-pin between bottom-contact connectors) FFC, 50 mm (0.3 mm insert thickness); {pairs}",
+            "part": "Wuerth 687708050002 / Molex 15166-0076 / GCT 05-08-D-0050-A / DEALON FC-0.5A-8P-50mm / SHOU HAN FFC-0.5-8P-50mm-B",
+            "description": f"8-pin 0.5 mm opposite-side-contact (1:1 pin-to-pin between these dual-contact connectors) FFC, 50 mm (0.3 mm insert thickness); {pairs}",
             "mouser": "710-687708050002 (or 538-15166-0076)",
             "digikey": "732-3911-ND (or WM10282-ND)",
-            "tme": "05-08-D-0050-A (LCSC C5242660 / alt C42416274)",
+            "tme": "05-08-D-0050-A (LCSC C5242661 / alt C42416274)",
+            "contact_side": "opposite",
             "source": "Mouser / Digi-Key / TME / LCSC",
         })
     if cable_links:

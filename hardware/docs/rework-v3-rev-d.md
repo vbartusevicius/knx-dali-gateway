@@ -218,7 +218,7 @@ fit the tall front parts.
 | U9 output (+5V_AUX, at C23) | AUX 24 V only, no KNX | 4.9–5.1 V |
 | +5V core | AUX 24 V only | 4.8–5.05 V (TPS2121 on the AUX input) |
 | +5V core | KNX only, AUX off | 4.85–5.05 V (TPS2121 falls back to the KNX buck) |
-| +5V core | KNX connected, AUX plugged and unplugged | XIAO keeps running (it can still reset if AUX is pulled during a WiFi transmit burst, the known E12 residual) |
+| +5V core | KNX connected, AUX plugged and unplugged | XIAO brownout-free hand-over is not proven: the copper-extracted 298 mA simulation is a strict xfail because the PMOS back-feeds the TLV803M sense node (bench proof and circuit correction still open) |
 
 ## 7. What stays on the old board
 

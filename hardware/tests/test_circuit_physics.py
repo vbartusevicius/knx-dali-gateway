@@ -199,6 +199,40 @@ def test_buck_stops_before_the_ncn5130_resets():
     assert SCT2400_EN_FALL_MIN_V * (1 + top / bottom) >= NCN_VFILTL_MAX_V + EN_MARGIN_V
 
 
+def test_sgm61410_is_a_verified_sct2400_drop_in():
+    """Tokmas SGM61410XN6G evidence (LCSC C7525409 datasheet
+    datasheet.lcsc.com/datasheet/pdf/dab83bc08b520fa945f71e6f6b4e83c2.pdf):
+    p2 pins 1 BST, 2 GND, 3 FB, 4 EN, 5 VIN, 6 SW in TSOT-23-6; p2 abs max
+    VIN/SW/EN 42 V; p3-4 FB 0.79..0.83 V, EN 1.21 typ/1.4 max rising and
+    0.9 min/1.1 typ falling, 480k internal pull-down, 1 ms soft-start, 2 MHz,
+    80 ns minimum on-time, 0.7..1.1 A peak limit; p9 EN UVLO equations;
+    p14-16 20-30% ripple inductor guidance and 22 uF ceramic output. These are
+    identical to SCT2400TVBR (LCSC C2693819 datasheet, same pages/drawing).
+    """
+    nets, parts = board_with("VFILT")
+    assert parts["U2"]["mpn"] == "SGM61410XN6G(TOKMAS)"
+    assert parts["U2"]["lcsc"] == "C7525409"
+    top, bottom = buck()
+    ratio = 1 + top / bottom
+    rise_typ, rise_max = 1.21 * ratio, 1.4 * ratio
+    fall_min, fall_typ = 0.9 * ratio, 1.1 * ratio
+    assert 13.4 <= rise_typ <= 13.8 and 15.5 <= rise_max <= 15.9
+    assert 10.0 <= fall_min <= 10.2 and 12.2 <= fall_typ <= 12.5
+    # NCN5130 VFILT at a 21 V bus remains above worst-case start; the stop threshold
+    # remains above the 9.4 V NCN reset, so the converter does not chatter into reset.
+    assert rise_max <= KNX_BUS_MIN_V - NCN_DROP_MAX_V - EN_MARGIN_V
+    assert fall_min >= NCN_VFILTL_MAX_V + EN_MARGIN_V
+    # 30 V -> 4.94 V at nominal 2 MHz needs 82.3 ns, only marginally above the
+    # 80 ns minimum-on specification. At the 2.4 MHz maximum it needs 68.6 ns;
+    # the part therefore pulse-skips/folds back instead of losing regulation.
+    duty = 4.94 / 30.0
+    assert duty / 2.0e6 == pytest.approx(82.3e-9, rel=0.02)
+    assert duty / 2.4e6 < 80e-9
+    # Present L2 saturation 1.15 A exceeds the 1.1 A maximum peak current limit;
+    # two 22 uF output ceramics exceed the datasheet's typical one-22 uF guidance.
+    assert "4.7uH" in parts["L2"]["value"] and "1.15A" in parts["L2"]["source"]
+
+
 SCT2400_FB_V = (0.79, 0.83)         # SCT2400 datasheet VFB 0.79-0.83 V
 FB_RESISTOR_TOL = 0.01
 AUX_CONVERTER_V = (4.95, 5.05)      # TRACO TMR 2411 / TRN 3-2411 set accuracy +/-1 %
@@ -219,6 +253,29 @@ def aux_converter_a():
     return AUX_CONVERTER_A[parts["U9"]["mpn"]]
 
 
+def test_core_power_supervisor_wiring_and_threshold_margin():
+    """v3 core hand-over wiring. TLV803MDBZR-TP fixed threshold 4.38 V, open-drain
+    active-low RESET, 1=GND/2=RESET/3=VCC (MCC/TECH PUBLIC datasheet bundled with LCSC
+    C52817175, datasheet.lcsc.com/datasheet/pdf/70b17b7091e91dac1dd98b5031d3621e.pdf, p1);
+    TMR 2411 output accuracy +/-1% (TRACO TMR 2 datasheet, tmr2.pdf p1-2)."""
+    nets, parts = board_with("+5V_AUX")
+    assert parts["U10"]["mpn"] == "TLV803MDBZR-TP"
+    assert net_of(nets, "U10", "3") == "+5V_AUX"
+    assert net_of(nets, "U10", "2") == "CORE_AUX_GOOD"
+    assert net_of(nets, "Q10", "1") == "CORE_AUX_GOOD"
+    assert net_of(nets, "Q9", "3") == "+5V_AUX"
+    assert net_of(nets, "Q9", "2") == "+5V"
+    assert net_of(nets, "D11", "2") == "+5V_BUCK"
+    assert net_of(nets, "D11", "1") == "+5V"
+    assert parts["U7"]["mpn"] == "LM66100DCKR"
+    tlv803m_trip_max_v = 4.45       # 4.38 V nominal + worst tolerance guard used in the design review
+    assert tlv803m_trip_max_v < AUX_CONVERTER_V[0], (
+        f"supervisor trip {tlv803m_trip_max_v:.2f} V is not below minimum AUX output {AUX_CONVERTER_V[0]:.2f} V"
+    )
+
+
+@pytest.mark.skipif(not any("CORE_PR1" in bv.parse_netlist(b) for b in BOARDS),
+                    reason="legacy TPS2121 CORE_PR1 circuit is not present in this variant")
 def test_aux_converter_keeps_priority_at_its_lowest_output():
     top, bottom = core_mux()
     pr1 = AUX_CONVERTER_V[0] * bottom * (1 - FB_RESISTOR_TOL) / (top * (1 + FB_RESISTOR_TOL) + bottom)
@@ -259,6 +316,8 @@ def test_aux_converter_carries_the_wifi_tx_peak():
     assert tx_peak_5v_a() <= aux_converter_a(), f"{tx_peak_5v_a() * 1e3:.0f} mA of {aux_converter_a() * 1e3:.0f} mA"
 
 
+@pytest.mark.skipif(not any("CORE_PR1" in bv.parse_netlist(b) for b in BOARDS),
+                    reason="legacy TPS2121 CORE_PR1 circuit is not present in this variant")
 @pytest.mark.xfail(strict=True, reason="review-2026-10-23 E12: AUX unplugged during a TX burst still waits up "
                                        "to 100 us for the switchover (CP2 grounded); open")
 def test_core_rail_rides_through_the_mux_switchover():
@@ -271,6 +330,31 @@ def test_core_rail_rides_through_the_mux_switchover():
     load_5v = tx_peak_5v_a()
     v_min = v_switch - load_5v * t_switch / core_rail_capacitance_f()
     assert v_min >= CORE_RAIL_MIN_V, f"core rail dips to {v_min:.2f} V ({t_switch * 1e6:.0f} us at {load_5v * 1e3:.0f} mA)"
+
+
+def test_core_handover_holdup_energy_at_wifi_tx_peak():
+    """Worst-case v3 AUX-loss hold-up budget before the copper-extracted transient model
+    (`test_copper_spice.py::test_core_power_priority_mux_and_hot_unplug_transient`).
+    AO3401A Ciss 645 pF and body-diode Vf max 1 V: AOS AO3401A datasheet (LCSC C15127,
+    datasheet.lcsc.com/datasheet/pdf/fee353dd1e9e0bc90b295f14f381aa4c.pdf, p2). LM66100
+    forward Ron 85 mOhm typ / 230 mOhm max and reverse-current blocking: TI LM66100
+    datasheet, lm66100.pdf p5. TMR 2411 is 5 V +/-1%, 400 mA max: TRACO tmr2.pdf p1.
+    """
+    nets, _parts = board_with("CORE_AUX_GOOD")
+    assert net_of(nets, "U10", "3") == "+5V_AUX"
+    r25 = ohms(part_between(nets, _parts, "+5V", "CORE_PFET_G", "R"))
+    gate_rc_s = r25 * 645e-12
+    assert gate_rc_s < 10e-6, f"Q9 gate RC {gate_rc_s * 1e6:.1f} us"
+    # Even with a conservative 20 us supervisor+logic delay and the measured/loaded MLCC
+    # derating in core_rail_capacitance_f(), the rail cannot reach CORE_RAIL_MIN_V before
+    # the always-running KNX buck is inside one B5819W drop of it.
+    total_delay_s = 20e-6 + 3 * gate_rc_s
+    droop = tx_peak_5v_a() * total_delay_s / core_rail_capacitance_f()
+    handover_floor = min(AUX_CONVERTER_V) - droop
+    assert handover_floor >= CORE_RAIL_MIN_V, (
+        f"hold-up floor {handover_floor:.2f} V after {total_delay_s * 1e6:.1f} us "
+        f"at {tx_peak_5v_a() * 1e3:.0f} mA"
+    )
 
 
 def test_knx_buck_alone_runs_the_core_and_the_led_buffer():

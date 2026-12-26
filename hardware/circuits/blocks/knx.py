@@ -300,9 +300,10 @@ def buck_5v(gnd, vfilt, v5_buck, sw):
     """SCT2400 5 V buck from VFILT, with its EN undervoltage divider."""
     # --- 5V buck: VFILT -> +5V (SCT2400, >=40V input) ---
     block("buck5v")
-    u2 = part("gateway", "SCT2400", "SCT2400TVBR", TSOT23_6,
-              src(mpn="SCT2400TVBR", mfr="SCT", lcsc="C2693819",
-                  source="SCT2400 datasheet; 4.5-40V in, 600mA, 2MHz, 0.81V FB"))
+    u2 = part("gateway", "SCT2400", "SGM61410XN6G", TSOT23_6,
+              src(mpn="SGM61410XN6G(TOKMAS)", mfr="Tokmas", lcsc="C7525409",
+                  source="Tokmas SGM61410XN6G datasheet: pin/electrical clone of SCT2400; "
+                         "4.5-40V in, 600mA, 2MHz, 0.81V FB"))
     u2["VIN"] += vfilt
     u2["GND"] += gnd
     r_en_top = res("100k 1%", src(source="SCT2400 EN UVLO top (EN 1.21/1.4V rising, 0.9V falling min, 480k "
