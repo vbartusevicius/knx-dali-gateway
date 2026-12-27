@@ -23,7 +23,7 @@ frame:
       - { x0: 16.5, y0: 55.0, x1: 31.5, y1: 68.0 }
       - { x0: 21.5, y0: 68.0, x1: 31.5, y1: 76.5 }
   isolators: [U3, U4, U9]
-  power_nets: [KNX_P, KNX_P_PROT, VFILT, +3V3, +3V3_TRX, +5V, +5V_BUCK, +5V_AUX, VSW1, VDD1M, SW,
+  power_nets: [KNX_P, KNX_P_PROT, VFILT, +3V3, +3V3_TRX, +5V, +5V_BUCK, +5V_AUX, VSW1, DC1_MON, SW,
                DA1, DA2, DALI_ISO15V, DALI_SUPPLY_SW, AUX_P, AUX_FUSED]
   slots:
     - { x0: 17.0, y0: 34.8, x1: 20.0, y1: 38.6 }

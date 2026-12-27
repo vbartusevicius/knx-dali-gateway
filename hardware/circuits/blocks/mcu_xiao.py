@@ -65,6 +65,21 @@ MCU_PINS = {
                 "note": "RMT TX -> TX optocoupler"},
 }
 
+# v3: UART + SAVEB go through the ISO7721/opto isolation boundary (nets have
+# _SYS suffix on the MCU side) and D1 is an ACTIVE-HIGH DALI supply enable
+# (hardware default OFF via R25 pull-down — firmware must drive it high).
+MCU_PINS_V3 = dict(MCU_PINS)
+MCU_PINS_V3.update({
+    "dali_supply_off": {"pin": "D1/GPIO1", "net": "DALI_PSU_EN",
+                        "note": "active-HIGH enable: drive high to power the DALI rail (default off, opposite polarity of v2 DALI_SUPPLY_OFF)"},
+    "knx_uart_tx": {"pin": "D6/GPIO16", "net": "KNX_RXD_SYS",
+                    "note": "MCU TX -> ISO7721 ch.A -> 1k -> NCN5130 SDI/RXD"},
+    "knx_uart_rx": {"pin": "D7/GPIO17", "net": "KNX_TXD_SYS",
+                    "note": "NCN5130 SDO/TXD -> ISO7721 ch.B -> MCU RX"},
+    "ncn_saveb": {"pin": "D9/GPIO20", "net": "KNX_SAVEB",
+                  "note": "NCN5130 SAVEB via TLP383 (same polarity: low = save request)"},
+})
+
 
 def res(value, fields=None, footprint=R_SMD):
     return part("Device", "R", value, footprint, fields)
@@ -83,7 +98,9 @@ def build(gnd, v3, v5_knx, knx_txd, knx_rxd, dali_tx, dali_rx, saveb, dali_suppl
         knx_txd, knx_rxd: NCN5130 UART signals
         dali_tx, dali_rx: DALI logic signals
         saveb: NCN5130 SAVEB signal
-        dali_supply_off: optional D1/GPIO1 output, high switches the isolated DALI supply off (v3)
+        dali_supply_off: optional D1/GPIO1 output wired to the DALI supply
+            enable net. v3: net DALI_PSU_EN is ACTIVE-HIGH enable
+            (low/hi-Z = supply OFF); firmware must drive HIGH to power DALI.
 
     Returns dict of UI-board signals: btn_ladder, led_prog (LED_DATA),
         led_dali, sda, scl, v3 (XIAO 3V3 output for logic)

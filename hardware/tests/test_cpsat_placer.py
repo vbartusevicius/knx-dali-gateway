@@ -34,6 +34,9 @@ def test_two_stage_cpsat_solves_ui_unlocked_parts_deterministically():
 def test_two_stage_cpsat_places_buck5v_block_inside_domain_without_overlaps():
     """Solving the `buck5v` block on `main` places Stage-1 U2/L2 and Stage-2 passives
     strictly inside SELV-KNX without overlapping anchors or XIAO THT pins."""
+    from board_variant import VARIANT
+    # v2's buck sits in the SELV-KNX domain; v3's mandatory-24V buck is SELV-SYS.
+    expected_domain = "SELV-SYS" if VARIANT == "v3" else "SELV-KNX"
     plan, moved, stuck = cpsat.solve_board("main", targets=["buck5v"], stage1_time=15.0, stage2_time=10.0)
     assert not stuck, f"buck5v placement infeasible: {stuck}"
     board = layout.fresh_board("main")
@@ -54,7 +57,7 @@ def test_two_stage_cpsat_places_buck5v_block_inside_domain_without_overlaps():
         for pad in fp.Pads():
             if pad.GetNetname():
                 dom = layout.domain_at(regions, pcbnew.ToMM(pad.GetPosition().x), -pcbnew.ToMM(pad.GetPosition().y))
-                assert dom == "SELV-KNX", f"{ref} pad {pad.GetNumber()} escaped to domain {dom}"
+                assert dom == expected_domain, f"{ref} pad {pad.GetNumber()} escaped to domain {dom}"
 
 
 def test_stage2_passive_downweights_gnd_to_hug_ic_pin():

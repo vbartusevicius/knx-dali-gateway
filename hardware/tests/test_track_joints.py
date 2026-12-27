@@ -23,7 +23,10 @@ from track_joints import (
 
 @pytest.mark.parametrize("board", BOARDS)
 def test_track_ends_land_on_pads_tracks_or_vias(board):
-    bad = loose_ends(pcbnew.LoadBoard(str(layout_path(board))))
+    pcb = layout_path(board)
+    if not pcb.exists():
+        pytest.fail(f"{board}: no active layout at {pcb} (Phase-B placement pending)")
+    bad = loose_ends(pcbnew.LoadBoard(str(pcb)))
     report = [f"{t.GetNetname()} {t.GetLayerName()} end at ({pcbnew.ToMM(end.x):.3f}, {pcbnew.ToMM(end.y):.3f})"
               for t, end in bad]
     assert not report, f"{board}: {len(report)} track ends only graze their pad / track: " + "; ".join(report[:8])
@@ -33,7 +36,10 @@ def test_track_ends_land_on_pads_tracks_or_vias(board):
 def test_no_planar_track_anomalies(board):
     """No zero-length segments, collinear overlaps, unsplit crossings or same-net
     planar cycles on any copper layer."""
-    issues = planar_anomalies(pcbnew.LoadBoard(str(layout_path(board))))
+    pcb = layout_path(board)
+    if not pcb.exists():
+        pytest.fail(f"{board}: no active layout at {pcb} (Phase-B placement pending)")
+    issues = planar_anomalies(pcbnew.LoadBoard(str(pcb)))
     assert not issues, f"{board}: {len(issues)} planar track anomalies: " + "; ".join(issues[:8])
 
 

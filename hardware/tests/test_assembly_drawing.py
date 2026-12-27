@@ -14,9 +14,12 @@ import assembly_drawing
 
 @pytest.mark.parametrize("board", BOARDS)
 def test_drawing_covers_every_part_on_its_own_side(board, tmp_path):
+    pcb_path = layout_path(board)
+    if not pcb_path.exists():
+        pytest.fail(f"{board}: no active layout at {pcb_path} (Phase-B placement pending)")
     pdf = tmp_path / f"{board}_assembly.pdf"
     drawn = assembly_drawing.write(board, pdf)
-    pcb = pcbnew.LoadBoard(str(layout_path(board)))
+    pcb = pcbnew.LoadBoard(str(pcb_path))
     sourced = {p["ref"] for p in json.loads(build_path(board, "parts.json").read_text())}
     expected = {"top": set(), "bottom": set()}
     for fp in pcb.Footprints():

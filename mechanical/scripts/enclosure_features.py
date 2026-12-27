@@ -151,14 +151,15 @@ def bbox_centre(comp):
 
 def terminal_holes():
     """KNX: one opening centred on the mated plug body (on main). DALI and AUX:
-    one hole per pole on v2; on v3, one pocket per plug (KNX, AUX) and two M2
-    right-wall screwdriver-access holes aligned to J3 (KF350-3.5-2P) pins."""
+    one hole per pole on v2; on v3, the 5-pole field terminal J3
+    (Kefa KF127S-5.08-5P: +24V, 0V, NC, DA1, DA2) gets one right-wall
+    screwdriver-access hole per pin (wire entry is the top face)."""
     if VARIANT in ("v3", "v4"):
         main = components("main")
+        j3_pads = sorted(main["J3"]["pads"], key=lambda p: int(p[2]) if p[2] else 3)
         return {"KNX": [dict(zip(("x", "y", "z"), board_point("main", *bbox_centre(main["J1"]))))],
-                "AUX": [dict(zip(("x", "y", "z"), board_point("main", *bbox_centre(main["J2"]))))],
-                "DALI": [dict(zip(("x", "y", "z"), board_point("main", px, py)))
-                         for px, py in sorted(pad_points(main["J3"]))]}
+                "FIELD": [dict(zip(("x", "y", "z", "pin"), (*board_point("main", px, py), pin)))
+                          for px, py, pin in j3_pads]}
     main = components("main")
     holes = {"KNX": [dict(zip(("x", "y"), main_to_enc(*bbox_centre(main["J1"]))))]}
     for name, ref in (("AUX", "J2"), ("DALI", "J3")):
@@ -227,7 +228,9 @@ if "shoulder_z" in SPEC["enclosure"]:
 else:
     _MAIN_HEIGHTS = layout_plan("main")["heights"]
     _MAIN_Z = SPEC["boards"]["main"]["z"]
-    _TALLEST_CONNECTOR = max(KNX_PLUG_TOP, _MAIN_HEIGHTS["J2"], _MAIN_HEIGHTS["J3"])
+    # v3 has a single field terminal J3 (no AUX J2); v2 still carries both.
+    _TALLEST_CONNECTOR = max(KNX_PLUG_TOP,
+                             *(_MAIN_HEIGHTS[r] for r in ("J2", "J3") if r in _MAIN_HEIGHTS))
     SHOULDER_Z = dict.fromkeys(("bottom", "top"), round(_MAIN_Z + _TALLEST_CONNECTOR + 1.3, 2))
 HIDDEN_D = max(SHOULDER_Z.values())
 BASE_TOP_Z = min(SHOULDER_Z.values()) - WALL
@@ -245,7 +248,7 @@ def connector_faces():
     the terminals' wire-entry faces and the KNX plug's underside."""
     if VARIANT in ("v3", "v4"):
         j3 = next(b for b in part_boxes("body") if (b["board"], b["ref"]) == ("main", "J3"))
-        return {"J3": j3["y1"], "J1": knx_plug("J1")["y0"], "J2": knx_plug("J2")["y0"]}
+        return {"J3": j3["y1"], "J1": knx_plug("J1")["y0"]}
     main = components("main")
     faces = {ref: main_to_enc(0, max(y for _, y, _ in main[ref]["pads"]) + TERMINAL_PIN_TO_WIRE_FACE)[1]
              for ref in ("J2", "J3")}
@@ -346,7 +349,7 @@ def screw_tabs():
 THROUGH_FRONT = {"SW1", "SW2"}
 
 
-PLUG_REFS = {("main", "J1"), ("main", "J2")} if VARIANT in ("v3", "v4") else {("main", "J1")}
+PLUG_REFS = {("main", "J1")}
 
 def part_boxes(outline="bbox"):
     """Every part as a box in enclosure coordinates: its outline (courtyard

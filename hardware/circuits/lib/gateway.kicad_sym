@@ -250,4 +250,132 @@
       (pin input line (at 10.16 0 180) (length 2.54) (name "FB" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
     )
   )
+
+  (symbol "SCT2601"
+    (pin_names (offset 0.508))
+    (in_bom yes)
+    (on_board yes)
+    (property "Reference" "U" (at 0 8.89 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "SCT2601" (at 0 6.35 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "https://www.lcsc.com/datasheet/C2931912.pdf" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (symbol "SCT2601_0_1"
+      (rectangle (start -7.62 7.62) (end 7.62 -7.62)
+        (stroke (width 0.254) (type default)) (fill (type background))))
+    (symbol "SCT2601_1_1"
+      (pin power_in line (at -10.16 5.08 0) (length 2.54) (name "VIN" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27)))))
+      (pin input line (at -10.16 2.54 0) (length 2.54) (name "EN" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27)))))
+      (pin power_in line (at -10.16 0 0) (length 2.54) (name "GND" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+      (pin power_out line (at 10.16 5.08 180) (length 2.54) (name "SW" (effects (font (size 1.27 1.27)))) (number "6" (effects (font (size 1.27 1.27)))))
+      (pin passive line (at 10.16 2.54 180) (length 2.54) (name "BST" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+      (pin input line (at 10.16 0 180) (length 2.54) (name "FB" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
+    )
+  )
+
+  (symbol "LM5180"
+    (pin_names (offset 0.508))
+    (in_bom yes)
+    (on_board yes)
+    (property "Reference" "U" (at 0 8.89 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "LM5180" (at 0 6.35 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "TI LM5180 SNVSB06D: 65V PSR flyback, 100V/1.5A MOSFET, WSON-8+EP" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (symbol "LM5180_0_1"
+      (rectangle (start -7.62 7.62) (end 7.62 -7.62)
+        (stroke (width 0.254) (type default)) (fill (type background))))
+    (symbol "LM5180_1_1"
+      (pin power_in line (at -10.16 5.08 0) (length 2.54) (name "VIN" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
+      (pin input line (at -10.16 2.54 0) (length 2.54) (name "EN/UVLO" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27)))))
+      (pin input line (at -10.16 0 0) (length 2.54) (name "SS/BIAS" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27)))))
+      (pin power_in line (at -10.16 -2.54 0) (length 2.54) (name "GND" (effects (font (size 1.27 1.27)))) (number "8" (effects (font (size 1.27 1.27)))))
+      (pin power_in line (at -10.16 -5.08 0) (length 2.54) (name "EP" (effects (font (size 1.27 1.27)))) (number "9" (effects (font (size 1.27 1.27)))))
+      (pin power_out line (at 10.16 5.08 180) (length 2.54) (name "SW" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+      (pin input line (at 10.16 2.54 180) (length 2.54) (name "FB" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+      (pin input line (at 10.16 0 180) (length 2.54) (name "TC" (effects (font (size 1.27 1.27)))) (number "6" (effects (font (size 1.27 1.27)))))
+      (pin input line (at 10.16 -2.54 180) (length 2.54) (name "RSET" (effects (font (size 1.27 1.27)))) (number "7" (effects (font (size 1.27 1.27)))))
+    )
+  )
+
+  (symbol "ISO7721"
+    (pin_names (offset 0.508))
+    (in_bom yes)
+    (on_board yes)
+    (property "Reference" "U" (at 0 8.89 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "ISO7721" (at 0 6.35 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "TI ISO7721DR SOIC-8: 1 fwd + 1 rev channel, 5000 Vrms reinforced, 100 Mbps, 100 kV/us CMTI, default HIGH (LCSC C366164)" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (symbol "ISO7721_0_1"
+      (rectangle (start -7.62 7.62) (end 7.62 -7.62)
+        (stroke (width 0.254) (type default)) (fill (type background))))
+    (symbol "ISO7721_1_1"
+      (pin power_in line (at -10.16 5.08 0) (length 2.54) (name "VCC1" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+      (pin output line (at -10.16 2.54 0) (length 2.54) (name "OUTA" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+      (pin input line (at -10.16 0 0) (length 2.54) (name "INB" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
+      (pin power_in line (at -10.16 -5.08 0) (length 2.54) (name "GND1" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27)))))
+      (pin power_in line (at 10.16 -5.08 180) (length 2.54) (name "GND2" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27)))))
+      (pin output line (at 10.16 0 180) (length 2.54) (name "OUTB" (effects (font (size 1.27 1.27)))) (number "6" (effects (font (size 1.27 1.27)))))
+      (pin input line (at 10.16 2.54 180) (length 2.54) (name "INA" (effects (font (size 1.27 1.27)))) (number "7" (effects (font (size 1.27 1.27)))))
+      (pin power_in line (at 10.16 5.08 180) (length 2.54) (name "VCC2" (effects (font (size 1.27 1.27)))) (number "8" (effects (font (size 1.27 1.27)))))
+    )
+  )
+
+  
+
+  (symbol "TRANSF_TA7788"
+    (pin_names (offset 0.508))
+    (in_bom yes)
+    (on_board yes)
+    (property "Reference" "T" (at 0 8.89 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "TRANSF_TA7788" (at 0 6.35 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "Coilcraft TA7788-AL Doc1320: Pri 2(dot)-3, Sec1 8(dot)-6, Sec2 7(dot)-5; pins 1,4 NC; reinforced 8mm creepage 5kVrms" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (symbol "TRANSF_TA7788_0_1"
+      (rectangle (start -7.62 7.62) (end 7.62 -7.62)
+        (stroke (width 0.254) (type default)) (fill (type background))))
+    (symbol "TRANSF_TA7788_1_1"
+      (pin passive line (at -10.16 5.08 0) (length 2.54) (name "NC1" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+      (pin passive line (at -10.16 2.54 0) (length 2.54) (name "PA" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+      (pin passive line (at -10.16 0 0) (length 2.54) (name "PB" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
+      (pin passive line (at -10.16 -5.08 0) (length 2.54) (name "NC4" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27)))))
+      (pin passive line (at 10.16 -5.08 180) (length 2.54) (name "S2B" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27)))))
+      (pin passive line (at 10.16 0 180) (length 2.54) (name "S1B" (effects (font (size 1.27 1.27)))) (number "6" (effects (font (size 1.27 1.27)))))
+      (pin passive line (at 10.16 2.54 180) (length 2.54) (name "S2A" (effects (font (size 1.27 1.27)))) (number "7" (effects (font (size 1.27 1.27)))))
+      (pin passive line (at 10.16 5.08 180) (length 2.54) (name "S1A" (effects (font (size 1.27 1.27)))) (number "8" (effects (font (size 1.27 1.27)))))
+    )
+  )
+
+  (symbol "TLV431_DBZ"
+    (pin_names (offset 0.508))
+    (in_bom yes)
+    (on_board yes)
+    (property "Reference" "U" (at 0 6.35 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "TLV431_DBZ" (at 0 3.81 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "TI TLV431B DBZ SOT-23-3: 1=REF, 2=CATHODE, 3=ANODE" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (symbol "TLV431_DBZ_0_1"
+      (rectangle (start -5.08 3.81) (end 5.08 -3.81)
+        (stroke (width 0.254) (type default)) (fill (type background))))
+    (symbol "TLV431_DBZ_1_1"
+      (pin input line (at -7.62 0 0) (length 2.54) (name "REF" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+      (pin passive line (at 7.62 2.54 180) (length 2.54) (name "K" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+      (pin passive line (at 7.62 -2.54 180) (length 2.54) (name "A" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
+    )
+  )
+  (symbol "ATL431_DBZ"
+    (pin_names (offset 0.508))
+    (in_bom yes)
+    (on_board yes)
+    (property "Reference" "U" (at 0 6.35 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "ATL431_DBZ" (at 0 3.81 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "TI ATL431AIDBZR DBZ SOT-23-3: 1=CATHODE, 2=REF, 3=ANODE; VKA<=36V, Vref 2.5V, IK(min) 35uA (ATL432 DBZ is 1=REF,2=K - different orderable!)" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (symbol "ATL431_DBZ_0_1"
+      (rectangle (start -5.08 3.81) (end 5.08 -3.81)
+        (stroke (width 0.254) (type default)) (fill (type background))))
+    (symbol "ATL431_DBZ_1_1"
+      (pin passive line (at 7.62 2.54 180) (length 2.54) (name "K" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+      (pin input line (at -7.62 0 0) (length 2.54) (name "REF" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+      (pin passive line (at 7.62 -2.54 180) (length 2.54) (name "A" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
+    )
+  )
 )

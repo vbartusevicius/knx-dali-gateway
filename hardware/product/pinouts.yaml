@@ -14,7 +14,7 @@
     black (-) half sits on the left [0, 0] (pin 2) and the red (+) half with
     its coding tab sits on the right [5.75, 0] (pin 1).
   pads: {"2": [0, 0], "1": [5.75, 0]}
-  nets: {"1": [KNX_P, AUX_IN], "2": [GND, GNDA]}
+  nets: {"1": [KNX_P, AUX_IN], "2": [GND, GNDA, GNDK]}
 
 "2086-1202/700-000/997-604":
   source: >-
@@ -110,3 +110,53 @@ TMR 2411:
     pitch, pin 1 2.0 mm from the body end. Connected pins only.
   pads: {"1": [0, 0], "2": [2.54, 0], "6": [12.7, 0], "7": [15.24, 0]}
   names: {"1": -Vin, "2": +Vin, "6": +Vout, "7": -Vout}
+
+KF127S-5.08-5P:
+  source: >-
+    Cixi Kefa KF127S-5.08-5P (LCSC C2974927) manufacturer drawing: 5-pole
+    screw terminal, 5.08 mm pitch, 1.4 mm holes, body 26.4 x 12.0 mm, M2.5
+    screws, wire entry opposite the board. Pads transcribed from the vendor
+    drawing (pole 1 at the left).
+  pads: {"1": [0, 0], "2": [5.08, 0], "4": [15.24, 0], "5": [20.32, 0]}
+  nets: {"1": DA2, "2": DA1, "4": GND, "5": VIN_RAW}
+
+LM5180NGUR:
+  source: >-
+    TI LM5180NGUR datasheet (SNVSBI5): WSON-8 (NGU), 4x4 mm, 0.8 mm pitch,
+    exposed pad. Pins: 1 SW, 2 FB, 3 VIN, 4 EN/UVLO, 5 SS/BIAS, 6 TC,
+    7 RSET, 8 GND, 9 EP (GND). Pad centres per the JEDEC MO-220 land
+    pattern used by the stock KiCad footprint.
+  pads:
+    "1": [-1.95, 1.2]
+    "2": [-1.95, 0.4]
+    "3": [-1.95, -0.4]
+    "4": [-1.95, -1.2]
+    "5": [1.95, -1.2]
+    "6": [1.95, -0.4]
+    "7": [1.95, 0.4]
+    "8": [1.95, 1.2]
+    "9": [0, 0]
+  names: {"1": SW, "2": FB, "3": VIN, "4": EN/UVLO, "5": SS/BIAS, "6": TC, "7": RSET, "8": GND, "9": EP}
+
+TA7788-ALD:
+  source: >-
+    Coilcraft TA7788-ALD Doc1320 (rev. 03/21/23) top view / land pattern:
+    2 columns x 4 pads at +-7.90 mm (14.1 mm gap between the columns is
+    the BODY spacing; pad centres sit at +-7.90), 2.00 mm pitch,
+    pad 1.70x1.60 mm; pin 1 bottom left, 4 top left, 5 top right,
+    8 bottom right (KiCad +y = down the page); body 17.07x10.0x5.97 mm,
+    reinforced 5 kVrms / 8 mm creepage. Primary 2(dot)-3, secondary1
+    8(dot)-6, secondary2 7(dot)-5, pins 1 and 4 not connected.
+  # NOTE: pinouts.yaml uses cartesian y-up (our_pads negates KiCad's y).
+  # Doc 1320 "bottom" = -y here: pin 1 = (-7.9, -3.0).
+  pads:
+    "1": [-7.9, -3.0]
+    "2": [-7.9, -1.0]
+    "3": [-7.9, 1.0]
+    "4": [-7.9, 3.0]
+    "5": [7.9, 3.0]
+    "6": [7.9, 1.0]
+    "7": [7.9, -1.0]
+    "8": [7.9, -3.0]
+  names: {"1": NC1, "2": PA, "3": PB, "4": NC4, "5": S2B, "6": S1B, "7": S2A, "8": S1A}
+  nets: {"2": "+24V", "3": DALI_FLY_SW, "6": DALI_SEC, "8": DALI_VISO_RTN}

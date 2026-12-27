@@ -197,7 +197,8 @@ def board_placements():
         brd = pcbnew.LoadBoard(str(REPO / "hardware/layout" / release.VARIANT / bname / f"{bname}.kicad_pcb"))
         bx0, by0, bw, bh = panelize.board_edge_bounds(brd)
         target_x0 = cur_right + panelize.SLOT_W
-        target_y0 = (y0 + h) - bh
+        # panelize aligns the min-y (top) edge across all boards.
+        target_y0 = y0
         placements.append((bname, target_x0, target_y0, bw, bh))
         cur_right = target_x0 + bw
     return placements
@@ -214,7 +215,7 @@ def board_offsets():
         brd = pcbnew.LoadBoard(str(REPO / "hardware/layout" / release.VARIANT / bname / f"{bname}.kicad_pcb"))
         bx0, by0, bw, bh = panelize.board_edge_bounds(brd)
         target_x0 = cur_right + panelize.SLOT_W
-        target_y0 = (y0 + h) - bh
+        target_y0 = y0
         offsets[bname] = (target_x0 - bx0, target_y0 - by0)
         cur_right = target_x0 + bw
     return offsets

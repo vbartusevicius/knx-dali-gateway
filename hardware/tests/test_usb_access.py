@@ -13,7 +13,8 @@ PLUG_UNDERSIDE = 4.9          # above the main board's front face, for the XIAO 
 @pytest.mark.skipif(VARIANT != "v3", reason="v3 carries the XIAO on main")
 def test_usb_c_end_has_a_free_plug_path_to_the_board_edge():
     board = pcbnew.LoadBoard(str(layout_path("main")))
-    xiao = board.FindFootprintByReference("U8")
+    xiao = board.FindFootprintByReference("U12")
+    assert xiao is not None, "XIAO U12 not on the v3 main board"
     pads = {p.GetNumber(): p.GetPosition() for p in xiao.Pads()}
     usb = (pads["1"] + pads["14"]) / 2
     centre = xiao.GetPosition()
@@ -25,7 +26,7 @@ def test_usb_c_end_has_a_free_plug_path_to_the_board_edge():
     lo, hi = sorted((usb.x, edge_x))
     blocking = []
     for fp in board.Footprints():
-        if fp.GetReference() == "U8" or fp.IsFlipped():
+        if fp.GetReference() == "U12" or fp.IsFlipped():
             continue
         bb = fp.GetBoundingBox(False, False)
         in_x = bb.GetRight() > lo and bb.GetLeft() < hi

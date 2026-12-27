@@ -1,7 +1,7 @@
 {
     "$schema": "https://schemas.kicad.org/drc.v1.json",
     "coordinate_units": "mm",
-    "date": "2026-12-26T01:27:56",
+    "date": "2026-12-27T02:23:20",
     "ignored_checks": [
         {
             "description": "Footprint has no courtyard defined",
@@ -39,41 +39,18 @@
                 {
                     "description": "Segment on Edge.Cuts",
                     "pos": {
-                        "x": 39.8,
-                        "y": -20.25
+                        "x": 41.8,
+                        "y": -72.5
                     },
-                    "uuid": "ba0ce0ce-ef4b-46e0-9f4e-106ed4034d9e"
+                    "uuid": "a45cf5a6-ab4a-43b3-880f-7b8f641ffb6e"
                 },
                 {
                     "description": "Segment on F.Silkscreen",
                     "pos": {
                         "x": 41.8,
-                        "y": -39.5
+                        "y": -72.56
                     },
-                    "uuid": "37e8433e-1de9-4cf7-b0e4-aff5b3e6ae4c"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_edge_clearance"
-        },
-        {
-            "description": "Silkscreen clipped by board edge",
-            "items": [
-                {
-                    "description": "Segment on Edge.Cuts",
-                    "pos": {
-                        "x": 39.8,
-                        "y": -15.25
-                    },
-                    "uuid": "b0a3e71c-43f0-40c0-a237-324c5b21ae08"
-                },
-                {
-                    "description": "Segment on F.Silkscreen",
-                    "pos": {
-                        "x": 41.8,
-                        "y": -15.31
-                    },
-                    "uuid": "e08771f2-7e4b-4ca7-afa3-82755bca4943"
+                    "uuid": "18cc6cca-4079-4b18-9d3f-1f3279d12995"
                 }
             ],
             "severity": "warning",
@@ -86,15 +63,15 @@
                     "description": "Segment on Edge.Cuts",
                     "pos": {
                         "x": 41.8,
-                        "y": -15.25
+                        "y": -72.5
                     },
-                    "uuid": "dcf415aa-c57f-423d-8564-64fa5a558f50"
+                    "uuid": "a45cf5a6-ab4a-43b3-880f-7b8f641ffb6e"
                 },
                 {
                     "description": "Segment on F.Silkscreen",
                     "pos": {
                         "x": 41.8,
-                        "y": -11.5
+                        "y": -49.0
                     },
                     "uuid": "95f2a60d-5a63-4dc4-add7-24ff0972361d"
                 }
@@ -108,18 +85,18 @@
                 {
                     "description": "Segment on Edge.Cuts",
                     "pos": {
-                        "x": 41.8,
-                        "y": -40.5
+                        "x": 43.8,
+                        "y": -76.7
                     },
-                    "uuid": "59445d46-8c46-4882-9d1a-ce1336dbe036"
+                    "uuid": "5535e457-dce6-4fd0-824c-5feb2bf0bc16"
                 },
                 {
                     "description": "Segment on F.Silkscreen",
                     "pos": {
                         "x": 55.6,
-                        "y": -39.5
+                        "y": -77.0
                     },
-                    "uuid": "3805293e-8894-43c4-9b39-4a00a8c0db85"
+                    "uuid": "85d02e46-51f7-4ee9-b4f1-adfa0c2e39a8"
                 }
             ],
             "severity": "warning",
@@ -132,86 +109,17 @@
                     "description": "Segment on Edge.Cuts",
                     "pos": {
                         "x": 55.599999,
-                        "y": -40.5
-                    },
-                    "uuid": "761ed123-7b32-4f7f-a53e-02b841a8270a"
-                },
-                {
-                    "description": "Segment on F.Silkscreen",
-                    "pos": {
-                        "x": 55.6,
-                        "y": -32.94
-                    },
-                    "uuid": "43e65917-4b92-4647-a185-ab856a7c54bc"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_edge_clearance"
-        },
-        {
-            "description": "Silkscreen clipped by board edge",
-            "items": [
-                {
-                    "description": "Segment on Edge.Cuts",
-                    "pos": {
-                        "x": 55.599999,
-                        "y": -28.0
-                    },
-                    "uuid": "1090dcdf-aa2d-4895-b8b1-dafe0486abaa"
-                },
-                {
-                    "description": "Segment on F.Silkscreen",
-                    "pos": {
-                        "x": 55.6,
-                        "y": -22.689999
-                    },
-                    "uuid": "7252eeae-88f0-44fb-84f4-8d09a9ab9b7a"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_edge_clearance"
-        },
-        {
-            "description": "Silkscreen clipped by board edge",
-            "items": [
-                {
-                    "description": "Segment on Edge.Cuts",
-                    "pos": {
-                        "x": 55.599999,
-                        "y": -17.75
-                    },
-                    "uuid": "ecac1ae6-0c26-4065-bc13-55efcd9db82a"
-                },
-                {
-                    "description": "Segment on F.Silkscreen",
-                    "pos": {
-                        "x": 55.6,
-                        "y": -11.5
-                    },
-                    "uuid": "413366df-1ec3-44d9-af61-6f97c820f2de"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_edge_clearance"
-        },
-        {
-            "description": "Silkscreen clipped by board edge",
-            "items": [
-                {
-                    "description": "Segment on Edge.Cuts",
-                    "pos": {
-                        "x": 0.0,
                         "y": -78.0
                     },
-                    "uuid": "ba757936-76fc-4fd7-8b3f-67ea86636ce4"
+                    "uuid": "60a2dcc6-9511-40a9-9151-c4f8b61f377d"
                 },
                 {
-                    "description": "Rectangle of J3 on F.Silkscreen",
+                    "description": "Segment on F.Silkscreen",
                     "pos": {
-                        "x": 11.15,
-                        "y": -72.4
+                        "x": 55.6,
+                        "y": -70.44
                     },
-                    "uuid": "af94af53-7205-4375-8fcf-8cfd0907a16d"
+                    "uuid": "64ae3592-189c-414a-822c-6f680cdbd3dd"
                 }
             ],
             "severity": "warning",
@@ -223,18 +131,18 @@
                 {
                     "description": "Segment on Edge.Cuts",
                     "pos": {
-                        "x": -12.3,
-                        "y": -56.7
+                        "x": 55.599999,
+                        "y": -65.5
                     },
-                    "uuid": "12f99850-bf22-4639-b665-cdaca1e5d3c9"
+                    "uuid": "a9232ca2-fed3-4668-8fc4-d51445b05b71"
                 },
                 {
-                    "description": "Rectangle of U9 on F.Silkscreen",
+                    "description": "Segment on F.Silkscreen",
                     "pos": {
-                        "x": 1.17,
-                        "y": -59.72
+                        "x": 55.6,
+                        "y": -60.19
                     },
-                    "uuid": "20fa58b0-0f72-46ce-8f50-10968e429b38"
+                    "uuid": "9fc55f4e-1f67-4d46-95c8-d671b16f1af9"
                 }
             ],
             "severity": "warning",
@@ -246,18 +154,18 @@
                 {
                     "description": "Segment on Edge.Cuts",
                     "pos": {
-                        "x": 2.7,
-                        "y": -47.0
+                        "x": 55.599999,
+                        "y": -55.25
                     },
-                    "uuid": "711d812f-4798-4fd7-939a-e02da1125d12"
+                    "uuid": "dd0a76e6-cceb-484d-b0e6-cfb6dc66a687"
                 },
                 {
-                    "description": "Reference field of C21",
+                    "description": "Segment on F.Silkscreen",
                     "pos": {
-                        "x": 3.25,
-                        "y": -43.0336
+                        "x": 55.6,
+                        "y": -49.0
                     },
-                    "uuid": "64d37330-60fd-464a-935f-3e2672fc59b6"
+                    "uuid": "8b4822ea-e32d-4b6a-bdf3-f6bbea18fdc3"
                 }
             ],
             "severity": "warning",
@@ -269,93 +177,40 @@
                 {
                     "description": "Segment on Edge.Cuts",
                     "pos": {
-                        "x": 12.7,
-                        "y": -47.0
+                        "x": 39.8,
+                        "y": -72.5
                     },
-                    "uuid": "bb1b666f-1da9-41b6-a1e1-b792b143d4d1"
+                    "uuid": "50ab6942-6ac9-452b-907e-3f2b87fd7110"
                 },
                 {
-                    "description": "Reference field of R19",
+                    "description": "Polygon of Q6 on F.Silkscreen",
                     "pos": {
-                        "x": 13.15,
-                        "y": -46.9964
+                        "x": 39.29,
+                        "y": -53.39
                     },
-                    "uuid": "0f9d637d-bce9-42bd-b543-9808677bdad6"
+                    "uuid": "00a3bd28-7a21-42dd-9cd1-4dcd22175c96"
                 }
             ],
             "severity": "warning",
             "type": "silk_edge_clearance"
         },
         {
-            "description": "Silkscreen clipped by board edge",
+            "description": "The footprint library 'gateway_fp' is not enabled in the current configuration",
             "items": [
                 {
-                    "description": "Segment on Edge.Cuts",
+                    "description": "Footprint D102",
                     "pos": {
-                        "x": 5.7,
-                        "y": -47.0
+                        "x": 48.7,
+                        "y": -41.45
                     },
-                    "uuid": "43005c53-35ad-4726-8468-81ac446acdd6"
-                },
-                {
-                    "description": "Reference field of D8",
-                    "pos": {
-                        "x": 3.4,
-                        "y": -47.301399
-                    },
-                    "uuid": "a98480a2-6139-4ca5-80a1-ba97550469a0"
+                    "uuid": "14496612-091b-4b6c-9c3d-fecbecc9cc52"
                 }
             ],
             "severity": "warning",
-            "type": "silk_edge_clearance"
+            "type": "lib_footprint_issues"
         },
         {
-            "description": "Footprint 'Converter_DCDC_RECOM_REM3_DIP24_CTRL' does not match copy in library 'gateway_fp'",
-            "items": [
-                {
-                    "description": "Footprint U3",
-                    "pos": {
-                        "x": 36.9,
-                        "y": -46.8
-                    },
-                    "uuid": "2fb870c5-0dd2-4a69-a1b5-caf494bf0319"
-                }
-            ],
-            "severity": "warning",
-            "type": "lib_footprint_mismatch"
-        },
-        {
-            "description": "Footprint 'TerminalBlock_Kefa_KF350-3.5-2P' does not match copy in library 'gateway_fp'",
-            "items": [
-                {
-                    "description": "Footprint J3",
-                    "pos": {
-                        "x": 7.5,
-                        "y": -76.0
-                    },
-                    "uuid": "3e55004c-5a29-4c21-8688-d2ce6f18532f"
-                }
-            ],
-            "severity": "warning",
-            "type": "lib_footprint_mismatch"
-        },
-        {
-            "description": "Footprint 'Converter_DCDC_TRACO_TMR2_SIP8' does not match copy in library 'gateway_fp'",
-            "items": [
-                {
-                    "description": "Footprint U9",
-                    "pos": {
-                        "x": -4.55,
-                        "y": -57.6
-                    },
-                    "uuid": "4e9debed-abfe-45d6-96da-7776c765ccbc"
-                }
-            ],
-            "severity": "warning",
-            "type": "lib_footprint_mismatch"
-        },
-        {
-            "description": "Footprint 'Phoenix_PST_1,0-2-5,75_R32_1x02_P5.75mm' does not match copy in library 'gateway_fp'",
+            "description": "The footprint library 'gateway_fp' is not enabled in the current configuration",
             "items": [
                 {
                     "description": "Footprint J1",
@@ -363,401 +218,146 @@
                         "x": 4.5,
                         "y": -8.0
                     },
-                    "uuid": "dbbf6c5d-d8b5-48c6-9e90-969e6e69e30b"
+                    "uuid": "27a71b64-6d64-4072-831a-4a3a42a0b200"
                 }
             ],
             "severity": "warning",
-            "type": "lib_footprint_mismatch"
+            "type": "lib_footprint_issues"
         },
         {
-            "description": "Footprint 'XIAO_ESP32C6_Header' does not match copy in library 'gateway_fp'",
+            "description": "The footprint library 'gateway_fp' is not enabled in the current configuration",
             "items": [
                 {
-                    "description": "Footprint U8",
+                    "description": "Footprint J3",
+                    "pos": {
+                        "x": 23.7,
+                        "y": -73.5
+                    },
+                    "uuid": "4c1ede3d-c915-4033-be82-d4f1953362d7"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The footprint library 'gateway_fp' is not enabled in the current configuration",
+            "items": [
+                {
+                    "description": "Footprint D101",
+                    "pos": {
+                        "x": 44.6,
+                        "y": -41.45
+                    },
+                    "uuid": "5d81ebc0-be56-4d1b-bfa6-33af59da4f93"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The footprint library 'gateway_fp' is not enabled in the current configuration",
+            "items": [
+                {
+                    "description": "Footprint U12",
                     "pos": {
                         "x": 27.6,
-                        "y": -26.8
+                        "y": -10.5
                     },
-                    "uuid": "e1709fe2-a977-4b90-933f-06edbb2fa744"
+                    "uuid": "811f4a95-71c2-44c1-992a-de8604445cdc"
                 }
             ],
             "severity": "warning",
-            "type": "lib_footprint_mismatch"
+            "type": "lib_footprint_issues"
         },
         {
-            "description": "Footprint 'Phoenix_PST_1,0-2-5,75_R32_1x02_P5.75mm' does not match copy in library 'gateway_fp'",
+            "description": "The footprint library 'gateway_fp' is not enabled in the current configuration",
             "items": [
                 {
-                    "description": "Footprint J2",
+                    "description": "Footprint D103",
                     "pos": {
-                        "x": 17.5,
-                        "y": -8.0
+                        "x": 52.8,
+                        "y": -41.45
                     },
-                    "uuid": "e40b5874-fb27-45dc-9587-cceee3a0a060"
+                    "uuid": "84954ec9-6431-43d9-b686-c1d46d5b76bc"
                 }
             ],
             "severity": "warning",
-            "type": "lib_footprint_mismatch"
+            "type": "lib_footprint_issues"
         },
         {
-            "description": "Footprint 'OLED_FPC_14P_P0.62mm_Hotbar' does not match copy in library 'gateway_fp'",
+            "description": "The footprint library 'gateway_fp' is not enabled in the current configuration",
+            "items": [
+                {
+                    "description": "Footprint T1",
+                    "pos": {
+                        "x": 13.45,
+                        "y": -60.0
+                    },
+                    "uuid": "bd622a82-7f99-425a-8dea-d23feeda5a20"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The footprint library 'gateway_fp' is not enabled in the current configuration",
+            "items": [
+                {
+                    "description": "Footprint J4",
+                    "pos": {
+                        "x": 15.8,
+                        "y": -31.0
+                    },
+                    "uuid": "cac24781-ecfd-49e4-baa1-62f50726742e"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The footprint library 'gateway_fp' is not enabled in the current configuration",
+            "items": [
+                {
+                    "description": "Footprint J101",
+                    "pos": {
+                        "x": 48.1,
+                        "y": -53.7
+                    },
+                    "uuid": "f177e5c8-168c-4ba0-93d1-28ba2da3cc6f"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The footprint library 'gateway_fp' is not enabled in the current configuration",
             "items": [
                 {
                     "description": "Footprint J102",
                     "pos": {
                         "x": 48.7,
-                        "y": -34.5
+                        "y": -72.0
                     },
                     "uuid": "8257bbe7-037c-4c86-85a0-ff187b7299b5"
                 }
             ],
             "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "Footprint 'WSON-8-1EP_4x4mm_P0.8mm_EP2.6x3mm_ThermalVias' does not match copy in library 'Package_SON'",
+            "items": [
+                {
+                    "description": "Footprint U5",
+                    "pos": {
+                        "x": 2.35,
+                        "y": -59.05
+                    },
+                    "uuid": "f5a27ad7-23f6-41ce-a283-90aa5bc1e596"
+                }
+            ],
+            "severity": "warning",
             "type": "lib_footprint_mismatch"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Segment of J3 on F.Silkscreen",
-                    "pos": {
-                        "x": 11.15,
-                        "y": -77.8
-                    },
-                    "uuid": "881ea319-d1d1-4787-aa30-d41dc3e7f1bb"
-                },
-                {
-                    "description": "NPTH pad of MB22",
-                    "pos": {
-                        "x": 9.05,
-                        "y": -78.0
-                    },
-                    "uuid": "997da3a7-4436-45ab-b5d0-6d5dde88652d"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Segment of J3 on F.Silkscreen",
-                    "pos": {
-                        "x": 11.15,
-                        "y": -77.8
-                    },
-                    "uuid": "881ea319-d1d1-4787-aa30-d41dc3e7f1bb"
-                },
-                {
-                    "description": "NPTH pad of MB23",
-                    "pos": {
-                        "x": 10.0,
-                        "y": -78.0
-                    },
-                    "uuid": "6ede586d-24ca-46a7-afdb-8779e1aaffe3"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Segment of J3 on F.Silkscreen",
-                    "pos": {
-                        "x": 11.15,
-                        "y": -77.8
-                    },
-                    "uuid": "881ea319-d1d1-4787-aa30-d41dc3e7f1bb"
-                },
-                {
-                    "description": "NPTH pad of MB21",
-                    "pos": {
-                        "x": 8.1,
-                        "y": -78.0
-                    },
-                    "uuid": "03ae86de-7e7c-45cb-8798-2f8f2356715c"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Segment of J3 on F.Silkscreen",
-                    "pos": {
-                        "x": 11.15,
-                        "y": -77.8
-                    },
-                    "uuid": "881ea319-d1d1-4787-aa30-d41dc3e7f1bb"
-                },
-                {
-                    "description": "NPTH pad of MB24",
-                    "pos": {
-                        "x": 10.95,
-                        "y": -78.0
-                    },
-                    "uuid": "9af2671a-f09f-4752-a7fd-162afc3776ba"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Rectangle of J3 on F.Silkscreen",
-                    "pos": {
-                        "x": 11.15,
-                        "y": -72.4
-                    },
-                    "uuid": "af94af53-7205-4375-8fcf-8cfd0907a16d"
-                },
-                {
-                    "description": "NPTH pad of MB24",
-                    "pos": {
-                        "x": 10.95,
-                        "y": -78.0
-                    },
-                    "uuid": "9af2671a-f09f-4752-a7fd-162afc3776ba"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Rectangle of U9 on F.Silkscreen",
-                    "pos": {
-                        "x": 1.17,
-                        "y": -59.72
-                    },
-                    "uuid": "20fa58b0-0f72-46ce-8f50-10968e429b38"
-                },
-                {
-                    "description": "NPTH pad of MB8",
-                    "pos": {
-                        "x": -10.3,
-                        "y": -42.95
-                    },
-                    "uuid": "a64f4a56-a5c1-4f19-a391-b057e7d19d68"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Rectangle of U9 on F.Silkscreen",
-                    "pos": {
-                        "x": 1.17,
-                        "y": -59.72
-                    },
-                    "uuid": "20fa58b0-0f72-46ce-8f50-10968e429b38"
-                },
-                {
-                    "description": "NPTH pad of MB6",
-                    "pos": {
-                        "x": -10.3,
-                        "y": -44.85
-                    },
-                    "uuid": "65b91383-ab5b-46d2-b14e-6caef2f83178"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Rectangle of U9 on F.Silkscreen",
-                    "pos": {
-                        "x": 1.17,
-                        "y": -59.72
-                    },
-                    "uuid": "20fa58b0-0f72-46ce-8f50-10968e429b38"
-                },
-                {
-                    "description": "NPTH pad of MB7",
-                    "pos": {
-                        "x": -10.3,
-                        "y": -43.9
-                    },
-                    "uuid": "18597081-e44a-49e5-8368-d6cc76a447ea"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Rectangle of U9 on F.Silkscreen",
-                    "pos": {
-                        "x": 1.17,
-                        "y": -59.72
-                    },
-                    "uuid": "20fa58b0-0f72-46ce-8f50-10968e429b38"
-                },
-                {
-                    "description": "NPTH pad of MB9",
-                    "pos": {
-                        "x": -10.3,
-                        "y": -42.0
-                    },
-                    "uuid": "949b388d-52b6-4f2c-a464-bfa6c1fa980a"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Rectangle of U9 on F.Silkscreen",
-                    "pos": {
-                        "x": 1.17,
-                        "y": -59.72
-                    },
-                    "uuid": "20fa58b0-0f72-46ce-8f50-10968e429b38"
-                },
-                {
-                    "description": "NPTH pad of MB10",
-                    "pos": {
-                        "x": -10.3,
-                        "y": -41.05
-                    },
-                    "uuid": "33ef8d62-e3c7-415b-98bd-43aeea26ee51"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Rectangle of U9 on F.Silkscreen",
-                    "pos": {
-                        "x": 1.17,
-                        "y": -59.72
-                    },
-                    "uuid": "20fa58b0-0f72-46ce-8f50-10968e429b38"
-                },
-                {
-                    "description": "NPTH pad of MB1",
-                    "pos": {
-                        "x": -10.3,
-                        "y": -56.1
-                    },
-                    "uuid": "fbfc97db-11b1-48a7-95a1-85b48e8689c8"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Rectangle of U9 on F.Silkscreen",
-                    "pos": {
-                        "x": 1.17,
-                        "y": -59.72
-                    },
-                    "uuid": "20fa58b0-0f72-46ce-8f50-10968e429b38"
-                },
-                {
-                    "description": "NPTH pad of MB3",
-                    "pos": {
-                        "x": -10.3,
-                        "y": -54.2
-                    },
-                    "uuid": "997d7ad5-d954-480a-a420-ce6a3147c63b"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Rectangle of U9 on F.Silkscreen",
-                    "pos": {
-                        "x": 1.17,
-                        "y": -59.72
-                    },
-                    "uuid": "20fa58b0-0f72-46ce-8f50-10968e429b38"
-                },
-                {
-                    "description": "NPTH pad of MB2",
-                    "pos": {
-                        "x": -10.3,
-                        "y": -55.15
-                    },
-                    "uuid": "1187abac-1d7b-4adb-b30e-b5acfe1e435d"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Rectangle of U9 on F.Silkscreen",
-                    "pos": {
-                        "x": 1.17,
-                        "y": -59.72
-                    },
-                    "uuid": "20fa58b0-0f72-46ce-8f50-10968e429b38"
-                },
-                {
-                    "description": "NPTH pad of MB5",
-                    "pos": {
-                        "x": -10.3,
-                        "y": -52.3
-                    },
-                    "uuid": "38ab6479-c77e-4661-a852-21f5a8851be1"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Rectangle of U9 on F.Silkscreen",
-                    "pos": {
-                        "x": 1.17,
-                        "y": -59.72
-                    },
-                    "uuid": "20fa58b0-0f72-46ce-8f50-10968e429b38"
-                },
-                {
-                    "description": "NPTH pad of MB4",
-                    "pos": {
-                        "x": -10.3,
-                        "y": -53.25
-                    },
-                    "uuid": "f2ca3d34-613e-45ea-8980-e35d6d2e4188"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
         }
     ]
 }

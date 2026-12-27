@@ -267,7 +267,7 @@
     "pinned_symbol_libs": []
   },
   "meta": {
-    "filename": "panel.kicad_pro",
+    "filename": "main.kicad_pro",
     "version": 3
   },
   "net_settings": {
@@ -404,6 +404,44 @@
         "via_diameter": 0.6,
         "via_drill": 0.3,
         "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.2,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "SELV-SYS",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 2,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.2,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.2,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "SYS-Power",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 1,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.3,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
       }
     ],
     "meta": {
@@ -413,44 +451,32 @@
     "netclass_assignments": {},
     "netclass_patterns": [
       {
-        "netclass": "SELV-KNX",
+        "netclass": "SYS-Power",
+        "pattern": "+24V"
+      },
+      {
+        "netclass": "SYS-Power",
         "pattern": "+3V3"
       },
       {
-        "netclass": "SELV-KNX",
+        "netclass": "KNX-Power",
         "pattern": "+3V3_TRX"
       },
       {
-        "netclass": "KNX-Power",
+        "netclass": "SYS-Power",
         "pattern": "+5V"
       },
       {
-        "netclass": "KNX-Power",
-        "pattern": "+5V_AUX"
-      },
-      {
-        "netclass": "KNX-Power",
-        "pattern": "+5V_BUCK"
-      },
-      {
-        "netclass": "KNX-Power",
+        "netclass": "SYS-Power",
         "pattern": "+5V_XIAO"
       },
       {
-        "netclass": "AUX-Power",
-        "pattern": "AUX_FUSED"
-      },
-      {
-        "netclass": "AUX-Power",
-        "pattern": "AUX_IN"
-      },
-      {
-        "netclass": "AUX-Power",
-        "pattern": "AUX_P"
-      },
-      {
-        "netclass": "SELV-KNX",
+        "netclass": "SELV-SYS",
         "pattern": "BTN_LADDER"
+      },
+      {
+        "netclass": "SYS-Power",
+        "pattern": "BUCK5_SW"
       },
       {
         "netclass": "SELV-KNX",
@@ -469,14 +495,6 @@
         "pattern": "CEQ2"
       },
       {
-        "netclass": "SELV-KNX",
-        "pattern": "CORE_AUX_GOOD"
-      },
-      {
-        "netclass": "SELV-KNX",
-        "pattern": "CORE_PFET_G"
-      },
-      {
         "netclass": "DALI-Power",
         "pattern": "DA1"
       },
@@ -485,8 +503,24 @@
         "pattern": "DA2"
       },
       {
-        "netclass": "DALI-Power",
+        "netclass": "DALI",
+        "pattern": "DALI_BLK_GATE"
+      },
+      {
+        "netclass": "DALI",
         "pattern": "DALI_BOOT"
+      },
+      {
+        "netclass": "SELV-SYS",
+        "pattern": "DALI_EN"
+      },
+      {
+        "netclass": "SELV-SYS",
+        "pattern": "DALI_ENGATE"
+      },
+      {
+        "netclass": "SYS-Power",
+        "pattern": "DALI_FLY_SW"
       },
       {
         "netclass": "DALI",
@@ -498,27 +532,71 @@
       },
       {
         "netclass": "DALI-Power",
-        "pattern": "DALI_ISO15V"
+        "pattern": "DALI_ISO16V"
       },
       {
-        "netclass": "SELV-KNX",
+        "netclass": "DALI",
+        "pattern": "DALI_LIM_COMP"
+      },
+      {
+        "netclass": "DALI",
+        "pattern": "DALI_LIM_GA"
+      },
+      {
+        "netclass": "DALI",
+        "pattern": "DALI_LIM_GATE"
+      },
+      {
+        "netclass": "DALI",
+        "pattern": "DALI_LIM_GB"
+      },
+      {
+        "netclass": "DALI",
+        "pattern": "DALI_LIM_REF"
+      },
+      {
+        "netclass": "DALI-Power",
+        "pattern": "DALI_LIM_SA"
+      },
+      {
+        "netclass": "DALI-Power",
+        "pattern": "DALI_LIM_SB"
+      },
+      {
+        "netclass": "SELV-SYS",
+        "pattern": "DALI_PSU_EN"
+      },
+      {
+        "netclass": "SELV-SYS",
         "pattern": "DALI_RX"
+      },
+      {
+        "netclass": "DALI-Power",
+        "pattern": "DALI_SEC"
       },
       {
         "netclass": "DALI-Power",
         "pattern": "DALI_SENSE"
       },
       {
-        "netclass": "SELV-KNX",
-        "pattern": "DALI_SUPPLY_OFF"
+        "netclass": "DALI",
+        "pattern": "DALI_TRIP"
+      },
+      {
+        "netclass": "DALI",
+        "pattern": "DALI_TRIP_K"
+      },
+      {
+        "netclass": "DALI",
+        "pattern": "DALI_TRIP_REF"
+      },
+      {
+        "netclass": "SELV-SYS",
+        "pattern": "DALI_TX"
       },
       {
         "netclass": "DALI-Power",
-        "pattern": "DALI_SUPPLY_SW"
-      },
-      {
-        "netclass": "SELV-KNX",
-        "pattern": "DALI_TX"
+        "pattern": "DALI_VISO_RTN"
       },
       {
         "netclass": "DALI-Power",
@@ -526,15 +604,15 @@
       },
       {
         "netclass": "SELV-KNX",
-        "pattern": "FANIN"
+        "pattern": "DC1_MON"
       },
       {
         "netclass": "SELV-KNX",
-        "pattern": "GND"
+        "pattern": "FANIN"
       },
       {
-        "netclass": "SELV-AUX",
-        "pattern": "GNDA"
+        "netclass": "SELV-SYS",
+        "pattern": "GND"
       },
       {
         "netclass": "DALI",
@@ -542,10 +620,14 @@
       },
       {
         "netclass": "SELV-KNX",
+        "pattern": "GNDK"
+      },
+      {
+        "netclass": "SELV-SYS",
         "pattern": "I2C_SCL"
       },
       {
-        "netclass": "SELV-KNX",
+        "netclass": "SELV-SYS",
         "pattern": "I2C_SDA"
       },
       {
@@ -561,23 +643,35 @@
         "pattern": "KNX_RXD"
       },
       {
+        "netclass": "SELV-SYS",
+        "pattern": "KNX_RXD_SYS"
+      },
+      {
+        "netclass": "SELV-SYS",
+        "pattern": "KNX_SAVEB"
+      },
+      {
         "netclass": "SELV-KNX",
         "pattern": "KNX_TXD"
       },
       {
-        "netclass": "SELV-KNX",
+        "netclass": "SELV-SYS",
+        "pattern": "KNX_TXD_SYS"
+      },
+      {
+        "netclass": "SELV-SYS",
         "pattern": "LED_DATA"
       },
       {
-        "netclass": "SELV-KNX",
+        "netclass": "SELV-SYS",
         "pattern": "N$1"
       },
       {
-        "netclass": "SELV-KNX",
+        "netclass": "SELV-SYS",
         "pattern": "N$10"
       },
       {
-        "netclass": "DALI",
+        "netclass": "SELV-SYS",
         "pattern": "N$11"
       },
       {
@@ -585,15 +679,31 @@
         "pattern": "N$12"
       },
       {
-        "netclass": "DALI",
+        "netclass": "SELV-SYS",
         "pattern": "N$13"
       },
       {
-        "netclass": "SELV-KNX",
+        "netclass": "SELV-SYS",
+        "pattern": "N$14"
+      },
+      {
+        "netclass": "DALI",
+        "pattern": "N$15"
+      },
+      {
+        "netclass": "DALI",
+        "pattern": "N$16"
+      },
+      {
+        "netclass": "DALI",
+        "pattern": "N$17"
+      },
+      {
+        "netclass": "SELV-SYS",
         "pattern": "N$2"
       },
       {
-        "netclass": "SELV-KNX",
+        "netclass": "SELV-SYS",
         "pattern": "N$3"
       },
       {
@@ -605,19 +715,19 @@
         "pattern": "N$5"
       },
       {
-        "netclass": "SELV-AUX",
+        "netclass": "SELV-SYS",
         "pattern": "N$6"
       },
       {
-        "netclass": "SELV-AUX",
+        "netclass": "SELV-SYS",
         "pattern": "N$7"
       },
       {
-        "netclass": "DALI",
+        "netclass": "SELV-SYS",
         "pattern": "N$8"
       },
       {
-        "netclass": "DALI",
+        "netclass": "SELV-SYS",
         "pattern": "N$9"
       },
       {
@@ -630,19 +740,19 @@
       },
       {
         "netclass": "SELV-KNX",
-        "pattern": "SW"
-      },
-      {
-        "netclass": "SELV-KNX",
         "pattern": "TX0"
-      },
-      {
-        "netclass": "SELV-KNX",
-        "pattern": "VDD1M"
       },
       {
         "netclass": "KNX-Power",
         "pattern": "VFILT"
+      },
+      {
+        "netclass": "SYS-Power",
+        "pattern": "VIN_FUSED"
+      },
+      {
+        "netclass": "SYS-Power",
+        "pattern": "VIN_RAW"
       },
       {
         "netclass": "SELV-KNX",

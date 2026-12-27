@@ -153,26 +153,27 @@ def test_cover_side_wall_is_backed_at_least_every_40_mm():
 
 
 @needs_v3
-def test_dali_terminal_wire_entry_and_screwdriver_holes_are_open(solids):
-    """J3 (KF350-3.5-2P): wire entries open through the top wall; both M2 screw
-    heads are accessible through two Ø 2.8 mm right-wall (+X) holes at 3.5 mm
-    pitch with a printable >= 0.6 mm solid web between them."""
+def test_field_terminal_wire_entry_and_screwdriver_holes_are_open(solids):
+    """J3 (Kefa KF127S-5.08-5P): wire entries open through the top wall; every
+    pole screw is accessible through a Ø SCREW_HOLE right-wall (+X) hole at
+    5.08 mm pitch with a printable >= 0.6 mm solid web between neighbours."""
     j3 = next(b for b in ef.part_boxes("body") if (b["board"], b["ref"]) == ("main", "J3"))
     slot = ef.wire_entries()[0]
     assert slot["x0"] <= j3["x0"] and j3["x1"] <= slot["x1"] and slot["z0"] <= j3["z0"] and j3["z1"] <= slot["z1"]
     for x in (j3["x0"] + 0.3, (j3["x0"] + j3["x1"]) / 2, j3["x1"] - 0.3):
         for z in (j3["z0"] + 0.3, (j3["z0"] + j3["z1"]) / 2, j3["z1"] - 0.3):
             assert not any(inside(s, x, ef.HIDDEN_H - be.WALL / 2, z) for s in solids), (x, z)
-    holes = ef.terminal_holes()["DALI"]
-    assert len(holes) == 2
-    pitch = abs(holes[1]["z"] - holes[0]["z"])
-    assert pitch == pytest.approx(3.5, abs=0.05)
-    assert pitch - be.SCREW_HOLE >= 0.6, f"web between DALI screw holes {pitch - be.SCREW_HOLE:.2f} < 0.6"
+    holes = sorted(ef.terminal_holes()["FIELD"], key=lambda h: h["z"])
+    assert len(holes) == 5, holes  # one screwdriver hole per pole (incl. pin-3 barrier)
     x_wall = ef.WIDTH / 2 - be.WALL / 2
     for h in holes:
         assert not any(inside(s, x_wall, h["y"], h["z"]) for s in solids), h
-    z_mid = (holes[0]["z"] + holes[1]["z"]) / 2
-    assert any(inside(s, x_wall, holes[0]["y"], z_mid) for s in solids), "web between DALI screw holes missing"
+    for a, b in zip(holes, holes[1:]):
+        pitch = b["z"] - a["z"]
+        assert pitch == pytest.approx(5.08, abs=0.05), (a, b)
+        assert pitch - be.SCREW_HOLE >= 0.6, f"web between field screw holes {pitch - be.SCREW_HOLE:.2f} < 0.6"
+        assert any(inside(s, x_wall, a["y"], (a["z"] + b["z"]) / 2) for s in solids), \
+            f"solid web missing between screw holes at z {a['z']:.2f}/{b['z']:.2f}"
 
 
 def test_reset_bump_carries_a_recessed_x_and_scroll_stays_plain():

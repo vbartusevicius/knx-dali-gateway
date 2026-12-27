@@ -100,6 +100,25 @@ def make_wago_2086():
     _export_asm("TerminalBlock_WAGO_2086-1202_SMD", [(body, C_CHARCOAL), (l1, C_ORANGE), (l2, C_ORANGE)])
 
 
+def make_kf127s():
+    # Kefa KF127S-5.08-5P (LCSC C2974927) drawing: body 26.4 x 12.0 x 11.5 mm,
+    # five M2.5 screw heads over the poles at 5.08 mm pitch from pad 1.
+    w, d, h = 26.4, 12.0, 11.5
+    # Model origin = body/courtyard centre (layout.py model_offset adds the
+    # footprint-local courtyard offset, so the STEP must be centred here).
+    body = cq.Workplane("XY").box(w, d, h, centered=(True, True, False))
+    screws = [cq.Workplane("XY").box(2.6, 3.8, 1.4, centered=(True, True, False))
+              .translate(((i - 2) * 5.08, 1.2, h)) for i in range(5)]
+    _export_asm("TerminalBlock_Kefa_KF127S-5.08-5P",
+                [(body, C_GREEN_TERM)] + [(sc, C_ORANGE) for sc in screws])
+
+
+def make_ta7788():
+    # Coilcraft TA7788-ALD (Doc1320): 17.07 x 10.0 x 5.97 mm moulded body.
+    body = cq.Workplane("XY").box(17.07, 10.0, 5.97, centered=(True, True, False))
+    _export_asm("Transformer_Coilcraft_TA7788", [(body, C_CHARCOAL)])
+
+
 def make_phoenix_pst():
     w, d, h = 8.55, 2.8, 9.9
     body = cq.Workplane("XY").box(w, d, h, centered=(True, True, False))
@@ -154,6 +173,8 @@ def main():
     make_traco_sip("TMR1_SIP6", 17.0, 6.0, 10.2)
     make_kf142r()
     make_kf350()
+    make_kf127s()
+    make_ta7788()
     make_maixu()
     make_wago_2086()
     make_phoenix_pst()

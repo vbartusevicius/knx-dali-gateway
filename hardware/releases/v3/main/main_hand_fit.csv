@@ -1,7 +1,6 @@
 Designator,Value,Manufacturer part,Notes
 J1,KNX bus terminal pins,1574200,"Phoenix PST 1,0/2-5,75 R32; Mouser 651-1574200"
-J2,AUX 20-32 V (yellow/white),1574200,"Phoenix PST 1,0/2-5,75 R32; Mouser 651-1574200"
-J3,DALI bus,KF350-3.5-2P,"2-pole 3.5 mm vertical THT screw terminal (300 V / 10 A, M2 screws, 7.0 x 6.9 x 8.8 mm, LCSC C474892; hand-soldered, excluded from SMT CPL)"
-U3,REM3-2415S/A/CTRL 24V->15V 3W iso,REM3-2415S/A/CTRL,"RECOM REM3 datasheet: 18-36V in (50V/3s abs max), 15V 200mA out, 5kVAC/1min reinforced (2xMOPP @ 250VAC, 8mm clr/crp), DIP-24 A-pinning with pin 1 CTRL"
-U8,XIAO ESP32C6,102010636,XIAO ESP32C6 Pre-Soldered (pin headers fitted; the bare 113991254 ships without); plugs into 2x 1x7 female headers PM2.54-1x7PZZ-H8.5 (LCSC C54876729)
-U9,TMR 2411 24V->5V 2W iso,TMR 2411,"TRACO TMR 2 datasheet: 18-36 V in, 5 V 400 mA regulated (+/-1 %), 1.6 kVDC functional isolation, no minimum load, continuous short-circuit protection, 1000 uF max capacitive load, remote open = on; SIP-8 21.8 x 9.1 x 11.2"
+J3,PWR+DALI,KF127S-5.08-5P,5-pole 5.08 mm THT screw terminal; pole3 NC copper-free; pin2-pin4 centres 10.16 mm -> ~7.8 mm copper gap >= 5.5 mm
+T1,TA7788-ALD,TA7788-ALD,"Coilcraft Doc1320: Lp 25uH+-5%, Llk<=0.6uH, DCRmax 0.265/0.437/0.235R, ratio 1:1.25:0.75, Isat 1.4 A (30% L drop, 25 C), 5000 Vrms 1-min hipot, designed to meet REINFORCED insulation 8 mm creepage/clearance, AEC-Q200 G1 -40..+125 C, 10x17x6 mm; Mouser 994-TA7788-ALD, DigiKey 240-TA7788-ALD-ND"
+U12,XIAO ESP32C6,102010636,XIAO ESP32C6 Pre-Soldered (pin headers fitted; the bare 113991254 ships without); plugs into 2x 1x7 female headers PM2.54-1x7PZZ-H8.5 (LCSC C54876729)
+U5,LM5180NGUR,LM5180NGUR,"TI SNVSB06D: 4.5-65 V in, 100 V/1.5 A integrated MOSFET, PSR flyback, hiccup OCP, thermal shutdown; WSON-8 4x4 EP hand-fit (DigiKey 296-LM5180NGURCT-ND, Mouser 595-LM5180NGUR; LCSC C2868878 stock 0)"

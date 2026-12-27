@@ -85,11 +85,11 @@ def generate_board(variant, name, build_fn, net_classes):
     return out
 
 
-def write_derived(net_classes_by_board):
+def write_derived(variant, net_classes_by_board):
     from blocks import mcu_xiao
     text = SPEC.read_text()
     derived = {
-        "mcu_pins": mcu_xiao.MCU_PINS,
+        "mcu_pins": mcu_xiao.MCU_PINS_V3 if variant == "v3" else mcu_xiao.MCU_PINS,
         "net_classes": net_classes_by_board,
     }
     block = DERIVED_BEGIN + "\n" + yaml.safe_dump(
@@ -139,11 +139,13 @@ def collect_assembly_parts(variant, spec):
             "item": "XIAO sockets (hand-soldered)",
             "qty": 2 * len(hand_by_mpn["102010636"]["locs"]),
             "kind": "electronics",
-            "part": "1x7 2.54 mm female header, 5.0 mm tall (CST 1165SDIG-07, LCSC C2886701; or Samtec SLW-107-01-G-S)" if variant == "v3"
+            "part": "1x7 2.54 mm female header, 5.0 mm tall (CST 1165SDIG-07, LCSC C2886701; or E-Tec BB1-107-S500-55)" if variant == "v3"
                     else "PM2.54-1x7PZZ-H8.5 (LCSC C54876729)",
-            "description": f"1x7 female header, 2.54 mm, {sock_h} tall, soldered into {locs}; the XIAO stays detachable",
-            "mouser": "200-SLW10701GS (or 855-M20-7890746)" if variant == "v3" else "200-SSW10701GS (or 855-M20-7820746)",
-            "digikey": "SAM1111-07-ND (or 952-3228-ND)" if variant == "v3" else "SAM1123-07-ND (or S7040-ND)",
+            "description": f"1x7 female header, 2.54 mm, {sock_h} tall, soldered into {locs}; the XIAO stays detachable"
+                + (" — E-Tec BB1-107-S500-55 verified: 5.00 mm body, 3.00 mm tail, accepts 0.64 mm sq pins (doc PC74);"
+                   " Samtec SLW-107-01-G-S is NOT a substitute (4.57 mm body)" if variant == "v3" else ""),
+            "mouser": "- (E-Tec BB1-107-S500-55 via e-tec.co.uk; Valcon B23-1x7-BG1-G via Toby)" if variant == "v3" else "200-SSW10701GS (or 855-M20-7820746)",
+            "digikey": "- (E-Tec BB1-107-S500-55 via e-tec.co.uk)" if variant == "v3" else "SAM1123-07-ND (or S7040-ND)",
             "tme": "-" if variant == "v3" else "ZL262-7SG (LCSC C54876729)",
             "source": "Mouser / Digi-Key / TME / LCSC",
         })
@@ -160,6 +162,38 @@ def collect_assembly_parts(variant, spec):
                 "digikey": "REM3-2415S/A/CTRL-ND (or REM3-2415SW/A/CTRL-ND)",
                 "tme": "-",
                 "source": "Mouser / Digi-Key / Newark (40Y1254) / RECOM",
+            })
+    for dcdc_mpn in ("LM5180NGUR",):
+        if dcdc_mpn in hand_by_mpn:
+            locs = ", ".join(hand_by_mpn[dcdc_mpn]["locs"])
+            items.append({
+                "item": "PSR flyback controller (hand-soldered)",
+                "qty": len(hand_by_mpn[dcdc_mpn]["locs"]),
+                "kind": "electronics",
+                "part": "TI LM5180NGUR (or LM5180QNGURQ1 automotive)",
+                "description": f"65-V PSR flyback, WSON-8 4x4 EP (LCSC C2868878 out of stock - hand-fit: "
+                               f"pre-tin EP pad, place, hot-air/reflow from below, drag-solder 0.8 mm "
+                               f"perimeter pins with flux; verify EP wicking) ({locs})",
+                "mouser": "595-LM5180NGUR",
+                "digikey": "296-LM5180NGURCT-ND",
+                "tme": "-",
+                "source": "Mouser / Digi-Key / TI",
+            })
+    for dcdc_mpn in ("TA7788-ALD",):
+        if dcdc_mpn in hand_by_mpn:
+            locs = ", ".join(hand_by_mpn[dcdc_mpn]["locs"])
+            items.append({
+                "item": "Isolated flyback transformer, reinforced (hand-soldered)",
+                "qty": len(hand_by_mpn[dcdc_mpn]["locs"]),
+                "kind": "electronics",
+                "part": "Coilcraft TA7788-ALD (LM5180 flyback transformer)",
+                "description": f"25 uH, Pri:Sec1 = 1:1.25, Isat 1.4 A (30% drop, 25C), "
+                               f"5000 Vrms reinforced, 8 mm creepage, "
+                               f"10x17x6 mm SMD ({locs})",
+                "mouser": "994-TA7788-ALD",
+                "digikey": "240-TA7788-ALD-ND",
+                "tme": "-",
+                "source": "Mouser / Digi-Key / Coilcraft",
             })
     for mpn, part_text, mouser, digikey, tme in (
             ("TRN 3-2411", "TRACO TRN 3-2411 (18-36 V in, 5 V 600 mA, 1.6 kVDC, SIP 11.9 x 7.7 x 11.0)",
@@ -191,6 +225,22 @@ def collect_assembly_parts(variant, spec):
             "digikey": "3086-MDOB128064V2V-WI-ND (RS 225-6202)",
             "tme": "DEP128064F1-W (or DEP128064F1-Y)",
             "source": "RS / TME / Digi-Key / Mouser / AliExpress (VCC-GND-SCL-SDA 4-pin)",
+        })
+    if "KF127S-5.08-5P" in hand_by_mpn:
+        locs = hand_by_mpn["KF127S-5.08-5P"]["locs"]
+        items.append({
+            "item": "5-pole field terminal (hand-soldered, THT)",
+            "qty": len(locs),
+            "kind": "electronics",
+            "part": "Cixi Kefa KF127S-5.08-5P (LCSC C2974927)",
+            "description": f"5-pole 5.08 mm vertical THT screw terminal (300 V / 15 A class): "
+                           f"seen from the front = +24V, 0V, NC spare, DA1, DA2 "
+                           f"(pad 5=+24V, 4=0V, 3=NC, 2=DA1, 1=DA2); solder onto "
+                           f"{', '.join(locs)} and trim leads to <= 1.5 mm",
+            "mouser": "-",
+            "digikey": "-",
+            "tme": "-",
+            "source": "LCSC C2974927",
         })
     if "KF350-3.5-2P" in hand_by_mpn:
         locs = hand_by_mpn["KF350-3.5-2P"]["locs"]
@@ -291,7 +341,7 @@ def collect_assembly_parts(variant, spec):
             "kind": "utility",
             "part": "flush cutters",
             "description": f"after soldering, cut every through-hole lead on main to <= {trim} mm above the back "
-                           "copper (REM3, sockets, PST strips, JP1); the cover wall is 2.0 mm away",
+                           "copper (KF127S terminal, PST pin strips, XIAO sockets); the cover wall is 2.0 mm away",
             "mouser": "-",
             "digikey": "-",
             "tme": "-",
@@ -307,10 +357,10 @@ def collect_assembly_parts(variant, spec):
             "item": "Main-to-UI FFC cable",
             "qty": len(ffc_links),
             "kind": "electronics",
-            "part": "Wuerth 687708050002 / Molex 15166-0076 / GCT 05-08-D-0050-A / DEALON FC-0.5A-8P-50mm / SHOU HAN FFC-0.5-8P-50mm-B",
+            "part": "Wuerth WR-FFC 687708050002 (8-pin 0.5 mm Type 2 opposite-side, 50 mm; exact order part) — alts: DEALON FC-0.5A-8P-50mm / Molex 15166-0076 / GCT 05-08-D-0050-A / SHOU HAN FFC-0.5-8P-50mm-B",
             "description": f"8-pin 0.5 mm opposite-side-contact (1:1 pin-to-pin between these dual-contact connectors) FFC, 50 mm (0.3 mm insert thickness); {pairs}",
             "mouser": "710-687708050002 (or 538-15166-0076)",
-            "digikey": "732-3911-ND (or WM10282-ND)",
+            "digikey": "732-3577-ND (stocked alt: GCT 2073-05-08-D-0050-A-4-06-4-T-ND)",
             "tme": "05-08-D-0050-A (LCSC C5242661 / alt C42416274)",
             "contact_side": "opposite",
             "source": "Mouser / Digi-Key / TME / LCSC",
@@ -408,7 +458,7 @@ def main():
                for name in spec["variants"][variant]["boards"]}
     logs = {name: generate_board(variant, name, module.build, module.NET_CLASSES)
             for name, module in modules.items()}
-    write_derived({name: module.NET_CLASSES for name, module in modules.items()})
+    write_derived(variant, {name: module.NET_CLASSES for name, module in modules.items()})
     sync_assembly_parts(variant, spec)
 
     erc_errors = 0

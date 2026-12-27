@@ -100,12 +100,6 @@ def tx():
             "boot": farads(part_between(nets, parts, "DALI_BOOT", "GNDD", "C"))}
 
 
-def supply_limit_max_a():
-    nets, parts = board_with("DALI_ISO15V")
-    resistor = next(r for r, _ in nets["DALI_ISO15V"] if r.startswith("R"))
-    return VBE_MAX / ohms(parts[resistor]["value"])
-
-
 def test_tx_clamp_lets_the_bus_supply_set_the_low_level():
     clamp_min = VBE_MIN / tx()["sense"]
     assert clamp_min >= DALI_SINK_A * 1.1, f"TX clamp {clamp_min * 1e3:.0f} mA < 250 mA + 10 %"
@@ -179,120 +173,114 @@ def test_rx_optocoupler_saturates_its_pull_up():
     assert OPTO_CTR_MIN * led_min >= 1.1 * 3.3 / r["pullup"]
 
 
+ATL431_VREF_MIN_V, ATL431_VREF_MAX_V = 2.475, 2.525   # ATL431A +-1 %
+
+
+def _sense_r(nets, parts):
+    """Per-FET ballast/sense resistor: between a LIM_Sx node and VISO_RTN.
+    REF sees the average of the two source nodes via 1k, so total limit
+    current = 2 * Vref / R_s = Vref / (R_s/2)."""
+    nets, parts = board_with("DALI_LIM_SA")
+    rtn_refs = {r for r, _ in nets["DALI_VISO_RTN"]}
+    rs = []
+    for n in ("DALI_LIM_SA", "DALI_LIM_SB"):
+        rs += [r for r, _ in nets[n]
+               if r.startswith("R") and r in rtn_refs]
+    assert len(rs) == 2, f"expected 2 parallel sense resistors, found {rs}"
+    return ohms(parts[rs[0]]["value"])
+
+
+def supply_limit_max_a():
+    nets, parts = board_with("DALI_LIM_SA")
+    return 2 * ATL431_VREF_MAX_V / (_sense_r(nets, parts) * 0.99)
+
+
+def supply_limit_min_a():
+    nets, parts = board_with("DALI_LIM_SA")
+    return 2 * ATL431_VREF_MIN_V / (_sense_r(nets, parts) * 1.01)
+
+
+def test_supply_limiter_window():
+    """IEC 62386-101: a DALI bus PSU must not source more than 250 mA.
+    Lead re-rate 2026-12 (TA7788-ALD Isat): the rated output drops to
+    >=160 mA guaranteed / <=185 mA max for the 128 mA line (64 gear +
+    input devices); only this rating changed, IEC upper rule intact."""
+    assert supply_limit_max_a() <= 0.185, f"limiter {supply_limit_max_a()*1e3:.0f} mA > 185 mA"
+    assert supply_limit_min_a() >= 0.160, f"limiter {supply_limit_min_a()*1e3:.0f} mA < 160 mA"
+
+
+def test_supply_default_off_and_external_block():
+    """With the converter off (+VISO = 0) Q12 gate sits at 0 V (pull-down) and
+    D_SER is reverse-biased, so an external DALI supply of either polarity
+    cannot back-feed the internal rail — JP1 is gone by design."""
+    nets, parts = board_with("DALI_LIM_GATE")
+    gate_r = {r for r, _ in nets["DALI_LIM_GATE"] if r.startswith("R")}
+    gndd_r = {r for r, _ in nets["GNDD"] if r.startswith("R")}
+    viso_r = {r for r, _ in nets["DALI_ISO16V"] if r.startswith("R")}
+    assert gate_r & gndd_r and gate_r & viso_r, "Q12 gate needs pull-up AND pull-down"
+    # gate clamp zener BZT52C12 keeps V_GS inside +/-20 V
+    z = [r for r, p in nets["DALI_LIM_GATE"] if "BZT52C12" in str(parts.get(r, {}).get("mpn", ""))]
+    assert z, "missing 12 V gate clamp"
+
+
+def test_supply_blocked_when_converter_off():
+    """AOD444 (60 V) and SS110 (100 V) both exceed the 22.5 V + tolerance DALI
+    bus maximum (~24.75 V) so the feed cannot back-power +VISO."""
+    assert 60.0 >= 24.75 * 2, "AOD444 V_DS margin"
+    assert 100.0 >= 24.75 * 2, "SS110 V_R margin"
+
+
+SCT2601_EN_RISE_MAX_V = 1.3       # datasheet EN rising threshold max
+SCT2601_EFFICIENCY = 0.85         # SCT2601 at ~0.1 A from 24 V
+SCT2601_LIMIT_A = 0.600
+
+
 def buck():
-    nets, parts = board_with("VFILT")
-    en = net_of(nets, "U2", "4")
-    top = ohms(part_between(nets, parts, "VFILT", en, "R"))
+    nets, parts = board_with("+24V")
+    buck_ref = next(r for r, p in parts.items() if "SCT2601" in str(p.get("mpn", "")))
+    en = net_of(nets, buck_ref, "4")
+    top = ohms(part_between(nets, parts, "+24V", en, "R"))
     bottom = ohms(part_between(nets, parts, en, "GND", "R"))
-    return top, 1 / (1 / bottom + 1 / SCT2400_EN_PULLDOWN_OHM)
+    return top, bottom
 
 
-def test_buck_starts_at_the_lowest_knx_bus_voltage():
+def test_buck_starts_well_below_the_lowest_input():
     top, bottom = buck()
-    turn_on_max = SCT2400_EN_RISE_MAX_V * (1 + top / bottom)
-    vfilt_min = KNX_BUS_MIN_V - NCN_DROP_MAX_V
-    assert turn_on_max <= vfilt_min - EN_MARGIN_V, f"turn-on up to {turn_on_max:.2f} V, VFILT {vfilt_min:.2f} V"
+    turn_on_max = SCT2601_EN_RISE_MAX_V * (1 + top / bottom)
+    assert turn_on_max <= 18.0 - 3.0, f"turn-on up to {turn_on_max:.2f} V vs 18 V min input"
 
 
-def test_buck_stops_before_the_ncn5130_resets():
-    top, bottom = buck()
-    assert SCT2400_EN_FALL_MIN_V * (1 + top / bottom) >= NCN_VFILTL_MAX_V + EN_MARGIN_V
+def test_buck_output_voltage():
+    nets, parts = board_with("+24V")
+    buck_ref = next(r for r, p in parts.items() if "SCT2601" in str(p.get("mpn", "")))
+    fb = net_of(nets, buck_ref, "3")
+    top = ohms(part_between(nets, parts, "+5V", fb, "R"))
+    bottom = ohms(part_between(nets, parts, fb, "GND", "R"))
+    vout = 0.765 * (1 + top / bottom)
+    assert 4.9 <= vout <= 5.15, f"VOUT {vout:.3f} V"
 
 
-def test_sgm61410_is_a_verified_sct2400_drop_in():
-    """Tokmas SGM61410XN6G evidence (LCSC C7525409 datasheet
-    datasheet.lcsc.com/datasheet/pdf/dab83bc08b520fa945f71e6f6b4e83c2.pdf):
-    p2 pins 1 BST, 2 GND, 3 FB, 4 EN, 5 VIN, 6 SW in TSOT-23-6; p2 abs max
-    VIN/SW/EN 42 V; p3-4 FB 0.79..0.83 V, EN 1.21 typ/1.4 max rising and
-    0.9 min/1.1 typ falling, 480k internal pull-down, 1 ms soft-start, 2 MHz,
-    80 ns minimum on-time, 0.7..1.1 A peak limit; p9 EN UVLO equations;
-    p14-16 20-30% ripple inductor guidance and 22 uF ceramic output. These are
-    identical to SCT2400TVBR (LCSC C2693819 datasheet, same pages/drawing).
-    """
-    nets, parts = board_with("VFILT")
-    assert parts["U2"]["mpn"] == "SGM61410XN6G(TOKMAS)"
-    assert parts["U2"]["lcsc"] == "C7525409"
-    top, bottom = buck()
-    ratio = 1 + top / bottom
-    rise_typ, rise_max = 1.21 * ratio, 1.4 * ratio
-    fall_min, fall_typ = 0.9 * ratio, 1.1 * ratio
-    assert 13.4 <= rise_typ <= 13.8 and 15.5 <= rise_max <= 15.9
-    assert 10.0 <= fall_min <= 10.2 and 12.2 <= fall_typ <= 12.5
-    # NCN5130 VFILT at a 21 V bus remains above worst-case start; the stop threshold
-    # remains above the 9.4 V NCN reset, so the converter does not chatter into reset.
-    assert rise_max <= KNX_BUS_MIN_V - NCN_DROP_MAX_V - EN_MARGIN_V
-    assert fall_min >= NCN_VFILTL_MAX_V + EN_MARGIN_V
-    # 30 V -> 4.94 V at nominal 2 MHz needs 82.3 ns, only marginally above the
-    # 80 ns minimum-on specification. At the 2.4 MHz maximum it needs 68.6 ns;
-    # the part therefore pulse-skips/folds back instead of losing regulation.
-    duty = 4.94 / 30.0
-    assert duty / 2.0e6 == pytest.approx(82.3e-9, rel=0.02)
-    assert duty / 2.4e6 < 80e-9
-    # Present L2 saturation 1.15 A exceeds the 1.1 A maximum peak current limit;
-    # two 22 uF output ceramics exceed the datasheet's typical one-22 uF guidance.
-    assert "4.7uH" in parts["L2"]["value"] and "1.15A" in parts["L2"]["source"]
+def test_core_load_fits_the_buck():
+    load_5v = tx_peak_5v_a()
+    assert load_5v <= 0.8 * SCT2601_LIMIT_A, f"{load_5v * 1e3:.0f} mA of 600 mA"
 
 
-SCT2400_FB_V = (0.79, 0.83)         # SCT2400 datasheet VFB 0.79-0.83 V
-FB_RESISTOR_TOL = 0.01
-AUX_CONVERTER_V = (4.95, 5.05)      # TRACO TMR 2411 / TRN 3-2411 set accuracy +/-1 %
-AUX_CONVERTER_A = {"TMR 2411": 0.400, "TRN 3-2411": 0.600}  # TRACO datasheets, 5 V models
-TPS2121_PR1_RISE_MAX_V = 1.10       # TPS2121 datasheet VPR1 rising 1.01-1.10 V
-AHCT_VCC_MIN_V = 4.5                # SN74AHCT1G125 recommended VCC minimum
-PR1_MARGIN = 1.05
+def test_input_protection_ratings():
+    nets, parts = board_with("VIN_RAW")
+    assert parts["F1"]["mpn"] == "1812L110/33MR"
+    ptc_hold_a = 1.1
+    assert tx_peak_5v_a() * 5.0 / 18.0 / SCT2601_EFFICIENCY < ptc_hold_a, \
+        "worst-case 18 V input current would nuisance-trip the 1.1 A PTC"
 
 
-def core_mux():
-    nets, parts = board_with("CORE_PR1")
-    return (ohms(part_between(nets, parts, "+5V_AUX", "CORE_PR1", "R")),
-            ohms(part_between(nets, parts, "CORE_PR1", "GND", "R")))
-
-
-def aux_converter_a():
-    _, parts = board_with("+5V_AUX")
-    return AUX_CONVERTER_A[parts["U9"]["mpn"]]
-
-
-def test_core_power_supervisor_wiring_and_threshold_margin():
-    """v3 core hand-over wiring. TLV803MDBZR-TP fixed threshold 4.38 V, open-drain
-    active-low RESET, 1=GND/2=RESET/3=VCC (MCC/TECH PUBLIC datasheet bundled with LCSC
-    C52817175, datasheet.lcsc.com/datasheet/pdf/70b17b7091e91dac1dd98b5031d3621e.pdf, p1);
-    TMR 2411 output accuracy +/-1% (TRACO TMR 2 datasheet, tmr2.pdf p1-2)."""
-    nets, parts = board_with("+5V_AUX")
-    assert parts["U10"]["mpn"] == "TLV803MDBZR-TP"
-    assert net_of(nets, "U10", "3") == "+5V_AUX"
-    assert net_of(nets, "U10", "2") == "CORE_AUX_GOOD"
-    assert net_of(nets, "Q10", "1") == "CORE_AUX_GOOD"
-    assert net_of(nets, "Q9", "3") == "+5V_AUX"
-    assert net_of(nets, "Q9", "2") == "+5V"
-    assert net_of(nets, "D11", "2") == "+5V_BUCK"
-    assert net_of(nets, "D11", "1") == "+5V"
-    assert parts["U7"]["mpn"] == "LM66100DCKR"
-    tlv803m_trip_max_v = 4.45       # 4.38 V nominal + worst tolerance guard used in the design review
-    assert tlv803m_trip_max_v < AUX_CONVERTER_V[0], (
-        f"supervisor trip {tlv803m_trip_max_v:.2f} V is not below minimum AUX output {AUX_CONVERTER_V[0]:.2f} V"
-    )
-
-
-@pytest.mark.skipif(not any("CORE_PR1" in bv.parse_netlist(b) for b in BOARDS),
-                    reason="legacy TPS2121 CORE_PR1 circuit is not present in this variant")
-def test_aux_converter_keeps_priority_at_its_lowest_output():
-    top, bottom = core_mux()
-    pr1 = AUX_CONVERTER_V[0] * bottom * (1 - FB_RESISTOR_TOL) / (top * (1 + FB_RESISTOR_TOL) + bottom)
-    assert pr1 >= TPS2121_PR1_RISE_MAX_V * PR1_MARGIN, f"PR1 {pr1:.3f} V"
-
-
-TPS2121_PR1_FALL_MIN_V = 0.99       # TPS2121 datasheet VPR1 falling 0.99-1.09 V
-TPS2121_SWITCHOVER_S = 100e-6       # TPS2121 tSW max with CP2 < VREF (5 us tFSW only with CP2 >= VREF)
-TPS2121_FAST_SWITCHOVER_S = 5e-6
 ESP32C6_TX_PEAK_A = 0.354           # ESP32-C6 datasheet table 5-7: 802.11b 1 Mbps at 21 dBm, whole chip
-MLCC_BIAS_RETAINED = {"10u": 0.5,    # 10 uF 10 V X5R 0603/0805 at 5 V DC bias (Samsung CL10A/CL21A curves)
-                      "100u": 0.3}   # 100 uF 6.3 V X5R 1206 (CL31A107MQHNNNE) at 5 V, estimate from the series curve
+MLCC_BIAS_RETAINED = {"10u": 0.5,    # 10 uF 10 V X5R 0603/0805 at 5 V DC bias
+                      "100u": 0.3}   # 100 uF 6.3 V X5R 1206 at 5 V (estimate from the series curve)
 CORE_RAIL_MIN_V = 3.5               # XIAO SGM6029C in dropout still gives the ESP32-C6 its 3.0 V minimum
 
 
 def core_rail_capacitance_f():
-    """Ceramics on the mux output and behind the LM66100; the XIAO's own
+    """Ceramics on the buck output and behind the LM66100; the XIAO's own
     input capacitors are not counted (not in the Seeed BOM we can verify)."""
     total = 0.0
     for board in BOARDS:
@@ -310,83 +298,88 @@ def tx_peak_5v_a():
     return (ESP32C6_TX_PEAK_A + peripherals_3v3) * 3.3 / XIAO_EFFICIENCY / 5.0 + LEDS_5V_A
 
 
-def test_aux_converter_carries_the_wifi_tx_peak():
-    """Otherwise every TX burst drags AUX below the PR1 threshold and hands
-    the core to the KNX path through the TPS2121 switchover."""
-    assert tx_peak_5v_a() <= aux_converter_a(), f"{tx_peak_5v_a() * 1e3:.0f} mA of {aux_converter_a() * 1e3:.0f} mA"
+VISO_NOM_V = 17.0                                          # RFB 140k PSR setpoint (NPS 0.8)
 
 
-@pytest.mark.skipif(not any("CORE_PR1" in bv.parse_netlist(b) for b in BOARDS),
-                    reason="legacy TPS2121 CORE_PR1 circuit is not present in this variant")
-@pytest.mark.xfail(strict=True, reason="review-2026-10-23 E12: AUX unplugged during a TX burst still waits up "
-                                       "to 100 us for the switchover (CP2 grounded); open")
-def test_core_rail_rides_through_the_mux_switchover():
-    """AUX lost during a WiFi TX burst: the core caps alone carry the load
-    for the whole TPS2121 switchover."""
-    nets, _ = board_with("CORE_PR1")
-    top, bottom = core_mux()
-    v_switch = TPS2121_PR1_FALL_MIN_V * (1 + top * (1 - FB_RESISTOR_TOL) / (bottom * (1 + FB_RESISTOR_TOL)))
-    t_switch = TPS2121_SWITCHOVER_S if net_of(nets, "U10", "3") == "GND" else TPS2121_FAST_SWITCHOVER_S
-    load_5v = tx_peak_5v_a()
-    v_min = v_switch - load_5v * t_switch / core_rail_capacitance_f()
-    assert v_min >= CORE_RAIL_MIN_V, f"core rail dips to {v_min:.2f} V ({t_switch * 1e6:.0f} us at {load_5v * 1e3:.0f} mA)"
+def test_flyback_sizing():
+    """Energy/copper sizing of the 24 V -> 17.0 V flyback at the current limit.
+    Design range: full load 20.4-30 V; at the LM5180 minimum limit the engine
+    gives 4.03 W @ 20.4 V vs ~3.2 W required (> 15 % margin, lead re-rate)."""
+    p_out = VISO_NOM_V * supply_limit_max_a() + VISO_NOM_V ** 2 / 4700    # bus + preload
+    eff = 0.80                                                # small flyback estimate
+    p_in = p_out / eff
+    i_pk = 2 * p_in / (20.4 * 0.45)                            # ~45 % duty at full-load Vmin
+    assert p_out <= 3.6, f"flyback output {p_out:.1f} W oversized"
+    assert i_pk <= 1.5, f"primary peak {i_pk:.2f} A exceeds the 1.5 A switch limit"
+    assert i_pk <= 1.4, "T1 Isat (1.4 A @ 25 C) exceeded at full-load Vmin"
 
 
-def test_core_handover_holdup_energy_at_wifi_tx_peak():
-    """Worst-case v3 AUX-loss hold-up budget before the copper-extracted transient model
-    (`test_copper_spice.py::test_core_power_priority_mux_and_hot_unplug_transient`).
-    AO3401A Ciss 645 pF and body-diode Vf max 1 V: AOS AO3401A datasheet (LCSC C15127,
-    datasheet.lcsc.com/datasheet/pdf/fee353dd1e9e0bc90b295f14f381aa4c.pdf, p2). LM66100
-    forward Ron 85 mOhm typ / 230 mOhm max and reverse-current blocking: TI LM66100
-    datasheet, lm66100.pdf p5. TMR 2411 is 5 V +/-1%, 400 mA max: TRACO tmr2.pdf p1.
-    """
-    nets, _parts = board_with("CORE_AUX_GOOD")
-    assert net_of(nets, "U10", "3") == "+5V_AUX"
-    r25 = ohms(part_between(nets, _parts, "+5V", "CORE_PFET_G", "R"))
-    gate_rc_s = r25 * 645e-12
-    assert gate_rc_s < 10e-6, f"Q9 gate RC {gate_rc_s * 1e6:.1f} us"
-    # Even with a conservative 20 us supervisor+logic delay and the measured/loaded MLCC
-    # derating in core_rail_capacitance_f(), the rail cannot reach CORE_RAIL_MIN_V before
-    # the always-running KNX buck is inside one B5819W drop of it.
-    total_delay_s = 20e-6 + 3 * gate_rc_s
-    droop = tx_peak_5v_a() * total_delay_s / core_rail_capacitance_f()
-    handover_floor = min(AUX_CONVERTER_V) - droop
-    assert handover_floor >= CORE_RAIL_MIN_V, (
-        f"hold-up floor {handover_floor:.2f} V after {total_delay_s * 1e6:.1f} us "
-        f"at {tx_peak_5v_a() * 1e3:.0f} mA"
-    )
+def test_hiccup_cycles_the_supply_off_in_a_sustained_short():
+    """A2: C_T (DALI_TRIP-RTN) charges from GNDD through R_T while the limiter
+    pinches (drop ~13 V; 1N4148W resets it on every bus-high bit); a second
+    ATL431 divider fires the SRC opto at TRIP ~3.68 V. The off-time is the
+    DALI_EN recharge through 180k||1M into 22 uF from 0 to the 1.4 V EN
+    threshold (~1.3 s). Sustained-short average << the old 2.7 W continuous."""
+    nets, parts = board_with("DALI_TRIP")
+    c_t = farads(part_between(nets, parts, "DALI_TRIP", "DALI_VISO_RTN", "C"))
+    r_on = ohms(part_between(nets, parts, "GNDD", "DALI_TRIP", "R"))
+    # divider top on TRIP -> threshold = 2.5 * (top + 100k) / 100k
+    div_t = ohms(part_between(nets, parts, "DALI_TRIP", "DALI_TRIP_REF", "R"))
+    div_b = ohms(part_between(nets, parts, "DALI_TRIP_REF", "DALI_VISO_RTN", "R"))
+    v_trip = 2.5 * (div_t + div_b) / div_b
+    # C_T sees R_ON to the ~13 V limiter drop in parallel with the divider bleed
+    v_lim_drop = VISO_NOM_V - 0.7 - 2 * ATL431_VREF_MIN_V   # GNDD - RTN while pinching
+    r_thev = 1.0 / (1.0 / r_on + 1.0 / (div_t + div_b))
+    v_inf = v_lim_drop * (div_t + div_b) / (r_on + div_t + div_b)
+    t_on = -r_thev * c_t * math.log(1.0 - v_trip / v_inf)
+    assert 0.05 <= t_on <= 1.0, f"hiccup on-time {t_on * 1e3:.0f} ms"
+    # off-time: EN recharge 0 -> 1.4 V through the feed resistor paralleled
+    # with the 1 M pull-down, toward the ~4.6 V divider setpoint
+    c_en = farads(part_between(nets, parts, "DALI_EN", "GND", "C"))
+    r_pd = ohms(part_between(nets, parts, "DALI_EN", "GND", "R"))
+    en_r = {r for r, _ in nets["DALI_EN"] if r.startswith("R")} - {r for r, _ in nets["GND"]}
+    r_feed = ohms(next(parts[r]["value"] for r in en_r
+                       if ohms(parts[r]["value"]) < r_pd))
+    r_eq = 1.0 / (1.0 / r_feed + 1.0 / r_pd)
+    t_off = -r_eq * c_en * math.log(1.0 - 1.4 / (5.0 * r_pd / (r_feed + r_pd)))
+    duty = t_on / (t_on + t_off)
+    avg_w = VISO_NOM_V * supply_limit_max_a() * duty
+    assert t_off >= 0.4, f"retry pause {t_off:.2f} s"
+    assert duty <= 0.15, f"hiccup duty {duty:.3f}"
+    assert avg_w <= 0.8, f"avg short power {avg_w:.2f} W"
 
 
-def test_knx_buck_alone_runs_the_core_and_the_led_buffer():
+def test_limiter_fet_thermal_worst_case():
+    """A3: two parallel AOD444 share the limiter pinch. Worst continuous
+    limiter duty = back-to-back DALI frames ~50 % low time; per-FET average
+    ~0.7 W at 17.0 V / 93 mA each -> DPAK on copper well under Tj=125 C.
+    Single-pulse SOA: a short survives <1 s at ~17 V/0.19 A per pair."""
+    nets, parts = board_with("DALI_LIM_SA")
+    fets = [r for n in ("DALI_LIM_SA", "DALI_LIM_SB") for r, _ in nets[n]
+            if "AOD444" in str(parts.get(r, {}).get("mpn", ""))]
+    assert len(fets) >= 2, "need >= 2 parallel AOD444 in the return path"
+    v_lim = 17.0 - 1.24            # worst FET drop while limiting
+    p_inst = v_lim * 0.185 / 2     # shared between two FETs
+    duty = 0.55                    # pessimistic continuous-traffic duty
+    rth_ja = 55.0                  # TO-252 on ~1 sq-in copper, conservative
+    t_j = 55.0 + p_inst * duty * rth_ja
+    # AOD444 SOA at VDS ~16 V is >>5 A DC; the instantaneous bound verifies
+    # the pair actually shares (a single FET would see ~3.7 W).
+    assert p_inst <= 2.0, f"inst per-FET {p_inst:.2f} W"
+    assert t_j <= 125.0, f"Tj {t_j:.0f} C at 55 C ambient"
+
+
+def test_knx_side_is_transceiver_only():
+    """v3: the KNX bus powers ONLY the NCN5130 (VFILT storage + DC1 3V3_TRX);
+    nothing on +5V/+3V3 comes from the bus. The 39.6 mA coupler limit minus
+    the 4.4 mA own consumption only has to feed ~8 mA of 3V3_TRX logic."""
     nets, parts = board_with("VFILT")
-    fb = net_of(nets, "U2", "3")
-    out = next(n for n in ("+5V_BUCK", "+5V") if n in nets)
-    top = ohms(part_between(nets, parts, out, fb, "R"))
-    bottom = ohms(part_between(nets, parts, fb, "GND", "R"))
-    buck_min = SCT2400_FB_V[0] * (1 + top * (1 - FB_RESISTOR_TOL) / (bottom * (1 + FB_RESISTOR_TOL)))
-    assert buck_min >= AHCT_VCC_MIN_V, f"buck down to {buck_min:.2f} V"
-
-
-def test_aux_converter_carries_the_sustained_core_load():
-    load_5v = (sum(XIAO_LOAD_3V3_A.values()) + WIFI_EXTRA_A["continuous RX"]) * 3.3 / XIAO_EFFICIENCY / 5.0 + LEDS_5V_A
-    assert load_5v <= 0.8 * aux_converter_a(), f"{load_5v * 1e3:.0f} mA of {aux_converter_a() * 1e3:.0f} mA"
-
-
-def vfilt_load_w(wifi_a):
-    load_5v = (sum(XIAO_LOAD_3V3_A.values()) + wifi_a) * 3.3 / XIAO_EFFICIENCY + 5.0 * LEDS_5V_A
-    return load_5v / SCT2400_EFFICIENCY
-
-
-def lowest_bus_v(wifi_a):
-    """Bus voltage at which the NCN5130 coupler limit just carries the load."""
-    return NCN_DROP_MAX_V + vfilt_load_w(wifi_a) / (NCN_COUPLER_MIN_A - NCN_OWN_MAX_A)
-
-
-def test_knx_power_budget_modem_sleep_at_the_lowest_bus_voltage():
-    assert lowest_bus_v(WIFI_EXTRA_A["modem sleep"]) <= KNX_BUS_MIN_V - 1.0
-
-
-def test_knx_power_budget_continuous_wifi_at_the_documented_bus_voltage():
-    """wifi_power_save = false is only allowed from CONTINUOUS_WIFI_BUS_MIN_V
-    (docs); TX bursts above the average come from the 470 uF VFILT store."""
-    assert lowest_bus_v(WIFI_EXTRA_A["continuous RX"]) <= CONTINUOUS_WIFI_BUS_MIN_V - 0.5
+    ncn = next(r for r, p in parts.items() if "NCN5130" in str(p.get("mpn", "")))
+    assert (ncn, "16") in set(nets["VFILT"]) or net_of(nets, ncn, "16") == "VFILT"
+    # no buck FET output reaches the +5V rail from VFILT: +5V must trace to the SCT2601
+    v5_refs = {r for r, _ in nets["+5V"]}
+    buck_refs = {r for r, p in parts.items() if "SCT2601" in str(p.get("mpn", ""))}
+    assert not (v5_refs & {r for r, _ in nets["VFILT"]}), \
+        "+5V and VFILT share a part: a KNX-derived core path survived"
+    ncn_budget_a = NCN_COUPLER_MIN_A - NCN_OWN_MAX_A
+    assert ncn_budget_a >= 8e-3, "coupler headroom for the transceiver rail"

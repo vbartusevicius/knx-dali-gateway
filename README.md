@@ -50,7 +50,7 @@
 ## Key Capabilities
 
 - **ETS-native lighting control:** Wired KNX TP (`NCN5130`) to DALI / DALI-2 (`64` control gear + `8` multi-master input devices); lighting and ETS provisioning never depend on Wi-Fi or MQTT.
-- **Integrated isolated DALI supply:** Runs from `20–32 V` AUX DC (or KNX white/yellow pair) with firmware `CTRL` shutoff and jumper `JP1` bypass for external DALI PSUs; core falls back seamlessly to KNX power.
+- **Integrated isolated DALI supply:** On v3 the mandatory `24 V` input powers the ESP32 and the DALI rail (`GPIO1/D1 = DALI_PSU_EN`, active-high); KNX powers only the `NCN5130` behind isolation, so the bus can vanish while the gateway keeps running. The [`DaliSupplyController`](docs/dali-supply-controller.md) detects an external DALI PSU through the RX optocoupler (no jumpers) and never drives the internal supply into a live bus.
 - **Offline Schaltplan Ledger Web UI:** `~34 KB` gzipped directly into ESP32-C6 flash (Dark Slate / Light Paper themes, live WebSocket updates, direct drag dimming, DT7/DT8 color, live D4i wattage, 10k-row DALI bus monitor, OTA).
 - **Optional Home Assistant MQTT:** Auto-discovers the gateway (total power/energy) plus every populated lamp (on/off, dimming, color, power, and fault entities).
 
@@ -111,8 +111,8 @@ flowchart LR
 <br>
 
 - **KNX side:** An onsemi `NCN5130` transceiver (TP1, 9-bit UART) charges a `470 µF` store; an `SCT2400` buck produces `5 V` with UVLO above the NCN5130 reset level.
-- **Core supply:** AUX feeds an isolated TRACO converter (`SELV-AUX` -> `SELV-KNX`). A priority switch (`TLV803` + `2N7002` + `AO3401A`) prefers AUX and falls back cleanly through a `B5819W` Schottky to the KNX buck; a TI `LM66100` blocks USB backfeed.
-- **DALI supply:** AUX (PTC, TVS, reverse diode) feeds an isolated `24 V -> 15 V` converter (`REM3-2415S/A/CTRL` reinforced for pilot, or pin-compatible `REC3-2415SRW/H2/A/CTRL` for bench EVT) + `MJD45H11` linear current limiter, firmware-switchable via opto-isolated `CTRL` and disconnectable via `JP1`.
+- **Core supply (v2):** AUX feeds an isolated TRACO converter (`SELV-AUX` -> `SELV-KNX`). A priority switch (`TLV803` + `2N7002` + `AO3401A`) prefers AUX and falls back cleanly through a `B5819W` Schottky to the KNX buck; a TI `LM66100` blocks USB backfeed. **(v3):** the mandatory `24 V` input (`J3` pin 5, via PTC + reverse-blocking diode + `SMAJ33A` TVS) feeds an `SCT2601` buck to `5 V`; there is no AUX input or `JP1` jumper.
+- **DALI supply:** v3: 24 V input feeds an LM5180 PSR flyback (Coilcraft TA7788-ALD, reinforced 8 mm) giving an isolated ~17 V rail with a `~166 mA` hardware limiter + hiccup — rated **max 160 mA for gear and input devices** (the 64-gear line is 128 mA). v2: AUX (PTC, TVS, reverse diode) feeds `REM3-2415S/A/CTRL`/`REC3-2415SRW/H2/A/CTRL` + `MJD45H11` linear limiter. Both firmware-switchable via `DALI_PSU_EN` (active-high on v3, legacy active-low `CTRL` opto on v2). The [`DaliSupplyController`](docs/dali-supply-controller.md) auto-detects the board variant and external supplies, trips shorts with back-off, and never enables the internal supply into a live bus.
 - **DALI transceiver:** MOSFET TX sink with bootstrap gate drive and `275–350 mA` fault clamp + zener/constant-current RX detector crossing a `5.5 mm` reinforced (IEC 60664-1 230 V OVC III) milled barrier through `TLP383` optocouplers.
 
 </details>
@@ -127,8 +127,8 @@ Two enclosure variants share the same circuit blocks (`hardware/circuits/blocks/
 | :--- | :--- | :--- |
 | Width | `1 DIN` (`18 mm`) | `2 DIN` (`36 mm`) |
 | Boards | `2`: two-sided vertical `main`, front `ui` | `3`: `main`, `interface`, `ui` |
-| AUX core converter | TRACO `TMR 2411` (`2 W`) on front tongue | TRACO `TRN 3-2411` (`3 W`) on back of `main` |
-| DALI / KNX terminals | `WAGO 2086` push-in DALI · Phoenix `PST 1,0` KNX/AUX | `MX126` screw DALI/AUX · Phoenix `PST 1,0` KNX |
+| AUX core converter | none — mandatory `24 V` input (`SCT2601` buck) | TRACO `TRN 3-2411` (`3 W`) on back of `main` |
+| Field / KNX terminals | `Kefa KF127S-5.08-5P` 5-pole screw terminal (`DA2` / `DA1` / `NC` / `0V` / `+24V` (pins 1-5)) · Phoenix `PST 1,0` KNX | `MX126` screw DALI/AUX · Phoenix `PST 1,0` KNX |
 | Display &amp; link | `0.96"` `64×128` portrait `SSD1312` · 8-pin `0.5 mm` FFC | `0.96"` `128×64` `SSD1306` · 10-pin JST-SH |
 | Case | Side-opening snap-fit clamshell | `2×` `2.5×10` screws + snap UI |
 | Release package | [`hardware/releases/v3/`](hardware/releases/v3/README.md) | [`hardware/releases/v2/`](hardware/releases/v2/README.md) |
@@ -166,7 +166,7 @@ Reference docs: [Variants &amp; pin table](hardware/docs/variants.md) · [Review
 ## Building One
 
 1. **Order PCBs + SMT (JLCPCB or any fab):** Upload `panel/panel_gerbers.zip`, `panel/panel_bom_jlc.csv`, and `panel/panel_cpl_jlc.csv` from `hardware/releases/<v3|v2>/` (**both sides**, 4 layers; `V3`: `79.9 × 85.0 mm`, `1.2 mm`; `V2`: `98.5 × 76.6 mm`, `1.6 mm`). ODB++, generic BOM/CPL, and per-board folders are also included.
-2. **Order hand-fitted electronics:** `order_elsewhere.csv` and `assembly_parts.csv` list Mouser/Digi-Key/TME SKUs for the XIAO ESP32-C6 + sockets, isolated DALI &amp; AUX DC-DC converters, Phoenix `PST` headers/plugs, OLED, FFC/JST cable, and `JP1` jumpers.
+2. **Order hand-fitted electronics:** `order_elsewhere.csv` and `assembly_parts.csv` list Mouser/Digi-Key/TME SKUs for the XIAO ESP32-C6 + sockets, Coilcraft `TA7788-ALD` flyback transformer + `LM5180`, the `KF127S-5.08-5P` field terminal, Phoenix `PST` headers/plugs, OLED, and FFC cable (v2 additionally: isolated DALI &amp; AUX DC-DC converters and `JP1` jumpers).
 3. **3D-print the DIN case:** Print `enclosure/base.stl` and `cover.stl` (`cover_embossed.stl` on V2) in PETG or ASA at `0.2 mm` layers.
 
 <details>
@@ -175,7 +175,7 @@ Reference docs: [Variants &amp; pin table](hardware/docs/variants.md) · [Review
 <br>
 
 1. Lay the OLED face down in the cover recess, fold its flex tail through the UI board's top notch and solder to `J2`, place the `4 mm` foam pad on `ui`, and snap `ui` in.
-2. Slide `main` into `base` from the open left side so the KNX/AUX pins enter the right-side pockets and `J3` seats in the top opening.
+2. Slide `main` into `base` from the open left side so the KNX pins enter the right-side pocket and `J3` seats in the top opening.
 3. Connect the 8-pin FFC between `main J4` and `ui J1`, then close the cover until all four side snaps lock.
 
 </details>

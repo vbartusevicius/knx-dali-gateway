@@ -321,7 +321,9 @@ def knx_pin_centres(board="main", ref="J1"):
 PLUG_CLEARANCE = 0.3
 PLUG_KEY = {"depth": 1.4, "from_back": (1.0, 7.0)}
 BOARD_SUPPORT_GAP = 0.1
-PLUG_REFS_V3 = ("J2", "J1")
+# v3 has one mated plug: J1 (KNX red/black). The 5-pole field terminal J3 is a
+# fixed KF127S block, not a plug: its wires enter the top face directly.
+PLUG_REFS_V3 = ("J1",)
 
 
 def plug_pocket(ref):
@@ -351,7 +353,7 @@ def plug_openings():
 
 
 def plug_block():
-    """Block in the bottom-right corner of the base holding both plug pockets.
+    """Block in the bottom-right corner of the base holding the plug pocket.
     Its left face stops 0.1 mm short of the main board's front, so the board
     rests on it instead of on its parts; the PST strips sit in recesses and
     every other front part gets PART_AIR. Each pocket has a slot on its -z wall
@@ -563,11 +565,11 @@ def build_base():
     for slot in wire_entries():
         base = base.cut(box(slot["x0"], slot["x1"], HIDDEN_H - WALL - 1, HIDDEN_H + 1, slot["z0"], slot["z1"]))
     if VARIANT == "v3":
-        # J1 (KNX red/black, front) and J2 (AUX yellow/white, rear): pins point
-        # +x, wire entries face down (-y); each plug sits on its PST strip in a
-        # pocket open to the right side and the bottom (plug_block). The left
-        # side is open so main slides in along +x until its front face meets
-        # the block; the cover closes the left wall.
+        # J1 (KNX red/black): pins point +x, wire entries face down (-y); the
+        # plug sits on its PST strip in a pocket open to the right side and
+        # the bottom (plug_block). The left side is open so main slides in
+        # along +x until its front face meets the block; the cover closes the
+        # left wall.
         base = base.cut(box(-WIDTH / 2 - 1, -INNER_W / 2 + 0.01, WALL, HIDDEN_H - WALL, WALL, BASE_TOP_Z + 1))
         base = base.union(plug_block())
         for opening in plug_openings():
@@ -579,8 +581,9 @@ def build_base():
         for vx in (-2.2, 0.0, 2.2):
             base = base.cut(box(vx - 0.45, vx + 0.45, -0.1, WALL + 0.1, 7.5, 12.5))
             base = base.cut(box(vx - 0.45, vx + 0.45, HIDDEN_H - WALL - 0.1, HIDDEN_H + 0.1, 7.5, 12.5))
-        # Right-wall (+X) screwdriver-access holes for J3 (KF350-3.5-2P M2 screws, 3.5 mm pitch)
-        for hole in terminal_holes()["DALI"]:
+        # Right-wall (+X) screwdriver-access holes for J3 (Kefa KF127S-5.08-5P,
+        # M2.5 screws, 5.08 mm pitch; wire entry is the top face)
+        for hole in terminal_holes()["FIELD"]:
             base = base.cut(
                 cq.Workplane("YZ", origin=(INNER_W / 2 - 1, hole["y"], hole["z"]))
                 .circle(SCREW_HOLE / 2).extrude(WALL + 2)

@@ -5,21 +5,22 @@ vat_rate_lt: 0.21
 last_updated: "2026-12-26"
 confidence: refreshed_qty5_live_prices
 basis_qty5_2026_12_26:
-  smt_parts: "$100.9/order for main+ui panel from product/orders/stock-2026-12-26.csv (sum need*price; NCN5130 C513000 alone $63/5u)"
-  unique_parts: 51 # unique LCSC in panel/panel_assembly_check.csv; 31 are Extended
+  smt_parts: "$100.9/order for main+ui panel from product/orders/stock-2026-12-26.csv (sum need*price; NCN5130 C513000 alone $63/5u) - STALE, re-run after J3 fix + release regen"
+  unique_parts: 67 # unique LCSC in v3 main+ui parts.json (post-redesign count; 31+ Extended, needs re-audit)
   pcba_tier: "Standard PCBA double-sided mandatory (main has ~40 Bottom placements); +$51.12 extra-design fee (main+ui = 2 designs)"
-  jlc_fees_usd: "setup 51.12 + extra-design 51.12 + stencil 16.42 + feeders 51x1.53=78.03 + handling 14.93 + 5x0.48 (jlcpcb.com/help/article/pcb-assembly-price, 2026-10-22)"
+  jlc_fees_usd: "setup 51.12 + extra-design 51.12 + stencil 16.42 + feeders ~51x1.53 + handling 14.93 (jlcpcb.com/help/article/pcb-assembly-price, 2026-10-22)"
   bare_pcb_usd: 22 # panel 4L 5pcs (est.)
   usd_to_eur: 0.93 # (est. 2026-12-26)
-  rem3_unavailable: "REM3-2415S/A/CTRL (main U3, order_elsewhere.csv): 0 stock at Mouser/Digi-Key, ~13 wk lead 2026-12-26 (est.) - totals given with and without"
+  rem3_unavailable: "OBSOLETE: v3 has no REM3; DALI rail = LM5180 + TA7788-ALD (both hand-fit: Mouser 595-LM5180NGUR / 994-TA7788-ALD; LM5180 LCSC C2868878 out of stock)"
+  live_stock_2026_12_26: "SCT2601 C2931912=5392, NCN5130 C513000=174, ISO7721 C366164=17486, AOD444 C33216=2765, ATL431 C134067=54550, TLP383 C3002263=2158, SMAJ33A C113966=46080, DF06S C460867=666, KF127S C2974927=111 - all >=10x qty-5 need"
 
 bom_snapshot:
   source_files:
     - "hardware/releases/v3/order_lcsc.csv"
     - "hardware/docs/review-2026-10-23.md"
   boards_per_unit: 2 # main + ui
-  smt_unique_lines: 55
-  hand_fit_highlights: "TRACO TMR 2411 (~$15), REC3 isolated DC-DC (~$7), XIAO ESP32-C6 (~$6.50), OLED + FFC, headers"
+  smt_unique_lines: 67 # v3 main+ui parts.json (post-redesign)
+  hand_fit_highlights: "XIAO ESP32-C6 (~$6.50) + sockets, LM5180NGUR (~$3), Coilcraft TA7788-ALD (~$6), KF127S-5.08-5P (~$1.5), PST 1,0 KNX strip + WAGO plug (~$4), OLED + FFC"
   enclosure_process: "3D-printed 1-DIN (prototype); evaluate off-the-shelf 1-2 DIN rail housing at qty 100+"
 
 target_retail_ex_vat_eur: 165.00 # ~EUR 199.65 incl. 21% LT VAT (EU KNX-DALI comps: EUR 220-450+, est.)
@@ -36,15 +37,14 @@ tiers:
   qty_5:
     pcb_smt_parts_eur: 23.00 # bare panel PCB ~EUR 20.5 + SMT parts $100.9*0.93/5 = EUR 18.8 (stock-2026-12-26.csv; NCN5130 EUR 11.7/u alone)
     jlc_setup_and_feeders_amortized_eur: 39.40 # Std 2-side setup+extra-design+stencil+51 feeders+handling $212*0.93/5 (JLCPCB fee page 2026-10-22)
-    hand_fit_parts_eur: 58.00 # REM3 ~EUR 22 (UNAVAILABLE 2026-12-26, ~13 wk) + TMR 2411 ~EUR 15 + XIAO EUR 6 + PST/PTS plugs ~EUR 10 + OLED ~EUR 4 + sockets/FFC/jumpers ~EUR 1 (est.)
-    hand_fit_parts_without_rem3_eur: 36.00 # if DALI rail unpowered / REM3 substituted or backordered
+    hand_fit_parts_eur: 25.00 # XIAO ~EUR 6 + sockets ~EUR 2 + LM5180 ~EUR 3 + TA7788-ALD ~EUR 6 + KF127S ~EUR 1.5 + PST/WAGO ~EUR 4 + OLED ~EUR 4 + FFC ~EUR 1 (est.)
     enclosure_eur: 15.00 # (est.)
     packaging_and_freight_eur: 8.00 # (est.)
     inbound_vat_and_duty_eur: 8.00 # 21% LT VAT on inbound + duty (est.)
     assembly_and_test_labor_eur: 17.50 # 35 min @ EUR 30/hr (est.)
     yield_scrap_eur: 8.50 # ~5.5% (est.)
-    landed_cogs_eur: 177.40 # with REM3; EUR 155.40 without REM3; total order cash ~EUR 890 / ~EUR 780 (est.)
-    gross_margin_pct: -7.5 # At EUR 165 ex-VAT with REM3; +5.8% without REM3
+    landed_cogs_eur: 144.40 # est. qty-5 landed; SMT parts figure pending post-J3-fix release regen
+    gross_margin_pct: 12.5 # At EUR 165 ex-VAT (est.); improve via cost-down levers below
 
   qty_50: # STALE - not recomputed 2026-12-26
     pcb_smt_parts_eur: 22.00 # (est.)
@@ -69,6 +69,6 @@ tiers:
     gross_margin_pct: 75.5 # High B2B & distributor margin once hand-fit modules are designed out
 
 cost_down_levers:
-  - "Replace $15 hand-fit TRACO TMR 2411 with Mornsun B2405S-2WR3 / SMT isolated converter (saves ~EUR 10/unit)"
   - "Migrate from socketed XIAO ESP32-C6 to bare ESP32-C6-MINI-1 SMT for qty >= 50 (saves ~EUR 5/unit + assembly time)"
   - "Evaluate standard Italtronic/Phoenix/CamdenBoss 1-2 DIN shell vs 3D printing at qty >= 50"
+  - "LM5180NGUR is Extended/hand-fit: at qty >= 50 evaluate SMT placement (WSON-8 EP is JLC-capable if stock returns) or a cheaper PSR controller"

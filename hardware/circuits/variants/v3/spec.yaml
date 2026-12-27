@@ -16,25 +16,26 @@ variants:
     boards: [main, ui]
 
 terminals:
-  dali:
+  field:
     board: main
     shoulder: top
-    poles: 2
-    pitch: 3.5
-    type: screw terminal (Kefa KF350-3.5-2P, LCSC C474892, THT), wire entry in the top face, M2 screw heads via right wall
-    labels: [DA, DA]
-  aux_dc:
-    board: main
-    shoulder: bottom
-    poles: 2
-    pitch: 5.75
-    type: knx-style plug, yellow/white (Phoenix PTS 0,5/2-PH-5,75 GY35YE)
-    labels: [AUX+, AUX-]  # 20-32 V; internal DALI supply and the AUX core converter
+    poles: 5
+    pitch: 5.08
+    type: screw terminal (Kefa KF127S-5.08-5P, LCSC C2974927, THT), wire entry in the top face, M2 screws via front holes
+    labels: [+24V, 0V, NC, DA, DA]
+    pin_map: {1: DA2, 2: DA1, 3: "NC spare (copper-free barrier gap)", 4: "0V (GND)", 5: "+24V raw input"}
   knx:
     board: main
     shoulder: bottom
     type: knx-bus-terminal-pins   # red/black plug (Phoenix PTS 0,5/2-PH-5,75 BKRD)
     labels: [KNX+, KNX-]
+
+dali_supply:
+  topology: "LM5180 PSR flyback + Coilcraft TA7788-ALD, ~17.0 V isolated (reinforced)"
+  current_rating: "max 160 mA for gear and input devices (guaranteed); the 64-gear
+    x 2 mA line is 128 mA; hardware limiter 163-185 mA"
+  note: "lead re-rate 2026-12: TA7788-ALD (reinforced, Isat 1.4 A) replaced
+    750318207; rated output reduced so full-load Ipk ~0.9 A stays below Isat"
 
 boards:
   main:
@@ -45,9 +46,9 @@ boards:
     z_front: 41.9
     max_outline: { width: 39.8, height: 78.0 }
     isolation:
-      - { between: [SELV-KNX, DALI], creepage_min: 5.5, bridged_by: [optocouplers] }
-      - { between: [SELV-AUX, DALI], creepage_min: 5.5, bridged_by: [isolated DC-DC] }
-      - { between: [SELV-KNX, SELV-AUX], creepage_min: 1.0, bridged_by: [supply-off optocoupler] }
+      - { between: [SELV-SYS, DALI], creepage_min: 5.5, bridged_by: [flyback transformer T1 (reinforced 8 mm), TLP383 optocouplers] }
+      - { between: [SELV-KNX, DALI], creepage_min: 5.5, bridged_by: [separate domains via SYS] }
+      - { between: [SELV-KNX, SELV-SYS], creepage_min: 1.5, bridged_by: [ISO7721 digital isolator, TLP383 SAVEB optocoupler] }
   ui:
     plane: parallel-to-front
     thickness: 1.2
@@ -58,7 +59,7 @@ boards:
       to: ui
       signals: [+3V3, GND, BTN_LADDER, LED_DATA, +5V, I2C_SDA, I2C_SCL, GND]
       refs: { main: J4, ui: J1 }
-      domain: SELV-KNX
+      domain: SELV-SYS
       type: ffc
       pins: 8
 
@@ -97,8 +98,9 @@ derived:
       note: RMT, WS2812B-MINI-V3J chain via 5 V buffer on UI
     dali_supply_off:
       pin: D1/GPIO1
-      net: DALI_SUPPLY_OFF
-      note: high switches the isolated DALI supply off via the CTRL optocoupler
+      net: DALI_PSU_EN
+      note: 'active-HIGH enable: drive high to power the DALI rail (default off, opposite
+        polarity of v2 DALI_SUPPLY_OFF)'
     button_ladder:
       pin: D2/GPIO2
       net: BTN_LADDER
@@ -113,74 +115,86 @@ derived:
       note: OLED on UI board
     knx_uart_tx:
       pin: D6/GPIO16
-      net: KNX_RXD
-      note: MCU TX -> NCN5130 SDI/RXD
+      net: KNX_RXD_SYS
+      note: MCU TX -> ISO7721 ch.A -> 1k -> NCN5130 SDI/RXD
     knx_uart_rx:
       pin: D7/GPIO17
-      net: KNX_TXD
-      note: NCN5130 SDO/TXD -> MCU RX
+      net: KNX_TXD_SYS
+      note: NCN5130 SDO/TXD -> ISO7721 ch.B -> MCU RX
     dali_rx:
       pin: D8/GPIO19
       net: DALI_RX
       note: RX optocoupler -> RMT RX
     ncn_saveb:
       pin: D9/GPIO20
-      net: NCN_SAVEB
-      note: NCN5130 SAVEB (open-collector)
+      net: KNX_SAVEB
+      note: 'NCN5130 SAVEB via TLP383 (same polarity: low = save request)'
     dali_tx:
       pin: D10/GPIO18
       net: DALI_TX
       note: RMT TX -> TX optocoupler
   net_classes:
     main:
-      SELV-KNX:
+      SELV-SYS:
       - GND
       - +3V3
+      - +5V
       - +5V_XIAO
+      - +24V
+      - VIN_RAW
+      - VIN_FUSED
+      - BUCK5_SW
       - BTN_LADDER
       - LED_DATA
       - I2C_SDA
       - I2C_SCL
-      - KNX_TXD
-      - KNX_RXD
+      - DALI_PSU_EN
+      - DALI_EN
+      - DALI_ENGATE
+      - KNX_TXD_SYS
+      - KNX_RXD_SYS
+      - KNX_SAVEB
       - DALI_TX
       - DALI_RX
-      - NCN_SAVEB
-      - DALI_SUPPLY_OFF
-      - BUCK5_SW
+      - Net-*
+      SELV-KNX:
+      - GNDK
       - +3V3_TRX
-      - +20V_SW
-      - VDDD
-      - VDDA
+      - KNX_TXD
+      - KNX_RXD
+      - NCN_SAVEB
+      - VFILT
+      - CCP
+      - CAV
       - CEQ1
       - CEQ2
+      - VSW1
+      - DC1_MON
       - XTAL1
       - XTAL2
-      - XSEL
-      - Net-*
+      - TX0
+      - FANIN
+      - SW
       KNX-Power:
       - KNX_P
       - KNX_P_PROT
       - VFILT
-      - +5V
-      - +5V_BUCK
-      - +5V_AUX
-      SELV-AUX:
-      - GNDA
-      - AUX_IN
-      - AUX_FUSED
-      - AUX_P
       DALI:
       - GNDD
       - DA1
       - DA2
       - DA_P
-      - DALI_ISO15V
-      - DALI_SUPPLY_SW
+      - DALI_ISO16V
+      - DALI_SEC
+      - DALI_FLY_SW
+      - DALI_LIM_GATE
+      - DALI_LIM_SA
+      - DALI_LIM_SB
+      - DALI_TRIP
+      - DALI_SENSE
       - DALI_BOOT
       - DALI_GATE
       - DALI_GATE_SW
-      - DALI_SENSE
       - RX_LIM_IN
     ui:
       SELV-KNX:

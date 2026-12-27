@@ -91,31 +91,37 @@
         "2": "OSC2"
       }
     },
-    "C135248": {
+    "C134067": {
       "record": {
-        "componentModelEn": "SMNR4012-4R7MT",
-        "componentBrandEn": "SXN(Shun Xiang Nuo Elec)",
-        "componentSpecificationEn": "SMD,4x4mm",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2108131530_SXN-Shun-Xiang-Nuo-Elec-SMNR4012-4R7MT_C135248.pdf",
+        "componentModelEn": "ATL431AIDBZR",
+        "componentBrandEn": "Texas Instruments",
+        "componentSpecificationEn": "SOT-23",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_1810010231_Texas-Instruments-ATL431AIDBZR_C134067.pdf",
         "componentLibraryType": "expand",
         "attributes": []
       },
-      "footprint": "IND-SMD_L4.0-W4.0_SMNR4012",
+      "footprint": "SOT-23-3_L2.9-W1.6-P1.90-LS2.8-BR",
       "pads": [
         [
-          "2",
-          1.5999459999999945,
-          -0.0
+          "1",
+          1.2350749999999306,
+          -0.9499599999999445
         ],
         [
-          "1",
-          -1.5999459999999945,
+          "2",
+          1.2350749999999306,
+          0.9499599999999445
+        ],
+        [
+          "3",
+          -1.2350750000000463,
           -0.0
         ]
       ],
       "pin_names": {
-        "2": "2",
-        "1": "1"
+        "1": "CATHODE",
+        "2": "REF",
+        "3": "ANODE"
       }
     },
     "C142747": {
@@ -137,6 +143,39 @@
         [
           "1",
           -1.8534380000000066,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      }
+    },
+    "C144579": {
+      "record": {
+        "componentModelEn": "AC0805FR-071RL",
+        "componentBrandEn": "YAGEO",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_YAGEO-AC0805FR-071RL_C144579.pdf",
+        "componentLibraryType": "expand",
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C144579",
+            "attribute_value_name": "1Ω"
+          }
+        ]
+      },
+      "footprint": "R0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
           -0.0
         ]
       ],
@@ -181,6 +220,33 @@
       "pin_names": {
         "1": "1",
         "2": "2"
+      }
+    },
+    "C148220": {
+      "record": {
+        "componentModelEn": "SMAJ22A",
+        "componentBrandEn": "Littelfuse",
+        "componentSpecificationEn": "DO-214AC(SMA)",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Littelfuse-SMAJ22A_C148220.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "SMA_L4.3-W2.6-LS5.2-RD",
+      "pads": [
+        [
+          "2",
+          2.1998940000000147,
+          -0.0
+        ],
+        [
+          "1",
+          -2.1998940000000147,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "C",
+        "2": "A"
       }
     },
     "C148222": {
@@ -241,44 +307,6 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
-    },
-    "C15008": {
-      "record": {
-        "componentModelEn": "CL31A107MQHNNNE",
-        "componentBrandEn": "Samsung Electro-Mechanics",
-        "componentSpecificationEn": "1206",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL31A107MQHNNNE_C15008.pdf",
-        "componentLibraryType": "base",
-        "attributes": [
-          {
-            "attribute_name_en": "Voltage Rating",
-            "component_code": "C15008",
-            "attribute_value_name": "6.3V"
-          },
-          {
-            "attribute_name_en": "Capacitance",
-            "component_code": "C15008",
-            "attribute_value_name": "100uF"
-          }
-        ]
-      },
-      "footprint": "C1206",
-      "pads": [
-        [
-          "2",
-          1.5925799999999954,
-          -0.0
-        ],
-        [
-          "1",
-          -1.5925799999999954,
-          -0.0
-        ]
-      ],
-      "pin_names": {
-        "1": "1",
-        "2": "2"
       }
     },
     "C15127": {
@@ -390,6 +418,33 @@
         "1": "1"
       }
     },
+    "C16015": {
+      "record": {
+        "componentModelEn": "SS36",
+        "componentBrandEn": "MDD(Microdiode Semiconductor)",
+        "componentSpecificationEn": "SMA(DO-214AC)",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2408051031_MDD-Microdiode-Semiconductor-SS36_C16015.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "SMA_L4.3-W2.6-LS5.2-RD",
+      "pads": [
+        [
+          "2",
+          2.1998940000000147,
+          -0.0
+        ],
+        [
+          "1",
+          -2.1998940000000147,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "A",
+        "1": "K"
+      }
+    },
     "C1622": {
       "record": {
         "componentModelEn": "CL10B473KB8NNNC",
@@ -428,6 +483,93 @@
         "2": "2"
       }
     },
+    "C167838": {
+      "record": {
+        "componentModelEn": "FNR4020S220MT",
+        "componentBrandEn": "cjiang (Changjiang Microelectronics Tech)",
+        "componentSpecificationEn": "SMD,4x4mm",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_cjiang--Changjiang-Microelectronics-Tech-FNR4020S220MT_C167838.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "IND-SMD_L4.0-W4.0_FNR40XXS",
+      "pads": [
+        [
+          "1",
+          -1.5001239999999871,
+          -0.0
+        ],
+        [
+          "2",
+          1.5001240000001026,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      }
+    },
+    "C173429": {
+      "record": {
+        "componentModelEn": "BZT52C12",
+        "componentBrandEn": "MDD(Microdiode Semiconductor)",
+        "componentSpecificationEn": "SOD-123",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2407261727_MDD-Microdiode-Semiconductor-BZT52C12_C173429.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "SOD-123_L2.7-W1.6-LS3.7-RD",
+      "pads": [
+        [
+          "2",
+          1.6350995999999487,
+          -0.0
+        ],
+        [
+          "1",
+          -1.6350995999999487,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "A",
+        "1": "K"
+      }
+    },
+    "C17408": {
+      "record": {
+        "componentModelEn": "0805W8F1000T5E",
+        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2411221126_UNI-ROYAL-Uniroyal-Elec-0805W8F1000T5E_C17408.pdf",
+        "componentLibraryType": "base",
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C17408",
+            "attribute_value_name": "100Ω"
+          }
+        ]
+      },
+      "footprint": "R0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      }
+    },
     "C17414": {
       "record": {
         "componentModelEn": "0805W8F1002T5E",
@@ -440,6 +582,138 @@
             "attribute_name_en": "Resistance",
             "component_code": "C17414",
             "attribute_value_name": "10kΩ"
+          }
+        ]
+      },
+      "footprint": "R0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      }
+    },
+    "C17431": {
+      "record": {
+        "componentModelEn": "0805W8F1212T5E",
+        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010216_UNI-ROYAL-Uniroyal-Elec-0805W8F1212T5E_C17431.pdf",
+        "componentLibraryType": "expand",
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C17431",
+            "attribute_value_name": "12.1kΩ"
+          }
+        ]
+      },
+      "footprint": "R0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      }
+    },
+    "C17460": {
+      "record": {
+        "componentModelEn": "0805W8F1403T5E",
+        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010216_UNI-ROYAL-Uniroyal-Elec-0805W8F1403T5E_C17460.pdf",
+        "componentLibraryType": "expand",
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C17460",
+            "attribute_value_name": "140kΩ"
+          }
+        ]
+      },
+      "footprint": "R0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      }
+    },
+    "C17470": {
+      "record": {
+        "componentModelEn": "0805W8F1503T5E",
+        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010216_UNI-ROYAL-Uniroyal-Elec-0805W8F1503T5E_C17470.pdf",
+        "componentLibraryType": "base",
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C17470",
+            "attribute_value_name": "150kΩ"
+          }
+        ]
+      },
+      "footprint": "R0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      }
+    },
+    "C17501": {
+      "record": {
+        "componentModelEn": "0805W8F1803T5E",
+        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010216_UNI-ROYAL-Uniroyal-Elec-0805W8F1803T5E_C17501.pdf",
+        "componentLibraryType": "expand",
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C17501",
+            "attribute_value_name": "180kΩ"
           }
         ]
       },
@@ -494,6 +768,105 @@
         "1": "1"
       }
     },
+    "C17514": {
+      "record": {
+        "componentModelEn": "0805W8F1004T5E",
+        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010200_UNI-ROYAL-Uniroyal-Elec-0805W8F1004T5E_C17514.pdf",
+        "componentLibraryType": "base",
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C17514",
+            "attribute_value_name": "1MΩ"
+          }
+        ]
+      },
+      "footprint": "R0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      }
+    },
+    "C17560": {
+      "record": {
+        "componentModelEn": "0805W8F2202T5E",
+        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010200_UNI-ROYAL-Uniroyal-Elec-0805W8F2202T5E_C17560.pdf",
+        "componentLibraryType": "base",
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C17560",
+            "attribute_value_name": "22kΩ"
+          }
+        ]
+      },
+      "footprint": "R0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      }
+    },
+    "C17593": {
+      "record": {
+        "componentModelEn": "0805W8F2702T5E",
+        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010200_UNI-ROYAL-Uniroyal-Elec-0805W8F2702T5E_C17593.pdf",
+        "componentLibraryType": "base",
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C17593",
+            "attribute_value_name": "27kΩ"
+          }
+        ]
+      },
+      "footprint": "R0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      }
+    },
     "C17630": {
       "record": {
         "componentModelEn": "0805W8F3300T5E",
@@ -525,6 +898,44 @@
       "pin_names": {
         "2": "2",
         "1": "1"
+      }
+    },
+    "C176664": {
+      "record": {
+        "componentModelEn": "VEJ101M1ETR-0607",
+        "componentBrandEn": "Lelon",
+        "componentSpecificationEn": "SMD,D6.3xL7.7mm",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Lelon-VEJ101M1ETR-0607_C176664.pdf",
+        "componentLibraryType": "expand",
+        "attributes": [
+          {
+            "attribute_name_en": "Voltage Rating",
+            "component_code": "C176664",
+            "attribute_value_name": "25V"
+          },
+          {
+            "attribute_name_en": "Capacitance",
+            "component_code": "C176664",
+            "attribute_value_name": "100uF"
+          }
+        ]
+      },
+      "footprint": "CAP-SMD_BD6.3-L6.6-W6.6-RD",
+      "pads": [
+        [
+          "2",
+          -2.5549860000000497,
+          -0.0
+        ],
+        [
+          "1",
+          2.5549860000000497,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2"
       }
     },
     "C17673": {
@@ -593,18 +1004,18 @@
         "1": "1"
       }
     },
-    "C17737": {
+    "C17713": {
       "record": {
-        "componentModelEn": "0805W8F5102T5E",
+        "componentModelEn": "0805W8F4702T5E",
         "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
         "componentSpecificationEn": "0805",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010200_UNI-ROYAL-Uniroyal-Elec-0805W8F5102T5E_C17737.pdf",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010200_UNI-ROYAL-Uniroyal-Elec-0805W8F4702T5E_C17713.pdf",
         "componentLibraryType": "base",
         "attributes": [
           {
             "attribute_name_en": "Resistance",
-            "component_code": "C17737",
-            "attribute_value_name": "51kΩ"
+            "component_code": "C17713",
+            "attribute_value_name": "47kΩ"
           }
         ]
       },
@@ -690,72 +1101,6 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
-    },
-    "C17945": {
-      "record": {
-        "componentModelEn": "1206W4F330KT5E",
-        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
-        "componentSpecificationEn": "1206",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F330KT5E_C17945.pdf",
-        "componentLibraryType": "expand",
-        "attributes": [
-          {
-            "attribute_name_en": "Resistance",
-            "component_code": "C17945",
-            "attribute_value_name": "3.3Ω"
-          }
-        ]
-      },
-      "footprint": "R1206",
-      "pads": [
-        [
-          "2",
-          1.4787880000000295,
-          -0.0
-        ],
-        [
-          "1",
-          -1.4787880000000295,
-          -0.0
-        ]
-      ],
-      "pin_names": {
-        "2": "2",
-        "1": "1"
-      }
-    },
-    "C181147": {
-      "record": {
-        "componentModelEn": "BC857C",
-        "componentBrandEn": "Guangdong Hottech",
-        "componentSpecificationEn": "SOT-23",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_1811121711_Guangdong-Hottech-BC857C_C181147.pdf",
-        "componentLibraryType": "expand",
-        "attributes": []
-      },
-      "footprint": "SOT-23-3_L2.9-W1.6-P1.90-LS2.8-BR",
-      "pads": [
-        [
-          "1",
-          1.2350749999999306,
-          -0.9499599999999445
-        ],
-        [
-          "2",
-          1.2350749999999306,
-          0.9499599999999445
-        ],
-        [
-          "3",
-          -1.2350750000000463,
-          -0.0
-        ]
-      ],
-      "pin_names": {
-        "1": "B",
-        "3": "C",
-        "2": "E"
       }
     },
     "C22371519": {
@@ -884,37 +1229,31 @@
         "1": "K"
       }
     },
-    "C25271": {
+    "C2482": {
       "record": {
-        "componentModelEn": "0805W8F100KT5E",
-        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
-        "componentSpecificationEn": "0805",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2205311845_UNI-ROYAL-Uniroyal-Elec-0805W8F100KT5E_C25271.pdf",
-        "componentLibraryType": "base",
-        "attributes": [
-          {
-            "attribute_name_en": "Resistance",
-            "component_code": "C25271",
-            "attribute_value_name": "1Ω"
-          }
-        ]
+        "componentModelEn": "SS110",
+        "componentBrandEn": "MDD(Microdiode Semiconductor)",
+        "componentSpecificationEn": "SMA(DO-214AC)",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2407101109_MDD-Microdiode-Semiconductor-SS110_C2482.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
       },
-      "footprint": "R0805",
+      "footprint": "SMA_L4.3-W2.6-LS5.2-RD",
       "pads": [
         [
           "2",
-          0.9999979999999742,
+          2.1998940000000147,
           -0.0
         ],
         [
           "1",
-          -0.9999979999999742,
+          -2.1998940000000147,
           -0.0
         ]
       ],
       "pin_names": {
-        "2": "2",
-        "1": "1"
+        "2": "A",
+        "1": "K"
       }
     },
     "C25478": {
@@ -1077,6 +1416,102 @@
         "6": "VOUT"
       }
     },
+    "C2931912": {
+      "record": {
+        "componentModelEn": "SCT2601TVBR",
+        "componentBrandEn": "SCT",
+        "componentSpecificationEn": "TSOT-23-6",
+        "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2201121530_SCT-SCT2601TVBR_C2931912.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "TSOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
+      "pads": [
+        [
+          "6",
+          -0.9499600000000024,
+          1.1999976000000008
+        ],
+        [
+          "4",
+          0.9499600000000024,
+          1.1999976000000008
+        ],
+        [
+          "3",
+          0.9499600000000024,
+          -1.1999976000000008
+        ],
+        [
+          "2",
+          0.0,
+          -1.1999976000000008
+        ],
+        [
+          "1",
+          -0.9499600000000024,
+          -1.1999976000000008
+        ],
+        [
+          "5",
+          0.0,
+          1.1999976000000008
+        ]
+      ],
+      "pin_names": {
+        "1": "BST",
+        "2": "GND",
+        "3": "FB",
+        "4": "EN",
+        "5": "VIN",
+        "6": "SW"
+      }
+    },
+    "C2974927": {
+      "record": {
+        "componentModelEn": "KF127S-5.08-5P",
+        "componentBrandEn": "Cixi Kefa Elec",
+        "componentSpecificationEn": "Plugin,P=5.08mm",
+        "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2203031730_Cixi-Kefa-Elec-KF127S-5-08-5P_C2974927.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "CONN-TH_5P-P5.08-KF127S-5.08-5P",
+      "pads": [
+        [
+          "3",
+          0.0,
+          -0.0
+        ],
+        [
+          "2",
+          -5.08,
+          -0.0
+        ],
+        [
+          "1",
+          -10.16,
+          -0.0
+        ],
+        [
+          "4",
+          5.08,
+          -0.0
+        ],
+        [
+          "5",
+          10.16,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "4": "4",
+        "5": "5"
+      }
+    },
     "C3002263": {
       "record": {
         "componentModelEn": "TLP383(D4BLLTL,E",
@@ -1114,6 +1549,102 @@
         "4": "EM",
         "3": "CAT",
         "1": "AN"
+      }
+    },
+    "C33216": {
+      "record": {
+        "componentModelEn": "AOD444",
+        "componentBrandEn": "Alpha & Omega Semicon",
+        "componentSpecificationEn": "TO-252",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_1809201816_Alpha---Omega-Semicon-AOD444_C33216.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "TO-252-2_L6.6-W6.1-P4.57-LS9.9-TL-CW",
+      "pads": [
+        [
+          "2",
+          3.291967000000035,
+          -0.0
+        ],
+        [
+          "1",
+          -3.2919669999999774,
+          2.2727919999999946
+        ],
+        [
+          "3",
+          -3.2919669999999774,
+          -2.2727919999999946
+        ]
+      ],
+      "pin_names": {
+        "2": "D",
+        "1": "G",
+        "3": "S"
+      }
+    },
+    "C366164": {
+      "record": {
+        "componentModelEn": "ISO7721DR",
+        "componentBrandEn": "Texas Instruments",
+        "componentSpecificationEn": "SOIC-8",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_1912111437_Texas-Instruments-ISO7721DR_C366164.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL",
+      "pads": [
+        [
+          "1",
+          -1.905,
+          -2.705100000000023
+        ],
+        [
+          "2",
+          -0.635,
+          -2.705100000000023
+        ],
+        [
+          "3",
+          0.635,
+          -2.705100000000023
+        ],
+        [
+          "4",
+          1.905,
+          -2.705100000000023
+        ],
+        [
+          "8",
+          -1.905,
+          2.705100000000023
+        ],
+        [
+          "7",
+          -0.635,
+          2.705100000000023
+        ],
+        [
+          "6",
+          0.635,
+          2.705100000000023
+        ],
+        [
+          "5",
+          1.905,
+          2.705100000000023
+        ]
+      ],
+      "pin_names": {
+        "1": "VCC1",
+        "2": "OUTA",
+        "3": "INB",
+        "4": "GND1",
+        "5": "GND2",
+        "6": "OUTB",
+        "7": "INA",
+        "8": "VCC2"
       }
     },
     "C4328": {
@@ -1185,6 +1716,33 @@
       "pin_names": {
         "1": "1",
         "2": "2"
+      }
+    },
+    "C44763": {
+      "record": {
+        "componentModelEn": "US1J-E3/61T",
+        "componentBrandEn": "Vishay Intertech",
+        "componentSpecificationEn": "SMA(DO-214AC)",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_1809301813_Vishay-Intertech-US1J-E3-61T_C44763.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "SMA_L4.3-W2.6-LS5.2-RD",
+      "pads": [
+        [
+          "2",
+          2.1998940000000147,
+          -0.0
+        ],
+        [
+          "1",
+          -2.1998940000000147,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "A",
+        "1": "C"
       }
     },
     "C45783": {
@@ -1262,33 +1820,6 @@
         "2": "AC",
         "3": "-",
         "4": "AC"
-      }
-    },
-    "C474892": {
-      "record": {
-        "componentModelEn": "KF350-3.5-2P",
-        "componentBrandEn": "Cixi Kefa Elec",
-        "componentSpecificationEn": "Plugin,P=3.5mm",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2303171000_Cixi-Kefa-Elec-KF350-3-5-2P_C474892.pdf",
-        "componentLibraryType": "expand",
-        "attributes": []
-      },
-      "footprint": "CONN-TH_P3.50_KF350-3.5-2P",
-      "pads": [
-        [
-          "1",
-          -1.7499329999999418,
-          -0.0
-        ],
-        [
-          "2",
-          1.7499330000000572,
-          -0.0
-        ]
-      ],
-      "pin_names": {
-        "1": "1",
-        "2": "2"
       }
     },
     "C48532769": {
@@ -1665,12 +2196,50 @@
         "41": "EP"
       }
     },
-    "C52817175": {
+    "C52278": {
       "record": {
-        "componentModelEn": "TLV803MDBZR-TP",
-        "componentBrandEn": "TECH PUBLIC",
+        "componentModelEn": "0805B103K500NT",
+        "componentBrandEn": "FH (Guangdong Fenghua Advanced Tech)",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_FH--Guangdong-Fenghua-Advanced-Tech-0805B103K500NT_C52278.pdf",
+        "componentLibraryType": "expand",
+        "attributes": [
+          {
+            "attribute_name_en": "Voltage Rating",
+            "component_code": "C52278",
+            "attribute_value_name": "50V"
+          },
+          {
+            "attribute_name_en": "Capacitance",
+            "component_code": "C52278",
+            "attribute_value_name": "10nF"
+          }
+        ]
+      },
+      "footprint": "C0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      }
+    },
+    "C549472": {
+      "record": {
+        "componentModelEn": "BC847B,235",
+        "componentBrandEn": "Nexperia",
         "componentSpecificationEn": "SOT-23",
-        "dataManualUrl": null,
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2407250951_Nexperia-BC847B-235_C549472.pdf",
         "componentLibraryType": "expand",
         "attributes": []
       },
@@ -1693,42 +2262,9 @@
         ]
       ],
       "pin_names": {
-        "1": "GND",
-        "2": "RESET#",
-        "3": "VCC"
-      }
-    },
-    "C551530": {
-      "record": {
-        "componentModelEn": "MJD45H11J",
-        "componentBrandEn": "Nexperia",
-        "componentSpecificationEn": "DPAK",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2006101339_Nexperia-MJD45H11J_C551530.pdf",
-        "componentLibraryType": "expand",
-        "attributes": []
-      },
-      "footprint": "DPAK-3_L6.6-W6.1-P2.28-LS9.9-BR",
-      "pads": [
-        [
-          "1",
-          3.4277299999999724,
-          -2.2900640000000196
-        ],
-        [
-          "3",
-          3.4277299999999724,
-          2.2900640000000196
-        ],
-        [
-          "2",
-          -3.427730000000088,
-          -0.0
-        ]
-      ],
-      "pin_names": {
-        "3": "E",
         "1": "B",
-        "2": "C"
+        "3": "C",
+        "2": "E"
       }
     },
     "C57668": {
@@ -1761,6 +2297,39 @@
       "pin_names": {
         "1": "1",
         "3": "3",
+        "2": "2"
+      }
+    },
+    "C620679": {
+      "record": {
+        "componentModelEn": "1210W2F300JT5E",
+        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
+        "componentSpecificationEn": "1210",
+        "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2205311816_UNI-ROYAL-Uniroyal-Elec-1210W2F300JT5E_C620679.pdf",
+        "componentLibraryType": "expand",
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C620679",
+            "attribute_value_name": "30Ω"
+          }
+        ]
+      },
+      "footprint": "R1210",
+      "pads": [
+        [
+          "2",
+          1.4411959999999944,
+          -0.0
+        ],
+        [
+          "1",
+          -1.4411959999999944,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
         "2": "2"
       }
     },
@@ -1800,45 +2369,6 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
-    },
-    "C66690": {
-      "record": {
-        "componentModelEn": "2.54-2*2PPin",
-        "componentBrandEn": "BOOMELE(Boom Precision Elec)",
-        "componentSpecificationEn": "Plugin,P=2.54mm",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2311291718_BOOMELE-Boom-Precision-Elec-2-54-2-2P_C66690.pdf",
-        "componentLibraryType": "expand",
-        "attributes": []
-      },
-      "footprint": "HDR-TH_4P-P2.54-V-M-R2-C2-S2.54-1",
-      "pads": [
-        [
-          "1",
-          -1.27,
-          -1.27
-        ],
-        [
-          "2",
-          -1.27,
-          1.27
-        ],
-        [
-          "3",
-          1.27,
-          -1.27
-        ],
-        [
-          "4",
-          1.27,
-          1.27
-        ]
-      ],
-      "pin_names": {
-        "1": "1",
-        "2": "2",
-        "3": "3",
-        "4": "4"
       }
     },
     "C67274": {
@@ -1946,55 +2476,31 @@
         "5": "VCC"
       }
     },
-    "C7525409": {
+    "C81598": {
       "record": {
-        "componentModelEn": "SGM61410XN6G(TOKMAS)",
-        "componentBrandEn": "Tokmas",
-        "componentSpecificationEn": "TSOT-23-6",
-        "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2308171737_Tokmas-SGM61410XN6G-TOKMAS_C7525409.pdf",
-        "componentLibraryType": "expand",
+        "componentModelEn": "1N4148W",
+        "componentBrandEn": "ST(Semtech)",
+        "componentSpecificationEn": "SOD-123",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_1811061725_ST-Semtech-1N4148W_C81598.pdf",
+        "componentLibraryType": "base",
         "attributes": []
       },
-      "footprint": "TSOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+      "footprint": "SOD-123F_L2.7-W1.6-LS3.8-RD",
       "pads": [
         [
-          "1",
-          1.200022999999951,
-          -0.9499599999999445
-        ],
-        [
           "2",
-          1.200022999999951,
+          1.7349470000000073,
           -0.0
         ],
         [
-          "3",
-          1.200022999999951,
-          0.9499599999999445
-        ],
-        [
-          "4",
-          -1.2000230000000665,
-          0.9499599999999445
-        ],
-        [
-          "5",
-          -1.2000230000000665,
+          "1",
+          -1.7349470000000073,
           -0.0
-        ],
-        [
-          "6",
-          -1.2000230000000665,
-          -0.9499599999999445
         ]
       ],
       "pin_names": {
-        "1": "BST",
-        "2": "GND",
-        "3": "FB",
-        "4": "EN",
-        "5": "VIN",
-        "6": "SW"
+        "2": "A",
+        "1": "K"
       }
     },
     "C8545": {
@@ -2030,33 +2536,6 @@
         "2": "S"
       }
     },
-    "C8598": {
-      "record": {
-        "componentModelEn": "B5819W SL",
-        "componentBrandEn": "Jiangsu Changjing Electronics Technology Co., Ltd.",
-        "componentSpecificationEn": "SOD-123",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Jiangsu-Changjing-Electronics-Technology-Co---Ltd--B5819W-SL_C8598.pdf",
-        "componentLibraryType": "base",
-        "attributes": []
-      },
-      "footprint": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-      "pads": [
-        [
-          "2",
-          1.700021999999996,
-          -0.0
-        ],
-        [
-          "1",
-          -1.700021999999996,
-          -0.0
-        ]
-      ],
-      "pin_names": {
-        "1": "-",
-        "2": "+"
-      }
-    },
     "C91047": {
       "record": {
         "componentModelEn": "SWPA6045S221MT",
@@ -2082,6 +2561,44 @@
       "pin_names": {
         "2": "2",
         "1": "1"
+      }
+    },
+    "C98195": {
+      "record": {
+        "componentModelEn": "CL21B475KAFNNNE",
+        "componentBrandEn": "Samsung Electro-Mechanics",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL21B475KAFNNNE_C98195.pdf",
+        "componentLibraryType": "expand",
+        "attributes": [
+          {
+            "attribute_name_en": "Voltage Rating",
+            "component_code": "C98195",
+            "attribute_value_name": "25V"
+          },
+          {
+            "attribute_name_en": "Capacitance",
+            "component_code": "C98195",
+            "attribute_value_name": "4.7uF"
+          }
+        ]
+      },
+      "footprint": "C0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2"
       }
     },
     "C9900124963": {

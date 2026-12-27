@@ -6,7 +6,7 @@
 namespace gateway::diagnostics {
 namespace {
 
-constexpr std::array<ErrorDescriptor, 23> catalog{{
+constexpr std::array<ErrorDescriptor, 24> catalog{{
     {ErrorCode::None, "OK", "No Error", "Normal operation with no fault condition.", "None required."},
     {ErrorCode::DaliBusShort, "DALI_BUS_SHORT", "DALI Bus Short Circuit",
      "The DALI bus line (DA+/DA-) was held below the logic low threshold continuously for >50 ms.",
@@ -41,6 +41,9 @@ constexpr std::array<ErrorDescriptor, 23> catalog{{
     {ErrorCode::DaliAddressingFailed, "DALI_ADDRESSING_FAILED", "DALI Commissioning / Addressing Failed",
      "Binary search or short-address verification failed during DALI commissioning or replacement.",
      "Ensure all ballasts are powered, no bus collisions exist, and retry commissioning."},
+    {ErrorCode::DaliExternalSupply, "DALI_EXTERNAL_SUPPLY", "External DALI Bus Supply Detected",
+     "The DALI line is powered while the internal supply is off; internal supply stays disabled.",
+     "Informational: remove the external DALI PSU to let the internal supply take over."},
     {ErrorCode::KnxBusPowerLoss, "KNX_BUS_POWER_LOSS", "KNX Bus Voltage Dropping (SAVEB)",
      "NCN5130 SAVEB asserted (VFILT < 14 V); emergency state flush executed.",
      "Check KNX 30 V bus choke supply and red/black terminal connection."},

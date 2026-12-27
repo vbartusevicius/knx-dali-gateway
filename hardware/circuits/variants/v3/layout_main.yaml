@@ -1,231 +1,227 @@
 # V3 main board, 4 layers, 1.2 mm, two-sided vertical PCB along the left wall
 # of the 1-DIN case (39.8 x 78.0 mm, enclosure x -5.4..-4.2, y 1.5..79.5,
-# z 2.1..41.9, plus a 10.3 x 41.4 mm tongue into the front protrusion). All hidden sub-boards are consolidated onto this two-sided
-# board: tall parts on the front (+x, 11.6 mm clearance to the right wall),
-# low SMD parts (<= 1.8 mm) on the back (-x, 2.0 mm clearance to the left wall,
-# inside the shadow of the THT solder tails).
+# z 2.1..41.9). Tall parts on the front (+x); on the back only parts up to
+# 1.7 mm (2.0 mm to the cover's left wall minus 0.3 mm air).
+#
+# Domains: KNX bottom left; SYS (24 V in, flyback primary) in the top left
+# column, a corridor at y 40..44 and the MCU field at the bottom right; DALI
+# the rest of the top and right side. J3 spans the DALI|SYS barrier with its
+# missing pole; T1 and the optos U8/U9/U10 bridge it, U3/U4 bridge KNX|SYS.
 
 frame:
   size: { x: 39.8, y: 78.0 }
-  # Tongue x -10.3..0, y 37.3..59.7 reaches into the front protrusion (enclosure
-  # z 41.9..52.2: 0.2 mm inside its walls, 0.5 mm behind the UI board's parts)
-  # and carries the 2 W AUX converter U9; below it only a 1.4 mm strip
-  # (x -1.4..0, y 18.3..37.3) for the AUX feed, so the UI cable has the space
-  outline: [[0.0, 0.0], [39.8, 0.0], [39.8, 78.0], [0.0, 78.0], [0.0, 59.7], [-10.3, 59.7], [-10.3, 37.3], [-1.4, 37.3], [-1.4, 18.3], [0.0, 18.3]]
+  outline: [[0.0, 0.0], [39.8, 0.0], [39.8, 78.0], [0.0, 78.0]]
   copper_layers: 4
   thickness: 1.2
   min_drill: 0.2
   min_track: 0.12
   edge_clearance: 0.3
   silk_inside: true
-  fine_pitch_power_pads: [U1, U2, J4, Q2, Q3]
-  raised_modules: [U8]
+  fine_pitch_power_pads: [U1, U2, J4, U5]
+  raised_modules: [U12]
   plane_layers: [In1.Cu]
-  domains: [SELV-KNX, DALI, SELV-AUX]
+  domains: [SELV-KNX, SELV-SYS, DALI]
   domain_regions:
     SELV-KNX:
-      - { x0: 2.5,  y0: 4.4,  x1: 13.8, y1: 22.0 }
-      - { x0: 1.7,  y0: 22.0, x1: 12.8, y1: 42.0 }
-      - { x0: -6.6, y0: 40.4, x1: 1.7,  y1: 42.0 }    # tongue and front edge below the DALI keep-out
-      - { x0: -6.6, y0: 42.0, x1: -3.8, y1: 46.0 }    # U9 output pins 6/7
-      - { x0: 12.8, y0: 10.5, x1: 18.5, y1: 42.0 }
-      - { x0: 18.5, y0: 10.5, x1: 37.2, y1: 36.8 }
-    SELV-AUX:
-      - { x0: 14.8, y0: 0.0,  x1: 39.8, y1: 9.5 }     # J2, F1, D3, D4 (D3/D4 beside F1)
-      - { x0: 0.0,  y0: 0.0,  x1: 14.8, y1: 3.4 }     # AUX corridor along the bottom edge
-      - { x0: 0.0,  y0: 3.4,  x1: 1.5,  y1: 18.3 }    # ... up the front edge
-      - { x0: -1.4, y0: 18.3, x1: 1.5,  y1: 20.0 }    # ... onto the strip below U9
-      - { x0: -1.4, y0: 20.0, x1: 0.0,  y1: 37.3 }    # ... up the strip
-      - { x0: -10.3, y0: 37.3, x1: 0.0, y1: 38.4 }    # ... along the tongue's lower edge
-      - { x0: -10.3, y0: 38.4, x1: -8.6, y1: 48.0 }   # ... and its outer edge
-      - { x0: -10.3, y0: 48.0, x1: -3.8, y1: 59.7 }   # U9 input pins 1/2, C20
-      - { x0: 38.2, y0: 9.5,  x1: 39.8, y1: 37.8 }
-      - { x0: 20.5, y0: 37.8, x1: 39.8, y1: 53.5 }
+      - { x0: 0, y0: 0, x1: 11.6, y1: 38.5 }
+      - { x0: 11.6, y0: 0, x1: 15.5, y1: 24.9 }
+    SELV-SYS:
+      - { x0: 17.1, y0: 0, x1: 39.8, y1: 21.5 }
+      - { x0: 17.1, y0: 21.5, x1: 24.5, y1: 30.8 }
+      - { x0: 13.2, y0: 26.4, x1: 24.5, y1: 30.8 }
+      - { x0: 13.2, y0: 26.4, x1: 19.5, y1: 44 }
+      - { x0: 0, y0: 40.1, x1: 19.5, y1: 44 }
+      - { x0: 0, y0: 40.1, x1: 10.7, y1: 78 }
     DALI:
-      - { x0: 0.0,  y0: 47.5, x1: 15.0, y1: 78.0 }
-      - { x0: 15.0, y0: 59.0, x1: 39.8, y1: 78.0 }
-  isolators: [U3, U4, U5, U6, U9]
-  power_nets: [KNX_P, KNX_P_PROT, VFILT, +5V, +5V_XIAO, +5V_BUCK, +5V_AUX,
-               AUX_IN, AUX_FUSED, AUX_P, DA1, DA2, DA_P, DALI_ISO15V, DALI_SUPPLY_SW,
-               DALI_BOOT, DALI_SENSE]
-  slots:
-    - { x0: 2.7, y0: 43.0, x1: 5.7,  y1: 47.0 }
-    - { x0: 9.7, y0: 43.0, x1: 12.7, y1: 47.0 }
+      - { x0: 16.2, y0: 49.5, x1: 39.8, y1: 78 }
+      - { x0: 25, y0: 35.9, x1: 39.8, y1: 49.5 }
+      - { x0: 30, y0: 27.9, x1: 39.8, y1: 35.9 }
+  isolators: [T1, U3, U4, U8, U9, U10]
+  power_nets: [+24V, VIN_RAW, VIN_FUSED, +5V, +5V_XIAO, +3V3, +3V3_TRX,
+               KNX_P, KNX_P_PROT, VFILT, DA1, DA2, DA_P, DALI_ISO16V, DALI_SEC,
+               DALI_VISO_RTN, DALI_LIM_SA, DALI_LIM_SB, DALI_SENSE, DALI_FLY_SW, BUCK5_SW]
+  slots: []
   copper_keepout:
-    - { x0: 0.5,  y0: 42.0, x1: 15.0, y1: 47.5 }    # SELV-KNX | DALI (5.5 mm, reinforced)
-    - { x0: 15.0, y0: 42.0, x1: 20.5, y1: 59.0 }    # DALI | SELV-KNX/AUX (5.5 mm, reinforced)
-    - { x0: 20.5, y0: 53.5, x1: 39.3, y1: 59.0 }    # SELV-AUX | DALI, under the DC-DC (5.5 mm, reinforced)
-    - { x0: 13.8, y0: 4.4,  x1: 14.8, y1: 10.5 }    # SELV-KNX | SELV-AUX at bottom plugs (1 mm, functional)
-    - { x0: 14.8, y0: 9.5,  x1: 38.2, y1: 10.5 }    # SELV-KNX | SELV-AUX above J2/F1/D3/D4 (1 mm, functional)
-    - { x0: 37.2, y0: 10.5, x1: 38.2, y1: 37.8 }    # SELV-KNX | SELV-AUX rear strip (1 mm, functional)
-    - { x0: 1.5,  y0: 3.4,  x1: 14.8, y1: 4.4 }     # SELV-KNX | AUX corridor, bottom edge (1 mm, functional)
-    - { x0: 1.5,  y0: 4.4,  x1: 2.5,  y1: 22.0 }    # SELV-KNX | AUX corridor, front edge (1 mm, functional)
-    - { x0: 0.0,  y0: 20.0, x1: 1.7,  y1: 38.4 }    # SELV-KNX | AUX corridor, strip (2 mm)
-    - { x0: -8.6, y0: 38.4, x1: 1.7,  y1: 40.4 }    # SELV-KNX | AUX corridor, tongue lower edge (2 mm)
-    - { x0: -8.6, y0: 40.4, x1: -6.6, y1: 48.0 }    # SELV-KNX | AUX corridor, tongue outer edge (2 mm)
-    - { x0: -6.6, y0: 46.0, x1: -3.8, y1: 48.0 }    # U9 output | input pins (2 mm)
-    - { x0: -3.8, y0: 42.0, x1: 2.4,  y1: 63.5 }    # tongue SELV | DALI (6 mm)
-    - { x0: 18.5, y0: 36.8, x1: 37.2, y1: 37.8 }    # SELV-KNX | SELV-AUX above U8 (1 mm, functional)
+    - { x0: 10.7, y0: 44, x1: 16.2, y1: 77.7 }    # DALI | SELV-SYS under T1 and the free pole of J3 (5.5 mm, reinforced)
+    - { x0: 10.7, y0: 44, x1: 25, y1: 49.5 }    # DALI | SELV-SYS corridor (5.5 mm, reinforced)
+    - { x0: 19.5, y0: 30.8, x1: 25, y1: 49.5 }    # DALI | SELV-SYS under U9 and U10 (5.5 mm, reinforced)
+    - { x0: 24.5, y0: 21.5, x1: 30, y1: 35.9 }    # DALI | SELV-SYS (5.5 mm, reinforced)
+    - { x0: 30, y0: 21.5, x1: 39.5, y1: 27.9 }    # DALI | SELV-SYS under U8 (6.4 mm, reinforced)
+    - { x0: 0.3, y0: 38.5, x1: 13.2, y1: 40.1 }    # SELV-KNX | SELV-SYS under U4 (1.6 mm, functional)
+    - { x0: 11.6, y0: 24.9, x1: 13.2, y1: 40.1 }    # SELV-KNX | SELV-SYS (1.6 mm, functional)
+    - { x0: 11.6, y0: 24.9, x1: 17.1, y1: 26.4 }    # SELV-KNX | SELV-SYS (1.5 mm, functional)
+    - { x0: 15.5, y0: 0.3, x1: 17.1, y1: 26.4 }    # SELV-KNX | SELV-SYS under U3 (1.6 mm, functional)
   pours:
-    - { net: GND,  layers: [In1.Cu], region: { x0: 2.7,  y0: 4.6,  x1: 12.5, y1: 41.7 } }
-    - { net: GND,  layers: [In1.Cu], region: { x0: 1.9,  y0: 22.2, x1: 4.2,  y1: 41.7 }, priority: 1 }
-    - { net: GND,  layers: [In1.Cu], region: { x0: -6.4, y0: 40.6, x1: 1.9,  y1: 41.7 }, priority: 2 }
-    - { net: GND,  layers: [In1.Cu], region: { x0: 12.8, y0: 10.8, x1: 18.2, y1: 41.7 } }
-    - { net: GND,  layers: [In1.Cu], region: { x0: 18.5, y0: 10.8, x1: 36.9, y1: 36.5 } }
-    - { net: GNDA, layers: [In1.Cu], region: { x0: 15.1, y0: 0.5,  x1: 39.3, y1: 9.2 } }
-    - { net: GNDA, layers: [In1.Cu], region: { x0: 38.5, y0: 9.2,  x1: 39.3, y1: 37.8 }, priority: 1 }
-    - { net: GNDA, layers: [In1.Cu], region: { x0: 20.8, y0: 38.1, x1: 39.3, y1: 53.2 } }
-    - { net: GNDD, layers: [In1.Cu], region: { x0: 0.5,  y0: 47.8, x1: 14.7, y1: 77.5 } }
-    - { net: GNDD, layers: [In1.Cu], region: { x0: 15.0, y0: 59.3, x1: 39.3, y1: 77.5 } }
+    - { net: GNDK, layers: [F.Cu, In1.Cu, In2.Cu, B.Cu], region: { x0: 0.5, y0: 0.5, x1: 11.4, y1: 38.3 } }
+    - { net: GNDK, layers: [F.Cu, In1.Cu, In2.Cu, B.Cu], region: { x0: 11.2, y0: 0.5, x1: 15.3, y1: 24.7 }, priority: 1 }
+    - { net: GND, layers: [F.Cu, In1.Cu, In2.Cu, B.Cu], region: { x0: 17.3, y0: 0.5, x1: 39.3, y1: 21.3 } }
+    - { net: GND, layers: [F.Cu, In1.Cu, In2.Cu, B.Cu], region: { x0: 17.3, y0: 21.1, x1: 24.3, y1: 30.6 }, priority: 1 }
+    - { net: GND, layers: [F.Cu, In1.Cu, In2.Cu, B.Cu], region: { x0: 13.4, y0: 26.6, x1: 24.3, y1: 30.6 }, priority: 2 }
+    - { net: GND, layers: [F.Cu, In1.Cu, In2.Cu, B.Cu], region: { x0: 13.4, y0: 30.4, x1: 19.3, y1: 43.8 }, priority: 3 }
+    - { net: GND, layers: [F.Cu, In1.Cu, In2.Cu, B.Cu], region: { x0: 0.5, y0: 40.3, x1: 19.3, y1: 43.8 }, priority: 4 }
+    - { net: GND, layers: [F.Cu, In1.Cu, In2.Cu, B.Cu], region: { x0: 0.5, y0: 43.6, x1: 10.5, y1: 77.5 }, priority: 5 }
+    - { net: GNDD, layers: [F.Cu, In1.Cu, In2.Cu, B.Cu], region: { x0: 16.4, y0: 49.7, x1: 39.3, y1: 77.5 } }
+    - { net: GNDD, layers: [F.Cu, In1.Cu, In2.Cu, B.Cu], region: { x0: 25.2, y0: 36.1, x1: 39.3, y1: 49.9 }, priority: 1 }
+    - { net: GNDD, layers: [F.Cu, In1.Cu, In2.Cu, B.Cu], region: { x0: 30.2, y0: 28.1, x1: 39.3, y1: 36.3 }, priority: 2 }
 
 case:
-  # Cover ribs on the back face, in the part-free strips along the bottom and
-  # top board edges (the cover slides on along -z, so each rib sweeps its strip)
+  # Cover ribs on the back face and base posts on the front face, in spots free
+  # of parts, so the board rests on the case and not on its parts.
   ribs:
-    - { x: 3.0,  y: 0.6 }
-    - { x: 37.0, y: 0.6 }
-    - { x: 13.4, y: 10.5 }   # clear of R3 (moved down for the NCN5130 bus caps)
-    - { x: 31.9, y: 10.5 }
-    - { x: 11.9, y: 45.5 }
-    - { x: 31.9, y: 45.5 }
-    - { x: 3.0,  y: 77.4 }
-    - { x: 37.0, y: 77.4 }
-  # Base posts (2 x 2 mm, right wall -> 0.1 mm short of the front face) in
-  # front-side columns free of parts over the whole case width, so the board
-  # rests on the case instead of on C4 / U3 when the plugs are pushed in.
+    - { x: 1.4, y: 1.4 }
+    - { x: 38.4, y: 76.6 }
+    - { x: 1.4, y: 48.2 }
+    - { x: 38.4, y: 24.8 }
+    - { x: 9.0, y: 76.6 }
+    - { x: 13.4, y: 26.4 }
+    - { x: 25.4, y: 50.8 }
+    - { x: 37.8, y: 1.4 }
   front_posts:
-    - { x: 34.9, y: 15.0 }
-    - { x: 32.9, y: 37.5 }
-    - { x: 11.4, y: 37.5 }
-    - { x: 38.7, y: 41.0 }
-    - { x: 16.1, y: 50.5 }
-    - { x: 6.9,  y: 61.5 }
+    - { x: 1.0, y: 1.0 }
+    - { x: 38.6, y: 77.0 }
+    - { x: 38.6, y: 28.4 }
+    - { x: 1.0, y: 42.2 }
+    - { x: 25.2, y: 46.4 }
+    - { x: 15.8, y: 16.2 }
 
-pad_ties: { U1: 41 }
-pin_bridges: { U1: [[9, 10]] }
-pad_escapes: { U1: { length: 0.3, skip: [31, 32, 33, 36, 37, 38, 39, 40] },
+pad_ties: { U2: 41 }
+pin_bridges: { U2: [[9, 10]] }
+pad_escapes: { U2: { length: 0.3, skip: [31, 32, 33, 36, 37, 38, 39, 40] },
                J4: { length: 0.3, skip: [2, 3, 4, 6, 7, 8] } }   # J4 supply pins: full-width stubs, no 0.12 mm retry
+
+solid_pads: { Q4: [2], Q5: [2], Q6: [2], Q8: [2], U1: [2], C7: [2], C26: [2], J4: [2, 8], R31: [2] }
 
 heights:
   default: 1.2
   J1: 9.9
-  J2: 9.9
-  J3: 8.8
-  C4: 10.5
-  L1: 4.5
-  U3: 10.9
-  U8: 11.0
-  JP1: 8.5
+  J3: 10.9
+  C11: 10.5
+  C20: 7.9
+  L3: 4.5
+  T1: 6.0
+  U12: 11.0
 
 parts:
-  # --- FRONT (+x): tall components and connectors ---
-  # Bottom shoulder: KNX (red/black, front) and AUX (yellow/white, rear), flush with y=0
-  J1: { x: 4.5, y: 8.0, rot: 0,   block: knx_in, locked: true }
-  D1: { x: 29.5, y: 13.0, rot: 0,   block: knx_in }
-  D2: { x: 9.15, y: 10.85, rot: 0,   block: knx_in }
-  J2: { x: 17.5, y: 8.0, rot: 0,   block: aux_in, locked: true }
-  F1: { x: 28.45, y: 7.7, rot: 0,  block: aux_fuse }
-  D3: { x: 29.0, y: 3.9, rot: 0,   block: aux_in }
-  D4: { x: 28.75, y: 40.45, rot: 0,   block: aux_in }
-  # 2 W AUX-to-core converter standing on the tongue in the front protrusion,
-  # pin 1 at the top: input pins 1/2 (SELV-AUX, fed by the corridor along the
-  # bottom, front and tongue edges), output pins 6/7 (SELV-KNX) at the bottom.
-  # Pin row at x -4.55 so the body fits x -10.15..1.05 whichever long face the
-  # pins are 3.5 mm from; the case walls have reliefs over its top (11.2 +/- 0.5)
-  U9: { x: -4.55, y: 57.6, rot: -90, block: aux_core, locked: true }
-
-  # Middle-left front: 470 uF storage cap, 220 uH KNX inductor, UI FFC
-  # C4 turned 90 deg and L1 0.8 mm up: no KNX copper within 2 mm of the AUX strip
-  C4: { x: 6.8, y: 23.95, rot: 90,  block: ncn_left, locked: true }
-  L1: { x: 5.2, y: 33.6, rot: 0,   block: ncn_bottom, locked: true }
-  J4: { x: 15.8, y: 31.0, rot: -90, block: int_ui, locked: true }
-
-  # Middle-right front (under U3): XIAO U8 on 5 mm sockets, with 5 V buck underneath (y +0.6 for U9)
-  U8: { x: 27.6, y: 26.8, rot: 270, block: mcu, locked: true }   # USB-C at the board's rail-side edge (x 38.1): free once main is out of the base; antenna towards the case middle
-  U2: { x: 7.7, y: 14.7, rot: 0,   block: buck5v }
-  L2: { x: 12.45, y: 15.35, rot: 0,   block: buck5v }
-  C10: { x: 14.4, y: 19.1, rot: 0,   block: buck5v }
-  C11: { x: 14.4, y: 24.7, rot: 0,   block: buck5v }
-  C12: { x: 23.25, y: 15.35, rot: 0,  block: buck5v }
-  C13: { x: 17.6, y: 19.4, rot: 90,  block: buck5v }
-  C14: { x: 16.95, y: 16.2, rot: 0,   block: buck5v }
-  R5: { x: 14.4, y: 21.55, rot: 0,  block: buck5v }
-  R6: { x: 20.1, y: 14.65, rot: 90,  block: buck5v }
-  R7: { x: 16.95, y: 13.75, rot: 0,   block: buck5v }
-  R8: { x: 14.85, y: 11.35, rot: 0,   block: buck5v }
-  U7: { x: 34.35, y: 21.7, rot: 0,   block: mcu_power }
-  C19: { x: 31.4, y: 22.2, rot: 90,   block: mcu_power }
-  R22: { x: 11.25, y: 32.4, rot: 270,   block: mcu }
-  R23: { x: 19.05, y: 30.65, rot: 270,   block: mcu }
-
-  # Supply-off opto and DC-DC input passives (y 38..43, below U3 courtyard at y 44.5)
-  U4: { x: 19.5, y: 39.8, rot: 0,   block: dali_supply_off, locked: true }
-  R11: { x: 37.25, y: 38.65, rot: 180,   block: dali_supply_off }
-  D5: { x: 33.9, y: 41.25, rot: 90,   block: dali_supply_off }
-  C16: { x: 33.6, y: 8.65, rot: 0,   block: dcdc_iso }
-
-  # Top front (DALI): REC3 DC-DC on rear half, DALI optos across y 42..48, Kefa KF350-3.5-2P
-  # THT screw terminal J3 at top-front (wire entry flush with y=81, M2 screws facing +X right wall), JP1 and current limiter
-  U3: { x: 36.9, y: 46.8, rot: 180, block: dcdc_iso, locked: true }
-  U5: { x: 4.2, y: 45.0, rot: 90,  block: dali_tx_led, locked: true }
-  U6: { x: 11.2, y: 45.0, rot: -90, block: dali_rx, locked: true }
-  J3:  { x: 7.5,   y: 76.0,  rot: 180, block: dali_terminal, locked: true }
-  JP1: { x: 14.2, y: 72.5, rot: 0,   block: dali_switch, locked: true }
-  Q1: { x: 10.4, y: 56.05, rot: 0,   block: dali_limit }
-  Q2: { x: 10.35, y: 61.65, rot: 0,   block: dali_limit }
-  R13: { x: 16.75, y: 60.55, rot: 90,   block: dali_limit }
-  R12: { x: 14.15, y: 62.35, rot: 270,   block: dali_limit }
-
-  # --- BACK (-x): low SMD components (<= 1.5 mm, inside THT solder-tail shadow) ---
-  # Back SELV-KNX (x 1..18, y 12..41, zero THT pins in this region!): NCN5130 + crystal + passives;
-  # C1/C2/C3 under the VBUS1-CCP-CAV-CEQ pins, C5 at pin 40, C15 at pin 16 (datasheet layout rules)
-  R14: { x: 22.95, y: 28.65, rot: 180,   side: back, block: dali_tx_led }
-  R15: { x: 27.6, y: 22.2, rot: 90,   side: back, block: dali_tx_led }
-  R21: { x: 13.35, y: 40.25, rot: 180,   side: back, block: dali_rx_selv }
-  R10: { x: 16.95, y: 37.4, rot: 180,   side: back, block: dali_supply_off }
-  U1: { x: 7.8, y: 24.95, rot: 90,  side: back, block: ncn5130 }
-  Y1: { x: 15.55, y: 23.35, rot: 180,  side: back, block: ncn_top }
-  C8: { x: 20.85, y: 22.95, rot: 0,   side: back, block: ncn_top }
-  C9: { x: 20.85, y: 25.45, rot: 0,   side: back, block: ncn_top }
-  C5: { x: 10.85, y: 19.0, rot: 270,   side: back, block: ncn_right }
-  C6: { x: 10.35, y: 30.2, rot: 0,   side: back, block: ncn_right }
-  C3: { x: 4.3, y: 19.2, rot: 270,  side: back, block: ncn_left }
-  C1: { x: 7.95, y: 20.05, rot: 0,   side: back, block: ncn_left }
-  C2: { x: 6.3, y: 17.4, rot: 270, side: back, block: ncn_left }
-  C7: { x: 4.85, y: 11.6, rot: 270,  side: back, block: ncn_bottom }
-  R4: { x: 4.1, y: 15.5, rot: 270,   side: back, block: ncn_bottom }
-  R9: { x: 22.75, y: 31.95, rot: 0,   side: back, block: ncn_right }
-  R2: { x: 13.45, y: 15.05, rot: 180,   side: back, block: ncn_right }
-  R1: { x: 24.0, y: 24.6, rot: 90,   side: back, block: ncn_right }
-  C15: { x: 2.55, y: 26.15, rot: 90,  side: back, block: ncn_bottom }
-  R3: { x: 9.3, y: 13.15, rot: 90,   side: back, block: ncn_left }
-
-  # Back core rail: TPS2121 priority mux between the XIAO socket rows, U9 decoupling
-  U10:  { x: 10.0, y: 35.1, rot: 0, side: back, block: core_mux }
-  R24:  { x: 6.7, y: 39.0, rot: 270, side: back, block: core_mux }
-  R25:  { x: 3.55, y: 38.25, rot: 0, side: back, block: core_mux }
-  Q9:  { x: 5.4, y: 31.0, rot: 0, side: back, block: core_mux }
-  Q10:  { x: 5.4, y: 35.1, rot: 180, side: back, block: core_mux }
-  D11:  { x: 16.25, y: 17.65, rot: 180, side: back, block: core_mux }
-  C23:  { x: 19.4, y: 29.25, rot: 270, side: back, block: core_mux }
-  C20: { x: -6.8, y: 56.33, rot: 90,  side: back, block: aux_core }
-  C21: { x: 3.25, y: 41.15, rot: 0,   side: back, block: aux_core }
-
-  # Back DALI: bridge D6 (shifted slightly below J3 THT pins at y=76.0) and RX/TX
-  D6: { x: 7.2, y: 69.0, rot: 270,  side: back, block: dali_bridge }
-  C17: { x: 1.25, y: 65.05, rot: 90,  side: back, block: dali_tx }
-  Q5: { x: 9.0, y: 49.75, rot: 0,   side: back, block: dali_rx }
-  Q6: { x: 9.0, y: 53.85, rot: 0,   side: back, block: dali_rx }
-  R19: { x: 13.15, y: 48.85, rot: 0,   side: back, block: dali_rx }
-  R20: { x: 6.7, y: 57.75, rot: 90,   side: back, block: dali_rx }
-  # DALI TX: every DALI pad at x >= 2.4, 6 mm from the tongue copper
-  D8: { x: 3.4, y: 51.75, rot: 90,   side: back, block: dali_tx }
-  C18: { x: 3.25, y: 57.45, rot: 90,   side: back, block: dali_tx }
-  R16: { x: 5.75, y: 60.9, rot: 0,   side: back, block: dali_tx }
-  R17: { x: 9.65, y: 62.05, rot: 180,   side: back, block: dali_tx }
-  D9: { x: 19.0, y: 61.65, rot: 0,   side: back, block: dali_tx }
-  Q3: { x: 14.0, y: 62.7, rot: 0,   side: back, block: dali_tx }
-  R18: { x: 18.95, y: 64.45, rot: 0,  side: back, block: dali_tx }
-  Q4: { x: 14.0, y: 66.8, rot: 0,   side: back, block: dali_tx }
-  D7: { x: 11.65, y: 58.85, rot: 0,   side: back, block: dali_bridge }
-  D10: { x: 12.6, y: 52.65, rot: 270,   side: back, block: dali_rx }
+  C1: { x: 24.6, y: 11.4, rot: 0, side: back, block: buck5v }
+  C5: { x: 24.2, y: 8.4, rot: 90, side: back, block: buck5v }
+  C6: { x: 26.45, y: 8.4, rot: 90, side: back, block: buck5v }
+  C7: { x: 17.55, y: 30.7, rot: 0, side: back, block: buck5v }
+  D9: { x: 24, y: 13.9, rot: 180, block: buck5v }
+  L2: { x: 25.05, y: 9.25, rot: 270, block: buck5v }
+  R3: { x: 20.8, y: 7.15, rot: 180, block: buck5v }
+  R4: { x: 20.8, y: 7.05, rot: 0, side: back, block: buck5v }
+  U1: { x: 20.9, y: 10.35, rot: 90, side: back, block: buck5v }
+  C29: { x: 28.1, y: 44.4, rot: 0, side: back, block: dali_io }
+  D8: { x: 24.25, y: 58.85, rot: 90, block: dali_io, locked: true }
+  D10: { x: 29.1, y: 58.8, rot: 270, block: dali_io }
+  D16: { x: 31.85, y: 72.15, rot: 90, block: dali_io }
+  D17: { x: 27.35, y: 64.45, rot: 180, block: dali_io }
+  D18: { x: 28.15, y: 48.25, rot: 90, block: dali_io }
+  D20: { x: 28.15, y: 48.55, rot: 270, side: back, block: dali_io }
+  Q7: { x: 30.25, y: 66.4, rot: 0, side: back, block: dali_io }
+  Q8: { x: 26.25, y: 66.4, rot: 270, side: back, block: dali_io }
+  R37: { x: 22.1, y: 25.95, rot: 180, block: dali_io }
+  R38: { x: 23.6, y: 21.25, rot: 270, block: dali_io }
+  R39: { x: 27.05, y: 61.9, rot: 90, side: back, block: dali_io }
+  R40: { x: 24.1, y: 62.85, rot: 180, side: back, block: dali_io }
+  R41: { x: 21.95, y: 67.45, rot: 180, side: back, block: dali_io }
+  R42: { x: 27.1, y: 39.85, rot: 90, side: back, block: dali_io }
+  R43: { x: 34.25, y: 42.15, rot: 0, side: back, block: dali_io }
+  U10: { x: 22.25, y: 37.85, rot: 180, block: dali_io, locked: true }
+  C27: { x: 33.7, y: 49.5, rot: 270, side: back, block: dali_limit }
+  C28: { x: 31.45, y: 33.95, rot: 90, block: dali_limit }
+  D11: { x: 34.95, y: 59.6, rot: 0, side: back, block: dali_limit }
+  D12: { x: 31.25, y: 52.55, rot: 90, side: back, block: dali_limit }
+  D13: { x: 31.4, y: 35.95, rot: 270, side: back, block: dali_limit }
+  D19: { x: 30.9, y: 62.85, rot: 0, side: back, block: dali_limit }
+  Q4: { x: 34.65, y: 61.45, rot: 90, block: dali_limit }
+  Q5: { x: 36.25, y: 38.6, rot: 90, block: dali_limit }
+  Q6: { x: 36.15, y: 48.35, rot: 270, block: dali_limit }
+  Q9: { x: 29.95, y: 40.85, rot: 180, block: dali_limit }
+  Q10: { x: 30.35, y: 40.85, rot: 180, side: back, block: dali_limit }
+  R22: { x: 31.15, y: 56.8, rot: 0, side: back, block: dali_limit }
+  R23: { x: 30.5, y: 59.1, rot: 180, side: back, block: dali_limit }
+  R24: { x: 33.95, y: 38.9, rot: 270, side: back, block: dali_limit }
+  R25: { x: 34.45, y: 34.5, rot: 270, side: back, block: dali_limit }
+  R26: { x: 35.85, y: 45.5, rot: 90, side: back, block: dali_limit }
+  R27: { x: 38.3, y: 52.05, rot: 90, side: back, block: dali_limit }
+  R28: { x: 35.35, y: 55.8, rot: 90, side: back, block: dali_limit }
+  R29: { x: 35.95, y: 51.45, rot: 270, side: back, block: dali_limit }
+  R30: { x: 31.4, y: 44.95, rot: 270, block: dali_limit }
+  R31: { x: 31.3, y: 48.65, rot: 90, block: dali_limit }
+  R32: { x: 36.7, y: 48.5, rot: 180, side: back, block: dali_limit }
+  R33: { x: 37.4, y: 35.2, rot: 270, side: back, block: dali_limit }
+  R34: { x: 37.45, y: 31.55, rot: 270, side: back, block: dali_limit }
+  R35: { x: 36.45, y: 30.7, rot: 180, block: dali_limit }
+  U6: { x: 32.8, y: 45.5, rot: 270, side: back, block: dali_limit }
+  U7: { x: 34.5, y: 29.75, rot: 270, side: back, block: dali_limit }
+  U9: { x: 22.25, y: 42.4, rot: 0, block: dali_limit, locked: true }
+  C20: { x: 21.4, y: 51.15, rot: 180, block: dcdc_fly, locked: true }
+  C21: { x: 22.95, y: 57, rot: 180, side: back, block: dcdc_fly }
+  C26: { x: 2.6, y: 43.2, rot: 90, side: back, block: dcdc_fly }
+  D_CLAMP: { x: 3.65, y: 52.9, rot: 180, block: dcdc_fly }
+  D_CLS: { x: 3.65, y: 49.1, rot: 180, block: dcdc_fly }
+  Q1: { x: 32, y: 12.75, rot: 180, side: back, block: dcdc_fly }
+  Q2: { x: 29.75, y: 11, rot: 180, block: dcdc_fly }
+  Q3: { x: 29.75, y: 14.8, rot: 180, block: dcdc_fly }
+  R13: { x: 25.8, y: 53.25, rot: 180, side: back, block: dcdc_fly }
+  R14: { x: 3.6, y: 55.1, rot: 180, side: back, block: dcdc_fly }
+  R15: { x: 3.7, y: 65.95, rot: 90, side: back, block: dcdc_fly }
+  R16: { x: 2.85, y: 62.95, rot: 0, side: back, block: dcdc_fly }
+  R17: { x: 7.35, y: 42.8, rot: 270, side: back, block: dcdc_fly }
+  R18: { x: 32.1, y: 15.75, rot: 180, side: back, block: dcdc_fly }
+  R19: { x: 32.95, y: 14.7, rot: 270, block: dcdc_fly }
+  R20: { x: 30.75, y: 9.05, rot: 90, side: back, block: dcdc_fly }
+  R21: { x: 28.8, y: 13.2, rot: 90, side: back, block: dcdc_fly }
+  R36: { x: 31.4, y: 30.9, rot: 270, side: back, block: dcdc_fly }
+  T1: { x: 13.45, y: 60, rot: 0, block: dcdc_fly, locked: true }
+  U5: { x: 2.35, y: 59.05, rot: 90, side: back, block: dcdc_fly }
+  U8: { x: 32.5, y: 25, rot: 270, block: dcdc_fly, locked: true }
+  J3: { x: 23.7, y: 73.5, rot: 180, block: field_terminal, locked: true }
+  J4: { x: 15.8, y: 31, rot: 270, block: int_ui, locked: true }
+  R45: { x: 22.8, y: 28.7, rot: 180, block: int_ui }
+  R46: { x: 22.1, y: 25.5, rot: 270, side: back, block: int_ui }
+  J1: { x: 4.5, y: 8, rot: 0, block: knx_in, locked: true }
+  R11: { x: 21.45, y: 28.6, rot: 180, side: back, block: knx_iso }
+  R12: { x: 18.85, y: 21.5, rot: 90, side: back, block: knx_iso }
+  R44: { x: 18.6, y: 26.9, rot: 90, block: knx_iso }
+  U3: { x: 16.3, y: 22.3, rot: 0, block: knx_iso }
+  U4: { x: 9.4, y: 38.6, rot: 90, block: knx_iso, locked: true }
+  C19: { x: 29.25, y: 5.05, rot: 180, block: mcu }
+  C30: { x: 35.15, y: 5.75, rot: 90, block: mcu }
+  U11: { x: 35.85, y: 5.75, rot: 270, side: back, block: mcu }
+  U12: { x: 27.6, y: 10.5, rot: 270, block: mcu, locked: true }
+  C8: { x: 7.15, y: 18.05, rot: 0, side: back, block: ncn5130 }
+  C9: { x: 5.5, y: 15.4, rot: 270, side: back, block: ncn5130 }
+  C10: { x: 3.5, y: 17.2, rot: 270, side: back, block: ncn5130 }
+  C11: { x: 6.8, y: 23.95, rot: 90, block: ncn5130, locked: true }
+  C12: { x: 10.05, y: 17, rot: 270, side: back, block: ncn5130 }
+  C13: { x: 9.2, y: 28.2, rot: 0, side: back, block: ncn5130 }
+  C14: { x: 5.4, y: 27.7, rot: 0, side: back, block: ncn5130 }
+  C15: { x: 13.5, y: 15.5, rot: 270, block: ncn5130 }
+  C16: { x: 12.6, y: 16.7, rot: 270, side: back, block: ncn5130 }
+  C17: { x: 1.75, y: 24.15, rot: 90, side: back, block: ncn5130 }
+  C18: { x: 14, y: 18.5, rot: 0, block: ncn5130 }
+  D6: { x: 8.6, y: 14.9, rot: 0, block: ncn5130 }
+  D7: { x: 9.15, y: 10.85, rot: 0, block: ncn5130 }
+  L3: { x: 3.7, y: 33.65, rot: 90, block: ncn5130, locked: true }
+  R5: { x: 8, y: 15.5, rot: 270, side: back, block: ncn5130 }
+  R6: { x: 10.55, y: 33.25, rot: 270, side: back, block: ncn5130 }
+  R7: { x: 7, y: 11.6, rot: 0, side: back, block: ncn5130 }
+  R8: { x: 4.5, y: 30.65, rot: 270, side: back, block: ncn5130 }
+  R9: { x: 9.65, y: 30.25, rot: 180, side: back, block: ncn5130 }
+  R10: { x: 7.2, y: 33.65, rot: 0, side: back, block: ncn5130 }
+  U2: { x: 7, y: 22.95, rot: 90, side: back, block: ncn5130 }
+  Y1: { x: 13.45, y: 21.8, rot: 90, side: back, block: ncn5130 }
+  C2: { x: 21.05, y: 13.9, rot: 0, side: back, block: sys24_in }
+  C3: { x: 18.65, y: 10.55, rot: 270, block: sys24_in }
+  C4: { x: 20.9, y: 10.15, rot: 270, block: sys24_in }
+  C22: { x: 1.15, y: 65.9, rot: 90, side: back, block: sys24_in }
+  C23: { x: 5.9, y: 60.8, rot: 90, side: back, block: sys24_in }
+  C24: { x: 6.65, y: 57.8, rot: 0, side: back, block: sys24_in }
+  C25: { x: 2.7, y: 57.1, rot: 0, block: sys24_in, locked: true }
+  D1: { x: 3.65, y: 45.2, rot: 180, block: sys24_in, locked: true }
+  D2: { x: 9.2, y: 50.1, rot: 90, block: sys24_in }
+  F1: { x: 2.45, y: 63.7, rot: 270, block: sys24_in, locked: true }
+  R1: { x: 17.85, y: 12.9, rot: 270, side: back, block: sys24_in }
+  R2: { x: 19.15, y: 14.4, rot: 90, block: sys24_in }

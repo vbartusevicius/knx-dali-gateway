@@ -43,6 +43,9 @@ void sanitize_network_config(NetworkConfig& cfg) noexcept {
     if (static_cast<unsigned>(cfg.oled_geometry) > static_cast<unsigned>(device::OledGeometry::Disabled)) {
         cfg.oled_geometry = device::OledGeometry::Auto;
     }
+    if (cfg.hardware_variant != hw_variant_v2 && cfg.hardware_variant != hw_variant_v3) {
+        cfg.hardware_variant = hw_variant_auto;
+    }
 }
 
 void format_unique_ap_ssid(const char* chip_id, char* out, std::size_t out_size) noexcept {

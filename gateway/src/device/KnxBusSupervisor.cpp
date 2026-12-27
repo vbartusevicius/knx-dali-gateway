@@ -37,13 +37,7 @@ KnxBusActions KnxBusSupervisor::sample(const KnxBusInputs& inputs, std::uint32_t
 
     out.uart_isolated = isolated_;
     out.knx_bus_ok = !isolated_;
-
-    if (inputs.reset_psu_trip) {
-        psu_monitor_.reset_trip();
-    }
-    psu_monitor_.set_internal_psu_enabled(inputs.internal_dali_psu_enabled);
-    out.psu = psu_monitor_.sample(inputs.dali_bus_idle_high, now_ms);
     return out;
 }
 
-}
+}  // namespace gateway::device

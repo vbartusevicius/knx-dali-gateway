@@ -151,7 +151,7 @@ std::size_t format_ha_gateway_fault_discovery_payload(const HaDeviceMeta& meta, 
 
 std::size_t format_mqtt_gateway_state(std::uint16_t total_power_deciwatts, std::uint32_t total_energy_wh,
                                       std::uint8_t active_lamps, std::uint8_t faulty_lamps, bool bus_fault,
-                                      char* out, std::size_t out_size) noexcept {
+                                      const char* dali_supply_state, char* out, std::size_t out_size) noexcept {
     if (!out || out_size == 0) {
         return 0;
     }
@@ -159,11 +159,11 @@ std::size_t format_mqtt_gateway_state(std::uint16_t total_power_deciwatts, std::
     const int n = std::snprintf(
         out, out_size,
         "{\"total_power_w\":%u.%u,\"total_energy_wh\":%lu,\"active_lamps\":%u,\"faulty_lamps\":%u,"
-        "\"fault\":%s}",
+        "\"fault\":%s,\"dali_supply\":\"%s\"}",
         static_cast<unsigned>(total_power_deciwatts / 10U),
         static_cast<unsigned>(total_power_deciwatts % 10U), static_cast<unsigned long>(total_energy_wh),
         static_cast<unsigned>(active_lamps), static_cast<unsigned>(faulty_lamps),
-        any_fault ? "true" : "false");
+        any_fault ? "true" : "false", dali_supply_state ? dali_supply_state : "unknown");
     return (n > 0 && static_cast<std::size_t>(n) < out_size) ? static_cast<std::size_t>(n) : 0;
 }
 

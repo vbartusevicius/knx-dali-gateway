@@ -1,0 +1,16 @@
+* A7/3: LM5180 + TA7788 behavioural PSR flyback.
+* Regulated rail: 17.1 V setpoint behind ~6 ohm closed-loop output impedance
+* (PSR droop + series diode), sensed through 0-V V_s. Ipk estimated from the
+* DCM power balance: Ipk = sqrt(2 * Pout * Tsw / Lp), Lp = 25 uH, fsw 350 kHz.
+* Valid for: VIN 18/24/32 V, load 0..250 mA.
+.param VIN=24 ILOAD=0.2
+V_in vin 0 {VIN}
+B_conv viso 0 V = 17.1 - 6*I(V_s) * (I(V_s) < 0.9 ? 1 : 0)
+V_s viso load 0
+I_load load 0 PWL(0 0 1m {ILOAD})
+B_ipk ipk 0 V = sqrt(2*max(V(viso),1)*abs(I(V_s))*2.857u/25u)
+R_ipk ipk 0 1k
+.tran 0.5u 3m uic
+.meas tran viso_avg avg v(viso) from=2m to=3m
+.meas tran ipk max v(ipk) from=1m to=3m
+.end

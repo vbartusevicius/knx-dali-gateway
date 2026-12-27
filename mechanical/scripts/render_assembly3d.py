@@ -146,12 +146,14 @@ def realistic_part(b, comp):
             return [(housing, GREEN_TERM)] + [(bt, ORANGE_BTN) for bt in btns]
         return [(box(x0, x1, y0, y1, z0, z1), GREEN_TERM)]
 
-    # KF350-3.5-2P vertical THT screw terminal: green housing, wire entries in top face, M2 screws on +X
-    if "KF350" in fp:
+    # Kefa KF127S-5.08-5P vertical THT screw terminal: green housing, five wire
+    # entries in the top face, five M2.5 screws on +X at 5.08 mm pitch
+    if "KF350" in fp or "KF127S" in fp:
         housing = box(x0, x1, y0, y1, z0, z1)
         if perp:
             screws = []
-            for z in (cz - 1.75, cz + 1.75):
+            for k in range(-2, 3):
+                z = cz + k * 5.08
                 housing = housing.cut(box(x0 + 1.2, x0 + 4.4, y1 - 2.0, y1 + 0.1, z - 1.0, z + 1.0))
                 screws.append(cq.Workplane("YZ", origin=(x1 - 0.1, cy, z)).circle(1.2).extrude(0.25))
             return [(housing, GREEN_TERM)] + [(s, SILVER) for s in screws]

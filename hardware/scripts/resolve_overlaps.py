@@ -260,8 +260,12 @@ def infer_net_domains(board: pcbnew.BOARD, plan: dict) -> dict[str, str]:
         only = domains[0]
         return {str(n): only for n in board.GetNetsByName() if str(n)}
 
+    # Ground/power seeds follow the domains that exist: v2's SYS rail lives in
+    # SELV-KNX, while v3's mandatory-24V SYS rail is its own SELV-SYS domain.
+    sys_dom = "SELV-SYS" if "SELV-SYS" in domains else "SELV-KNX"
     net_dom: dict[str, str] = {
-        "GND": "SELV-KNX", "+3V3": "SELV-KNX", "+3V3_TRX": "SELV-KNX", "+5V": "SELV-KNX",
+        "GND": sys_dom, "+3V3": sys_dom, "+5V": sys_dom, "+5V_XIAO": sys_dom,
+        "+3V3_TRX": "SELV-KNX",
         "GNDA": "SELV-AUX", "AUX_IN": "SELV-AUX", "AUX_FUSED": "SELV-AUX", "AUX_P": "SELV-AUX",
         "GNDD": "DALI", "DA1": "DALI", "DA2": "DALI", "DA_P": "DALI", "DALI_ISO15V": "DALI",
     }
@@ -973,10 +977,12 @@ def current_clashes(board: pcbnew.BOARD, plan: dict, ref: str, placed_refs: set[
         return False
     valid = outline_valid_poly(plan["frame"])
     regions = plan["frame"].get("domain_regions", {})
-    domains = {layout.domain_at(regions, pcbnew.ToMM(p.GetPosition().x), -pcbnew.ToMM(p.GetPosition().y))
-               for p in fp.Pads() if p.GetNetname()}
-    if None in domains or len(domains) > 1:
-        return True
+    # Isolators bridge two domains by design; only their body/overlap matters.
+    if ref not in set(plan["frame"].get("isolators", [])):
+        domains = {layout.domain_at(regions, pcbnew.ToMM(p.GetPosition().x), -pcbnew.ToMM(p.GetPosition().y))
+                   for p in fp.Pads() if p.GetNetname()}
+        if None in domains or len(domains) > 1:
+            return True
     x0, y0, x1, y1 = board_mm_box(layout.body_box(fp))
     if not sbox(x0 + 2e-3, y0 + 2e-3, x1 - 2e-3, y1 - 2e-3).within(valid.buffer(5e-3)):
         return True
@@ -1175,7 +1181,9 @@ def solve_board(
         u1_fp = board.FindFootprintByReference("U1")
         c2_fp = board.FindFootprintByReference("C2")
         c3_fp = board.FindFootprintByReference("C3")
-        if u1_fp and c2_fp and c3_fp and str(c2_fp.GetFPID().GetLibItemName()) == str(c3_fp.GetFPID().GetLibItemName()):
+        u1_pad_nums = {p.GetNumber() for p in u1_fp.Pads()} if u1_fp else set()
+        if (u1_fp and c2_fp and c3_fp and {"5", "7"} <= u1_pad_nums
+                and str(c2_fp.GetFPID().GetLibItemName()) == str(c3_fp.GetFPID().GetLibItemName())):
             p5_x = next(p.GetPosition().x for p in u1_fp.Pads() if p.GetNumber() == "5")
             p7_x = next(p.GetPosition().x for p in u1_fp.Pads() if p.GetNumber() == "7")
             x2, y2 = pcbnew.ToMM(c2_fp.GetPosition().x), -pcbnew.ToMM(c2_fp.GetPosition().y)

@@ -27,10 +27,11 @@ def frame(board):
 
 ISOLATED_BOARDS = [b for b in BOARDS if len(frame(b)["domains"]) > 1]
 DOMAIN_OF_CLASS = {"SELV-KNX": "KNX", "KNX-Power": "KNX", "DALI": "DALI",
-                   "DALI-Power": "DALI", "SELV-AUX": "AUX", "AUX-Power": "AUX"}
+                   "DALI-Power": "DALI", "SELV-AUX": "SYS", "SELV-SYS": "SYS",
+                   "AUX-Power": "SYS", "SYS-Power": "SYS"}
 # Minimum spacings from the spec (user 2026-11-11: DALI reinforced 5.5 mm per
-# IEC 60664-1 230 V OVC III PD2; SELV-AUX | SELV-KNX functional 1 mm).
-_SHORT = {"SELV-KNX": "KNX", "SELV-AUX": "AUX", "DALI": "DALI"}
+# IEC 60664-1 230 V OVC III PD2; SELV-SYS/AUX | SELV-KNX functional).
+_SHORT = {"SELV-KNX": "KNX", "SELV-AUX": "SYS", "SELV-SYS": "SYS", "DALI": "DALI"}
 _ISOLATION = SPEC["boards"]["main"]["isolation"]
 REQUIRED = {tuple(sorted(_SHORT[d] for d in i["between"])): i["creepage_min"] for i in _ISOLATION}
 COPPER = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
@@ -61,7 +62,7 @@ def net_domains(board_name):
 
 
 def collect_copper(board, domains, isolators):
-    shared = {"KNX": [], "DALI": [], "AUX": []}
+    shared = {"KNX": [], "DALI": [], "AUX": [], "SYS": []}
     isolator_pads = []
     for fp in board.Footprints():
         for pad in fp.Pads():

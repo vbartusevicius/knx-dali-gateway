@@ -64,6 +64,8 @@ MODELS_3D = {
     "TerminalBlock_MaiXu_MX126-5.0-02P_1x02_P5.00mm": ("TerminalBlock_MaiXu_MX126-5.0-02P.step", 0),
     "TerminalBlock_Kefa_KF142R-5.08-2P": ("TerminalBlock_Kefa_KF142R-5.08-2P.step", 0),
     "TerminalBlock_Kefa_KF350-3.5-2P": ("TerminalBlock_Kefa_KF350-3.5-2P.step", 0),
+    "TerminalBlock_Kefa_KF127S-5.08-5P": ("TerminalBlock_Kefa_KF127S-5.08-5P.step", 0),
+    "Transformer_Coilcraft_TA7788": ("Transformer_Coilcraft_TA7788.step", 0),
     "TerminalBlock_WAGO_2086-1202_SMD": ("TerminalBlock_WAGO_2086-1202_SMD.step", 0),
     "Fuse_1812_4532Metric": ("Fuse_1812_4532Metric.step", 0),
     "Phoenix_PST_1,0-2-5,75_R32_1x02_P5.75mm": ("Phoenix_PST_1,0-2-5,75_R32.step", 0),
@@ -113,12 +115,13 @@ def dru_rules(domains, isolation, base):
     no condition can exempt an isolator's own pins: where they sit closer than
     the domain distance, a board slot between them lengthens the path."""
     minimum = {frozenset(i["between"]): i["creepage_min"] for i in isolation or []}
-    power = {"SELV-KNX": "KNX-Power", "DALI": "DALI-Power", "SELV-AUX": "AUX-Power"}
+    power = {"SELV-KNX": "KNX-Power", "DALI": "DALI-Power", "SELV-AUX": "AUX-Power", "SELV-SYS": "SYS-Power"}
     rules = [base]
     for i, a in enumerate(domains):
         for b in domains[i + 1:]:
-            cond_a = f"(A.hasNetclass('{a}') || A.hasNetclass('{power[a]}'))"
-            cond_b = f"(B.hasNetclass('{b}') || B.hasNetclass('{power[b]}'))"
+            cond_a = f"A.hasNetclass('{a}')" + (f" || A.hasNetclass('{power[a]}')" if a in power else "")
+            cond_b = f"B.hasNetclass('{b}')" + (f" || B.hasNetclass('{power[b]}')" if b in power else "")
+            cond_a, cond_b = f"({cond_a})", f"({cond_b})"
             rules.append(f"(rule creepage_{a.lower()}_{b.lower()}\n"
                          f"  (constraint creepage (min {minimum.get(frozenset((a, b)), 5.5)}mm))\n"
                          f"  (condition \"{cond_a} && {cond_b}\"))\n")
@@ -294,7 +297,11 @@ def add_pour(board, net, layer, region, priority=0):
         outline.Append(p.x, p.y)
     zone.SetNet(board.FindNet(net))
     zone.SetAssignedPriority(priority)
-    zone.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+    outer = layer in ("F.Cu", "B.Cu")
+    zone.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL if outer else pcbnew.ZONE_CONNECTION_FULL)
+    if outer:
+        zone.SetThermalReliefGap(pcbnew.FromMM(0.25))
+        zone.SetThermalReliefSpokeWidth(pcbnew.FromMM(0.4))
     zone.SetLocalClearance(pcbnew.FromMM(0.2))
     zone.SetMinThickness(pcbnew.FromMM(0.2))
     zone.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
@@ -377,6 +384,15 @@ def case_contact_keepout(board, x, y, half_x, half_y, layer):
     board.Add(zone)
 
 
+def apply_solid_pads(board, plan):
+    """Ground pads that join their outer pour without thermal spokes: heat
+    paths, and pads whose neighbours leave room for only one spoke."""
+    for ref, numbers in plan.get("solid_pads", {}).items():
+        for pad in board.FindFootprintByReference(ref).Pads():
+            if pad.GetNumber() in [str(n) for n in numbers]:
+                pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
+
+
 def fill_zones(board):
     board.BuildConnectivity()
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
@@ -393,7 +409,7 @@ DRU_4LAYER = f"""\
   (constraint hole_size (min 0.2mm)))
 (rule power_track_width
   (constraint track_width (min {POWER_TRACK_MIN}mm))
-  (condition "A.hasNetclass('KNX-Power') || A.hasNetclass('DALI-Power') || A.hasNetclass('AUX-Power')"))
+  (condition "A.hasNetclass('KNX-Power') || A.hasNetclass('DALI-Power') || A.hasNetclass('AUX-Power') || A.hasNetclass('SYS-Power')"))
 """
 
 
@@ -410,7 +426,7 @@ def neck_down_rule(refs):
             f"  (condition \"{courtyards}\"))\n"
             "(rule power_neck_down_at_fine_pitch_pins\n"
             "  (constraint track_width (min 0.15mm))\n"
-            f"  (condition \"(A.hasNetclass('KNX-Power') || A.hasNetclass('DALI-Power') || A.hasNetclass('AUX-Power')) && ({courtyards})\"))\n")
+            f"  (condition \"(A.hasNetclass('KNX-Power') || A.hasNetclass('DALI-Power') || A.hasNetclass('AUX-Power') || A.hasNetclass('SYS-Power')) && ({courtyards})\"))\n")
 
 def raised_module_rule(refs):
     """Parts may sit under a module raised on sockets (the courtyard covers its
@@ -434,7 +450,7 @@ def cutout_part_rule(refs):
             f"  (condition \"{either}\"))\n")
 
 
-POWER_CLASS = {"SELV-KNX": "KNX-Power", "DALI": "DALI-Power", "SELV-AUX": "AUX-Power"}
+POWER_CLASS = {"SELV-KNX": "KNX-Power", "DALI": "DALI-Power", "SELV-AUX": "AUX-Power", "SELV-SYS": "SYS-Power"}
 
 
 def domain_at(regions, x, y):
@@ -488,6 +504,8 @@ def write_rules(board, plan, board_name, pcb_path):
                     + cutout_part_rule(frame.get("cutout_parts", [])))
     pcb_path.with_suffix(".kicad_dru").write_text(dru)
     pro_path = pcb_path.with_suffix(".kicad_pro")
+    if not pro_path.exists():
+        shutil.copy(stored_board_path(board_name).with_suffix(".kicad_pro"), pro_path)
     project = json.loads(pro_path.read_text())
     defs, patterns = project_net_settings(net_classes(board, frame))
     project.setdefault("net_settings", {}).update({"classes": defs, "netclass_patterns": patterns})
@@ -656,6 +674,7 @@ def save(board, plan, board_name, hidden_refs=()):
         place_references_inside(board, plan["frame"])
     clip_silk_off_pads(board)
     add_3d_models(board)
+    apply_solid_pads(board, plan)
     fill_zones(board)
     board.Save(str(path))
     write_rules(board, plan, board_name, path)

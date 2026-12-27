@@ -23,9 +23,9 @@ frame:
   silk_inside: true
   fine_pitch_power_pads: [J1, J2, U1, D1, D2, D3]
   plane_layers: [In1.Cu]
-  domains: [SELV-KNX]
+  domains: [SELV-SYS]
   domain_regions:
-    SELV-KNX: { x0: 0.0, y0: 0.0, x1: 13.8, y1: 40.5 }
+    SELV-SYS: { x0: 0.0, y0: 0.0, x1: 13.8, y1: 40.5 }
   isolators: []
   power_nets: [+3V3, +5V]
   pours:

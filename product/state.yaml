@@ -7,50 +7,52 @@ commercial_role: "Highest EU B2B/prosumer price umbrella (EUR 200-450+ comps), m
 stage: P2_EVT_BRINGUP_AND_FIXES
 physical_units_built: 1 # Early rev C/D boards/prints ordered for rework; current v2/v3 firmware/ETS unvalidated on hardware
 units_sold: 0
-last_pulse_date: "2026-12-26"
+last_pulse_date: "2026-12-27"
 
-next_action: "Fix or explicitly accept the conditional items: REM3 supply, C2886701 shortage, AUX mux latch, U2 bench risk, sustained-short heat and E13; do not place the order as-is"
+next_action: "Independent audit GO 2026-12-27 for 5 EVT boards (PCB + PCBA, board sha c7cddb9e215d, panel d6544b2cdbf3). Order the 71.7x92.1 mm breakaway panel (4L, 1.2 mm, both-side assembly) at JLCPCB; consign LM5180NGUR + TA7788-ALD to JLC or hand-fit (LM5180 EP cannot be ironed). Auditor conditions: confirm every bottom-side rotation in JLCPCB's 3D placement preview before payment, fit verified substitutes only (E-Tec BB1-107-S500-55 socket), then bench bring-up per bench/bringup-v3.md - bench-only validation, no performance claims."
 
 open_blockers:
-  - "REM3 U3 zero stock (~13 weeks); boards can be built without it using external DALI supply"
-  - "Header C2886701 short: stock 5/9 versus need 12"
-  - "AUX mux latch strict xfail: loss of AUX is not detected in simulation although XIAO rail stays >=4.76 V"
-  - "New U2 clone regulator unproven on bench; 80 ns min on-time vs about 83 ns needed at 30 V and 4.7 uH vs 15 uH recommended"
-  - "Sustained-short heat and E13 oscilloscope proof open"
+  - "JLCPCB 3D placement preview must confirm bottom-side rotations (auditor condition; D_CLS CPL = Top/180 deg)"
+  - "NCN5130 C513000 thin stock; LM5180 C2868878 out of stock at LCSC -> consign/hand-fit from Mouser/Digi-Key"
+  - "Bench-only list open: LM5180/TA7788 start-up + Ipk vs Isat 1.4 A, ATL431 limiter hiccup + sustained-short heat (~166 mA then hiccup), Q5/Q6 temp, DALI waveform, E13 scope trim, ETS 5.7/6 download"
+  - "E13 oscilloscope proof open"
 gates:
   P0_DIGITAL_TWIN:
-    status: PASS
+    status: PASS   # independent audit GO for 5 EVT boards (PCB+PCBA) 2026-12-27; bench-only P2 validation remains open
     criteria:
-      - item: "v2 (2-DIN) & v3 (1-DIN: single-sided F.Cu UI + KF350-3.5-2P J3) boards DRC 0/0 + independent pinout, copper ngspice & JLC CPL audit gates"
+      - item: "v3 boards DRC 0/0 + independent pinout, copper ngspice & JLC CPL audit gates on the CURRENT board"
         status: PASS
-        evidence: "hardware/tests/ (190 passed, 0 failed; DRC 0/0 on v3/ui, v3/main, v3/panel); jlc_cpl_audit.py PASS 0 FAILs (ui 24T/0B, main 34T/45B, panel 58T/45B)"
+        evidence: "independent audit GO for 5 EVT boards (PCB+PCBA) 2026-12-27; board sha c7cddb9e215d DRC 0/0, copper-SPICE 11/11 incl. D_CLS switching-level gate + diode DC-path 6/6, JLC audit 118+24 parts 0 FAIL, panel audit PASS"
       - item: "Docker KNX/DALI integration lab & native/sanitized C++ tests"
         status: PASS
         evidence: "simulation/run-tests.sh"
       - item: "CadQuery DIN enclosure solids, fit drawings, print rules & STEP alignment"
         status: PASS
-        evidence: "mechanical/tests/ + test_step_geometry.py (102 passed, 0 failed)"
+        evidence: "mechanical suite 99 passed / 7 skipped in cad image 2026-12-27 (incl. test_step_geometry 3/3 vs released STEP)"
 
   P2_EVT_BENCH_PROOF:
     status: OPEN
     criteria:
       - item: "E12, E13, E14, E15 closed with bench measurements (E13 trim hook & E14/E15 firmware fixed & unit-tested; bench proof, E13 scope calibration & strict-xfail removal, and E12 fix still required)"
         status: OPEN
-        evidence: "hardware/docs/review-2026-10-23.md, gateway/tests/unit/test_lighting/test_bus.cpp, gateway/tests/unit/test_lighting/test_knx_bus_supervisor.cpp"
+        evidence: "hardware/docs/review-2026-10-23.md"
       - item: "Real ETS 5.7/6 import + TP-bus download verified and logged in bench/results/"
         status: OPEN
         evidence: null
-      - item: "DALI bus waveform timing & short-circuit recovery measured on oscilloscope"
+      - item: "DALI bus waveform timing, limiter hiccup & short-circuit recovery measured on oscilloscope"
+        status: OPEN
+        evidence: null
+      - item: "LM5180/TA7788 flyback start-up, regulation and full-load Ipk vs Isat 1.4 A measured"
         status: OPEN
         evidence: null
 
   P3_DVT_COMPLIANCE_AND_COST:
     status: NOT_STARTED
     criteria:
-      - item: "Compliance & IP strategy finalized (KNX/DALI naming, GPL-3.0 source offer, CE/EMC/RED; U3 BOM upgraded to REM3-2415S/A/CTRL reinforced on v2 & v3)"
+      - item: "Compliance & IP strategy finalized (KNX/DALI naming, GPL-3.0 source offer, CE/EMC/RED)"
         status: OPEN
         evidence: "product/compliance/dossier-2026-12-03.md"
-      - item: "Volume BOM cost-down (SMT isolated DC-DC & bare ESP32-C6) hits >= 60% GM @ qty 100"
+      - item: "Volume BOM cost-down hits >= 60% GM @ qty 100"
         status: OPEN
         evidence: null
 
@@ -67,7 +69,7 @@ orders: []
 bench_results: []
 
 manufacturing_finish:
-  environment: "Indoor 1-DIN electrical distribution cabinet (dry, SELV + DALI 16 V / 5.5 mm reinforced creepage)"
+  environment: "Indoor 1-DIN electrical distribution cabinet (dry, SELV + DALI ~17 V / 5.5 mm reinforced creepage)"
   pcb_finish: "HASL-LF (Lead-Free HASL), 4L 1.2 mm FR-4 (ENIG optional for shelf-life/flatness; 1.2 mm thickness mandatory for DIN rail enclosure slots)"
   pcb_conformal_coat: "None required (dry indoor distribution cabinet)"
   enclosure_3dp: "Indoor PETG (own FDM or Craftcloud EU) OR MJF/SLS PA12 (JLC3DP/Craftcloud); optional UL94 V-0 PC-FR/PA12-FR recommended before commercial CE/LVD volume"

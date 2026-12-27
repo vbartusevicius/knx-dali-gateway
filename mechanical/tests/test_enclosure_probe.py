@@ -60,7 +60,8 @@ def test_each_led_sits_in_a_closed_baffle(solids):
 
 
 def test_shoulder_openings_clear(solids):
-    holes = [h for name in ("KNX", "DALI", "AUX") for h in ef.terminal_holes()[name]]
+    names = ("KNX", "FIELD") if ef.VARIANT in ("v3", "v4") else ("KNX", "DALI", "AUX")
+    holes = [h for name in names for h in ef.terminal_holes()[name]]
     blocked = [h for h in holes if not ((clear_line_y(solids, 2.0, 71.0, ef.HIDDEN_H + 1, h["z"])
                                          if h["y"] > ef.HIDDEN_H / 2
                                          else clear_line_y(solids, 2.0, -1, 10.0, h["z"])) if "z" in h
@@ -73,7 +74,7 @@ def test_dali_screwdriver_holes_clear_right_wall(solids):
     if ef.VARIANT not in ("v3", "v4"):
         return
     j3 = next(b for b in ef.part_boxes("body") if (b["board"], b["ref"]) == ("main", "J3"))
-    for h in ef.terminal_holes()["DALI"]:
+    for h in ef.terminal_holes()["FIELD"]:
         xs = [j3["x1"] + 0.1 + (ef.WIDTH / 2 + 1 - (j3["x1"] + 0.1)) * i / 30 for i in range(31)]
         assert not any(solid_at(solids, x, h["y"], h["z"]) for x in xs), h
 
@@ -86,10 +87,11 @@ def test_terminal_faces_open_in_the_top_wall(solids):
                 assert not solid_at(solids, x, ef.HIDDEN_H - be.WALL / 2, z), s["ref"]
 
 
+@pytest.mark.skipif(ef.VARIANT in ("v3", "v4"), reason="v3 has no JP1 service jumper")
 def test_jp1_stays_covered(solids):
     jp1 = ef.components("main")["JP1"]
     x, y, z = ef.board_point("main", jp1["x"], jp1["y"])
-    assert not clear_line(solids, x, y, z if ef.VARIANT in ("v3", "v4") else be.MAIN_Z, be.TOTAL_D + 1, steps=200)
+    assert not clear_line(solids, x, y, be.MAIN_Z, be.TOTAL_D + 1, steps=200)
 
 
 def test_front_wall_is_solid_between_openings(solids):
@@ -254,7 +256,7 @@ def test_knx_recess_is_open_to_front_and_bottom(solids):
     x0, x1, y1 = be.knx_recess()
     x = (x0 + x1) / 2
     if ef.VARIANT in ("v3", "v4"):
-        for h in ef.terminal_holes()["KNX"] + ef.terminal_holes()["AUX"]:
+        for h in ef.terminal_holes()["KNX"]:
             assert not solid_at(solids, 2.0, be.WALL / 2, h["z"])
             assert not solid_at(solids, be.WIDTH / 2 - be.WALL / 2, 6.0, h["z"])
         return

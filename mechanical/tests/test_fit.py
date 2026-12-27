@@ -115,10 +115,9 @@ def test_connector_faces_flush_with_the_top_and_bottom_faces():
     faces = ef.connector_faces()
     if ef.VARIANT in ("v3", "v4"):
         assert abs(faces["J3"] - ef.HIDDEN_H) <= FLUSH_TOLERANCE
-        # the plugs sit where their sockets meet the pins (measured WAGO 243-211),
-        # wire entries a little inside the open bottom of their pockets
+        # the plug sits where its sockets meet the pins (measured WAGO 243-211),
+        # wire entries a little inside the open bottom of its pocket
         assert 0 <= faces["J1"] <= PLUG_RECESS_MAX
-        assert 0 <= faces["J2"] <= PLUG_RECESS_MAX
         return
     assert abs(faces["J2"] - ef.HIDDEN_H) <= FLUSH_TOLERANCE
     assert abs(faces["J3"] - ef.HIDDEN_H) <= FLUSH_TOLERANCE
@@ -217,7 +216,7 @@ def test_case_contacts_miss_parts_and_pins(kind, board, side, half):
 
 def test_contact_check_catches_a_leg_under_a_terminal_pin():
     comps = ef.components("main")
-    ref = "J2"
+    ref = "J2" if ef.VARIANT not in ("v3", "v4") else "J3"
     x, y = ef.main_to_enc(*comps[ref]["tht_pads"][0])
     assert f"{ref} pins" in contact_collisions([{"x": x, "y": y}], comps, "back", 2.5, ef.main_to_enc)
 
@@ -273,8 +272,9 @@ def test_part_bodies_stay_inside_the_case_walls(board):
 
 def test_wall_check_catches_a_part_overhanging_the_top_edge():
     comps = ef.components("main")
-    jp1 = dict(comps["JP1"], bbox=dict(comps["JP1"]["bbox"], y1=ef.MAIN_H + 1))
-    assert wall_crossings("main", dict(comps, JP1=jp1)) == ["JP1"]
+    ref = "JP1" if "JP1" in comps else "J4"
+    over = dict(comps[ref], bbox=dict(comps[ref]["bbox"], y1=ef.MAIN_H + 1))
+    assert wall_crossings("main", dict(comps, **{ref: over})) == [ref]
 
 
 def slot_misses(slots, comps):

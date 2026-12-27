@@ -5,7 +5,6 @@
 
 #include "dali/Commands.hpp"
 #include "dali/TracingTransport.hpp"
-#include "device/DaliPsuMonitor.hpp"
 #include "device/OledDisplay.hpp"
 #include "diagnostics/DaliDebugTrace.hpp"
 #include "diagnostics/DiagnosticLog.hpp"
@@ -357,38 +356,6 @@ void test_lighting_service_queries_and_configures_gear_details() {
     TEST_ASSERT_EQUAL_UINT16(205, service.effective_power_deciwatts(ch));
 }
 
-void test_dali_psu_monitor_latches_off_on_short_until_explicit_reset() {
-    device::DaliPsuMonitor mon;
-    // Normal idle high bus: the internal supply stays ON (supply_off_gpio = false).
-    auto s = mon.sample(true, 100);
-    TEST_ASSERT_FALSE(s.supply_off_gpio);
-    TEST_ASSERT_EQUAL(static_cast<int>(device::DaliState::Ok), static_cast<int>(s.dali_led_state));
-
-    // Short starts at t=200 ms; brief 40 ms dip (like a frame) does not trip.
-    s = mon.sample(false, 200);
-    TEST_ASSERT_FALSE(s.supply_off_gpio);
-    s = mon.sample(false, 240);
-    TEST_ASSERT_FALSE(s.supply_off_gpio);
-
-    // At t=280 ms (80 ms continuous low), the supply CTRL latches OFF immediately!
-    s = mon.sample(false, 280);
-    TEST_ASSERT_TRUE(s.supply_off_gpio);
-    TEST_ASSERT_TRUE(s.just_tripped_short);
-    TEST_ASSERT_EQUAL(static_cast<int>(device::DaliState::Short), static_cast<int>(s.dali_led_state));
-    TEST_ASSERT_EQUAL_UINT32(1, mon.short_trip_count());
-
-    // Even minutes later, it stays latched OFF and never pulses/bashes the PSU.
-    s = mon.sample(false, 60'000);
-    TEST_ASSERT_TRUE(s.supply_off_gpio);
-    TEST_ASSERT_EQUAL(static_cast<int>(device::PsuProtectionState::ShortTripped), static_cast<int>(s.state));
-
-    // Explicit reset_trip() re-arms the PSU once the user clears the short.
-    mon.reset_trip();
-    s = mon.sample(true, 60'100);
-    TEST_ASSERT_FALSE(s.supply_off_gpio);
-    TEST_ASSERT_EQUAL(static_cast<int>(device::DaliState::Ok), static_cast<int>(s.dali_led_state));
-}
-
 void test_lamp_finder_blinks_pulses_and_restores_previous_level() {
     lighting::LampFinder finder;
     const auto target = dali::Address::short_address(*dali::ShortAddress::from(9));
@@ -478,7 +445,6 @@ void run_diagnostics_and_network_tests() {
     RUN_TEST(test_ha_discovery_and_mqtt_command_codec);
     RUN_TEST(test_api_codec_and_reconnect_backoff);
     RUN_TEST(test_lighting_service_queries_and_configures_gear_details);
-    RUN_TEST(test_dali_psu_monitor_latches_off_on_short_until_explicit_reset);
     RUN_TEST(test_lamp_finder_blinks_pulses_and_restores_previous_level);
     RUN_TEST(test_oled_strategy_supplies_ssd1306_registers_and_dimensions);
 }

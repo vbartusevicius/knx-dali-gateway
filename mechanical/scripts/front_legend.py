@@ -226,18 +226,23 @@ def side_to_enc(u, v):
 
 
 def side_labels():
-    """V3 connector names on the right side face: KNX and AUX above their
-    plug pockets, DALI level with the DALI terminal near the top. Label
-    coordinates are (u, v) = (-z, y)."""
+    """V3 connector names on the right side face: KNX above its plug pocket,
+    24V and DALI below the 5-pole field terminal J3's screw holes, centred
+    over their poles (+24V/0V = pins 4-5, DA1/DA2 = pins 1-2; pin 3 is the
+    unpopulated NC barrier — J3's pin order was mirrored in the 2026-12-26
+    placement so the front reads +24V, 0V, -, DA1, DA2 left to right).
+    Label coordinates are (u, v) = (-z, y)."""
     if ef.VARIANT not in ("v3", "v4"):
         return []
     above_pockets = be.plug_block().val().BoundingBox().ymax + SIDE_GAP + LABEL_H / 2
-    labels = [Label(name, -(p["z0"] + p["z1"]) / 2, above_pockets, LABEL_H)
-              for name, p in (("KNX", be.plug_pocket("J1")), ("AUX", be.plug_pocket("J2")))]
-    j3 = next(b for b in ef.part_boxes("body") if (b["board"], b["ref"]) == ("main", "J3"))
-    dali_holes = ef.terminal_holes()["DALI"]
-    below_dali_holes = min(h["y"] for h in dali_holes) - be.SCREW_HOLE / 2 - SIDE_GAP - LABEL_H / 2
-    labels.append(Label("DALI", -(j3["z0"] + j3["z1"]) / 2, below_dali_holes, LABEL_H))
+    p = be.plug_pocket("J1")
+    labels = [Label("KNX", -(p["z0"] + p["z1"]) / 2, above_pockets, LABEL_H)]
+    holes = ef.terminal_holes()["FIELD"]
+    below = min(h["y"] for h in holes) - be.SCREW_HOLE / 2 - SIDE_GAP - LABEL_H / 2
+    by_pin = {h["pin"]: h["z"] for h in holes}
+    groups = {"24V": (by_pin["4"], by_pin["5"]), "DALI": (by_pin["1"], by_pin["2"])}
+    for text, (za, zb) in groups.items():
+        labels.append(Label(text, -(za + zb) / 2, below, LABEL_H))
     return labels
 
 

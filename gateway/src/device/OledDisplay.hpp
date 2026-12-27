@@ -45,6 +45,8 @@ struct OledSystemState {
     bool dali_bus_ok = true;
     bool dali_psu_enabled = true;
     bool dali_psu_short_tripped = false;
+    bool dali_supply_external = false;  // bus powered by an external supply (not ours)
+    std::uint8_t dali_supply_phase = 0;  // device::SupplyPhase as integer
     bool lamp_finder_active = false;
     std::uint8_t lamp_finder_channel = 0;
     bool lamp_finder_smooth = false;

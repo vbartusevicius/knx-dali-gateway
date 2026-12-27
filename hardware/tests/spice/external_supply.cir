@@ -1,0 +1,14 @@
+* A7/5: external DALI supply cases, converter OFF (+VISO = 0).
+* External supply between DA1/DA2, swept -25..+25 V.
+* D_ser SS110 blocks back-feed into VISO; Q_BLK modelled open with its
+* body diode (anode GNDD, cathode DA2) the only residual path.
+.model SS110 D(Is=1e-5 N=1.05 Rs=0.05 BV=120 IBV=0.1m TT=0)
+V_ext da1 da2 0
+D_ser viso da1 SS110
+R_leak viso 0 4.7k
+R_lm5180 viso 0 330
+D_body 0 da2 SS110
+R_rx da1 da2 2.2k
+.dc V_ext -25 25 0.5
+.meas dc viso_max max v(viso)
+.end

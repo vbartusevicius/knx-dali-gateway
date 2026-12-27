@@ -503,7 +503,15 @@ public:
             canvas.draw_text_medium(65, 25, "DALI BUS", true);
             canvas.draw_checkbox(114, 24, dali_bus_ok, true);
 
-            canvas.draw_text_medium(3, 35, "DALI PSU", true);
+            const char* psu_label = "DALI PSU";
+            if (state.dali_psu_short_tripped) {
+                psu_label = "PSU SHT";
+            } else if (state.dali_supply_external) {
+                psu_label = "PSU EXT";
+            } else if (!state.dali_psu_enabled && !state.dali_bus_ok) {
+                psu_label = "PSU OFF";
+            }
+            canvas.draw_text_medium(3, 35, psu_label, true);
             canvas.draw_checkbox(46, 34, dali_psu_ok, true);
             canvas.draw_text_medium(65, 35, "MQTT", true);
             canvas.draw_checkbox(114, 34, state.mqtt_connected, true);
@@ -690,7 +698,15 @@ public:
             canvas.draw_checkbox(50, 36, state.knx_bus_ok, true);
             canvas.draw_text_medium(2, 46, "DALI BUS", true);
             canvas.draw_checkbox(50, 45, dali_bus_ok, true);
-            canvas.draw_text_medium(2, 55, "DALI PSU", true);
+            const char* psu_label = "DALI PSU";
+            if (state.dali_psu_short_tripped) {
+                psu_label = "PSU SHT";
+            } else if (state.dali_supply_external) {
+                psu_label = "PSU EXT";
+            } else if (!state.dali_psu_enabled && !state.dali_bus_ok) {
+                psu_label = "PSU OFF";
+            }
+            canvas.draw_text_medium(2, 55, psu_label, true);
             canvas.draw_checkbox(50, 54, dali_psu_ok, true);
             canvas.draw_text_medium(2, 64, "MQTT", true);
             canvas.draw_checkbox(50, 63, state.mqtt_connected, true);

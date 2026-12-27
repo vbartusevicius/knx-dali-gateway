@@ -22,6 +22,7 @@
 #include <mqtt_client.h>
 #include <sys/time.h>
 
+#include "device/DaliSupplyController.hpp"
 #include "firmware/Board.hpp"
 #include "firmware/RuntimeState.hpp"
 #include "firmware/Version.hpp"
@@ -255,7 +256,8 @@ esp_err_t handle_api_config_post(httpd_req_t* req) {
         return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid JSON");
     }
     runtime_state().save_network_config(cfg);
-    gpio_set_level(board::dali_supply_off, cfg.internal_dali_psu_enabled ? 0 : 1);
+    // DaliSupplyController (KNX task) picks the new supply mode/variant up
+    // within a loop tick; it owns board::dali_supply_off exclusively.
     if (g_oled) {
         g_oled->reconfigure(cfg.oled_geometry);
     }
@@ -645,7 +647,9 @@ void publish_ha_discovery_and_states() noexcept {
     std::snprintf(topic, sizeof(topic), "%s/gateway/state", cfg.mqtt_base_topic.data());
     if (network::format_mqtt_gateway_state(
             total_power_deciwatts, total_energy_wh, oled_st.active_lamp_count, oled_st.faulty_gear_count,
-            !oled_st.knx_bus_ok || oled_st.dali_psu_short_tripped, payload, sizeof(payload))) {
+            !oled_st.knx_bus_ok || oled_st.dali_psu_short_tripped,
+            device::supply_phase_name(static_cast<device::SupplyPhase>(oled_st.dali_supply_phase)), payload,
+            sizeof(payload))) {
         esp_mqtt_client_publish(g_mqtt, topic, payload, 0, 0, 1);
     }
 }

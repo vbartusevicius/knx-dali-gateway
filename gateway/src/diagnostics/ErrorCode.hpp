@@ -18,6 +18,7 @@ enum class ErrorCode : std::uint16_t {
     DaliPowerCycleSeen = 109,
     DaliUnsupportedColour = 110,
     DaliAddressingFailed = 111,
+    DaliExternalSupply = 112,
     KnxBusPowerLoss = 201,
     KnxBusPowerRestored = 202,
     KnxTpUartError = 203,

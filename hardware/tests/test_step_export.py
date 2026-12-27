@@ -21,8 +21,8 @@ _board_path = layout_path
 
 CUSTOM_MODELS = {
     "XIAO_ESP32C6_Header",
-    "Converter_DCDC_RECOM_REM3_DIP24",
-    "Converter_DCDC_RECOM_REM3_DIP24_CTRL",
+    "TerminalBlock_Kefa_KF127S-5.08-5P",
+    "Transformer_Coilcraft_TA7788",
     "TerminalBlock_MaiXu_MX126-5.0-02P_1x02_P5.00mm",
     "Fuse_1812_4532Metric",
     "CP_Radial_D10.0mm_P5.00mm_Horizontal_Bent",
@@ -30,8 +30,8 @@ CUSTOM_MODELS = {
 
 MODEL_SIZES = {
     "XIAO_ESP32C6_Header": (17.8, 22.0, 3.5),
-    "Converter_DCDC_RECOM_REM3_DIP24": (31.8, 20.3, 10.7),
-    "Converter_DCDC_RECOM_REM3_DIP24_CTRL": (31.8, 20.3, 10.7),
+    "TerminalBlock_Kefa_KF127S-5.08-5P": (26.4, 12.0, 11.5),
+    "Transformer_Coilcraft_TA7788": (17.07, 10.0, 5.97),
     "TerminalBlock_MaiXu_MX126-5.0-02P_1x02_P5.00mm": (11.6, 9.1, 8.0),
     "Fuse_1812_4532Metric": (4.5, 3.2, 1.2),
     "Phoenix_PST_1,0-2-5,75_R32_1x02_P5.75mm": (8.55, 2.8, 9.9),

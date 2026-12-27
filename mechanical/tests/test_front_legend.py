@@ -205,18 +205,24 @@ def ink_points(label, n=12):
 
 @pytest.mark.skipif(not V3, reason="v3/v4 name the connectors on the right side")
 def test_connector_names_sit_on_the_right_side_next_to_their_connectors(side):
-    """User request 2026-11-09: KNX, AUX and DALI beside their connectors, not on the front."""
+    """v3: KNX beside its plug, 24V and DALI under the field terminal J3's
+    screw holes, each centred over its poles (not on the front)."""
     by_text = {lb.text: lb for lb in side}
-    assert set(by_text) == {"KNX", "AUX", "DALI"}
-    for text, pocket in (("KNX", be.plug_pocket("J1")), ("AUX", be.plug_pocket("J2"))):
-        z, _ = fl.side_to_enc(by_text[text].x, by_text[text].y)
-        assert pocket["z0"] < z < pocket["z1"], text
-        assert by_text[text].box()[1] > pocket["y1"], f"{text} above its pocket"
+    assert set(by_text) == {"KNX", "24V", "DALI"}
+    pocket = be.plug_pocket("J1")
+    z, _ = fl.side_to_enc(by_text["KNX"].x, by_text["KNX"].y)
+    assert pocket["z0"] < z < pocket["z1"]
+    assert by_text["KNX"].box()[1] > pocket["y1"], "KNX above its pocket"
     j3 = next(b for b in ef.part_boxes("body") if (b["board"], b["ref"]) == ("main", "J3"))
-    z, _ = fl.side_to_enc(by_text["DALI"].x, by_text["DALI"].y)
-    hole_y_min = min(h["y"] for h in ef.terminal_holes()["DALI"]) - be.SCREW_HOLE / 2
-    assert j3["z0"] < z < j3["z1"] and by_text["DALI"].box()[3] < hole_y_min
-    assert not {"KNX", "AUX", "DALI"} & {lb.text for lb in fl.labels()}, "not repeated on the front"
+    by_pin = {h["pin"]: h["z"] for h in ef.terminal_holes()["FIELD"]}
+    hole_y_min = min(h["y"] for h in ef.terminal_holes()["FIELD"]) - be.SCREW_HOLE / 2
+    # J3 pin order mirrored 2026-12-26: 24V poles are pins 4-5, DALI pins 1-2.
+    for text, pins in (("24V", ("4", "5")), ("DALI", ("1", "2"))):
+        z, _ = fl.side_to_enc(by_text[text].x, by_text[text].y)
+        lo, hi = sorted(by_pin[p] for p in pins)
+        assert j3["z0"] < z < j3["z1"] and lo - 3 < z < hi + 3 and \
+            by_text[text].box()[3] < hole_y_min, text
+    assert not {"KNX", "24V", "DALI"} & {lb.text for lb in fl.labels()}, "not repeated on the front"
 
 
 @pytest.mark.skipif(not V3, reason="v3/v4 name the connectors on the right side")

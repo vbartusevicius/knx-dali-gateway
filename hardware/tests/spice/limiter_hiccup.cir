@@ -1,0 +1,21 @@
+* A7/4 + A2 proof: TLV431 limiter + continuous-limit hiccup detector.
+* stim=1 -> bus current demand above the 221 mA limit (Vsense=1.24, gate pinched
+* to ~3.8 V -> Q_RES OFF -> R_T charges C_T). stim=0 -> limiter relaxed (gate
+* ~16.8 V -> Q_RES ON -> TRIP clamped to GNDD every bus-high half-bit).
+* TRIP > 5.7 V fires the TLP383 and kills LM5180 EN (hiccup).
+.param SCENARIO=0
+V_viso viso 0 16.8
+* demand: flag source; 1 = current demand above the limit
+V_stim stim 0 PWL(0 1)
+B_sense sense 0 V = {V(stim) > 0.5 ? 1.24 : 0.05}
+B_nolim nolim 0 V = {V(sense) > 1.2 ? 0 : 16.8}
+S_res trip 0 nolim 0 SWRES
+.model SWRES SW(VT=8 VH=2 RON=2 ROFF=1G)
+R_t viso trip 100k
+C_t trip 0 10u IC=0
+R_b trip 0 1Meg
+R_s sense 0 10k
+.tran 0.2m 3 uic
+.meas tran trip_max max v(trip)
+.meas tran t_trip when v(trip)=5.7 rise=1
+.end

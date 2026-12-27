@@ -66,7 +66,7 @@ def input_protection(gnd, knx_p, knx_p_prot):
 
 
 def build(gnd, *, horizontal_storage=False, smd_storage=False, terminal=True, input_stage=True, buck=True,
-          thermal_vias=True, compact_bus_caps=False):
+          thermal_vias=True, compact_bus_caps=False, v5_name="+5V"):
     """Build the KNX block. Returns dict with knx_p, knx_p_prot, knx_txd, knx_rxd, saveb, v5.
     terminal=False leaves the KNX pin strip to another board; input_stage=False
     also leaves the bus protection there (KNX_P_PROT arrives on a header);
@@ -76,12 +76,12 @@ def build(gnd, *, horizontal_storage=False, smd_storage=False, terminal=True, in
     knx_p_prot = Net("KNX_P_PROT")
     v3t = Net("+3V3_TRX")
     vfilt = Net("VFILT")
-    v5 = Net("+5V")
-    v5_buck = Net("+5V_BUCK")
+    v5 = Net(v5_name) if v5_name else None
+    v5_buck = Net("+5V_BUCK") if buck else None
     knx_txd = Net("KNX_TXD")
     knx_rxd = Net("KNX_RXD")
     saveb = Net("NCN_SAVEB")
-    for n in (knx_p, knx_p_prot, v5, v5_buck):
+    for n in (knx_p, knx_p_prot, *([v5, v5_buck] if buck else [])):
         power_flag(n)
 
     # --- KNX bus terminal + TVS + reverse polarity (Figure 12) ---
@@ -103,11 +103,11 @@ def build(gnd, *, horizontal_storage=False, smd_storage=False, terminal=True, in
     ceq1 = Net("CEQ1")
     ceq2 = Net("CEQ2")
     vsw1 = Net("VSW1")
-    vdd1m = Net("VDD1M")
+    vdd1m = Net("DC1_MON")
     fanin = Net("FANIN")
     xtal1 = Net("XTAL1")
     xtal2 = Net("XTAL2")
-    sw = Net("SW")
+    sw = Net("SW") if buck else None
 
     u1["VBUS1"] += knx_p_prot
     u1["VBUS2"] += gnd
@@ -229,7 +229,16 @@ def build(gnd, *, horizontal_storage=False, smd_storage=False, terminal=True, in
     c_vdd1[1] += v3t
     c_vdd1[2] += gnd
 
-    # --- R2: DC1 sense resistor (Table 6, 1Ω between VDD1M and VDD1) ---
+    # DC1_MON (pin 20) carries NO capacitor: NCN5130/D Table 1 defines it as
+    # "Current Monitor Input 1 of Voltage Monitor 1" (analog input, abs max
+    # +3.6 V), and Table 6 assigns the DC1 load capacitor (C10, 8-10 uF,
+    # ESR<0.1R) to VDD1 ONLY - Figure 12 shows DC1_MON joined to the L1 output
+    # side of the R2 sense resistor (0.47-1R), nothing else.  Bulk capacitance
+    # on the monitor node would sit ahead of R2 and corrupt the DC1 current
+    # measurement.  schematic_erc_audit MISSING_IC_DECOUPLING exception: the
+    # heuristic names every VDD* net a supply rail; this node is a monitor
+    # input, renamed DC1_MON so the audit classifies it correctly.
+    # --- R2: DC1 sense resistor (Table 6, 1Ω between DC1_MON and VDD1) ---
     r_sense_dc1 = res("1R", src(source="NCN5130 Table 6 R2 DC1 sense 1Ω"))
     r_sense_dc1.fields["Place"] = "ncn_bottom"
     r_sense_dc1[1] += vdd1m
@@ -285,13 +294,13 @@ def build(gnd, *, horizontal_storage=False, smd_storage=False, terminal=True, in
     c_vin[2] += gnd
 
     return {"knx_p": knx_p, "knx_p_prot": knx_p_prot, "knx_txd": knx_txd, "knx_rxd": knx_rxd, "saveb": saveb,
-            "v5": v5, "v5_buck": v5_buck, "vfilt": vfilt}
+            "v5": v5, "v5_buck": v5_buck, "vfilt": vfilt, "v3t": v3t}
 
 
 NET_CLASSES = {
     "SELV-KNX": ["GND", "+3V3_TRX", "+5V", "KNX_P", "KNX_P_PROT", "KNX_TXD",
                  "KNX_RXD", "NCN_SAVEB", "VFILT", "CCP", "CAV", "CEQ1",
-                 "CEQ2", "VSW1", "VDD1M", "+5V_BUCK", "+5V_AUX", "Net-*"],
+                 "CEQ2", "VSW1", "DC1_MON", "+5V_BUCK", "+5V_AUX", "Net-*"],
     "KNX-Power": ["KNX_P", "KNX_P_PROT", "VFILT"],
 }
 

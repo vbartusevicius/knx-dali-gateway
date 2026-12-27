@@ -942,6 +942,8 @@ int main() {
     run_input_mapper_tests();
     void run_knx_bus_supervisor_tests();
     run_knx_bus_supervisor_tests();
+    void run_dali_supply_controller_tests();
+    run_dali_supply_controller_tests();
     void run_diagnostics_and_network_tests();
     run_diagnostics_and_network_tests();
     return UNITY_END() == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

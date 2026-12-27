@@ -21,6 +21,7 @@
 #include "dali/BusTransport.hpp"
 #include "dali/RetryingTransport.hpp"
 #include "dali/TracingTransport.hpp"
+#include "dali/bus/SupplyGate.hpp"
 #include "dali/bus/Timing.hpp"
 #include "dali/devices/EventDecoder.hpp"
 #include "espidf/NvsLevelStore.hpp"
@@ -163,6 +164,7 @@ struct Wiring {
     Queue<commissioning::Snapshot>& console_snapshots;
     Queue<commissioning::InputSnapshot>& input_snapshots;
     Queue<commissioning::InputSnapshot>& console_input_snapshots;
+    dali::bus::SupplyGate& supply_gate;
     NetworkServices* net = nullptr;
 };
 
@@ -303,19 +305,37 @@ void apply_configuration(Wiring& wiring) {
     }
 }
 
-void startup(Wiring& wiring) {
-    // Give the KNX task a moment to hand over the ETS configuration; on an
-    // unconfigured device the defaults stay in effect.
-    if (const auto configuration = wiring.configuration.pop(configuration_wait)) {
-        apply_configuration_values(wiring, *configuration);
-    }
-    ESP_LOGI(log_tag, "startup: scanning the DALI bus and recovering present gear");
+void run_bus_recovery(Wiring& wiring) {
+    ESP_LOGI(log_tag, "DALI bus powered: scanning and recovering present gear");
     const auto result = wiring.commissioning.startup(&input_instance_bound, &wiring.inputs);
     wiring.inputs.refresh_resolutions(wiring.commissioning.devices());
     publish_job_result(wiring, result, now_ms());
     ESP_LOGI(log_tag, "startup: %u present, %u faulty",
              static_cast<unsigned>(wiring.commissioning.present().count()),
              static_cast<unsigned>(wiring.commissioning.faulty().count()));
+}
+
+void startup(Wiring& wiring) {
+    // Give the KNX task a moment to hand over the ETS configuration; on an
+    // unconfigured device the defaults stay in effect.
+    if (const auto configuration = wiring.configuration.pop(configuration_wait)) {
+        apply_configuration_values(wiring, *configuration);
+    }
+    // Never scan an unpowered bus: timeouts would falsely mark gear absent.
+    // If the supply controller cannot raise the rail (external PSU absent,
+    // shorted line, forced off) the recovery runs on the next power-up
+    // generation instead - see the generation check in dali_task.
+    constexpr std::uint32_t supply_ready_wait_ms = 10'000;
+    const std::uint32_t deadline = now_ms() + supply_ready_wait_ms;
+    while (!wiring.supply_gate.ready(now_ms()) &&
+           static_cast<std::int32_t>(deadline - now_ms()) > 0) {
+        bus_delay_ms(50);
+    }
+    if (wiring.supply_gate.ready(now_ms())) {
+        run_bus_recovery(wiring);
+    } else {
+        ESP_LOGW(log_tag, "startup: DALI bus unpowered; recovery deferred until the rail is up");
+    }
 }
 
 void dali_task(void* arg) {
@@ -327,13 +347,33 @@ void dali_task(void* arg) {
     lighting::RelativeDimmer colour_dimmer;
     lighting::LampFinder finder;
     startup(wiring);
+    auto last_supply_generation = wiring.supply_gate.generation();
     auto next_poll = now_ms() + fault_poll_interval_ms;
     for (;;) {
         esp_task_wdt_reset();
         const auto command = wiring.commands.pop(worker_wait(dimmer, colour_dimmer, finder, next_poll));
         const auto now = now_ms();
+        // The supply controller re-powered the bus (e.g. after an external
+        // supply was unplugged or a short cleared): re-query gear state once
+        // the rail has settled, exactly like the boot recovery.
+        const auto supply_generation = wiring.supply_gate.generation();
+        if (supply_generation != last_supply_generation && wiring.supply_gate.ready(now)) {
+            last_supply_generation = supply_generation;
+            run_bus_recovery(wiring);
+        }
         if (command) {
             apply_configuration(wiring);
+            // Take the busy guard BEFORE the ready check: a probe can only
+            // start while busy_==0, so checking after acquiring closes the
+            // window where the rail drops between the check and the job.
+            dali::bus::SupplyGate::Activity activity{wiring.supply_gate};
+            if (!wiring.supply_gate.ready(now)) {
+                ESP_LOGW(log_tag, "DALI bus unpowered: command dropped");
+                publish_job_result(
+                    wiring, {{lighting::ControlError::None, dali::TransportStatus::Timeout, {}, {}, {}}, {}},
+                    now);
+                continue;
+            }
             if (std::holds_alternative<control::ScanBus>(*command) ||
                 std::holds_alternative<control::AssignAddresses>(*command) ||
                 std::holds_alternative<control::ReplaceDevice>(*command) ||
@@ -344,6 +384,8 @@ void dali_task(void* arg) {
                 std::holds_alternative<control::AssignInputDevices>(*command)) {
                 ESP_LOGI(log_tag, "commissioning job started");
             }
+            // Activity (acquired above) blocks the controller's power-off
+            // probe for the whole job (frames, reply windows, commissioning).
             const auto result = control::execute(wiring.lighting, dimmer, colour_dimmer, wiring.commissioning,
                                                  wiring.inputs, now, *command, &finder);
             log_result(control::address_of(*command), result.result);
@@ -351,6 +393,10 @@ void dali_task(void* arg) {
             runtime_state().sync_from_worker(wiring.lighting, wiring.commissioning, now, &finder);
         } else if (static_cast<std::int32_t>(now - next_poll) >= 0) {
             next_poll = now + fault_poll_interval_ms;
+            dali::bus::SupplyGate::Activity activity{wiring.supply_gate};
+            if (!wiring.supply_gate.ready(now)) {
+                continue;
+            }
             if (const auto changed = wiring.commissioning.poll_next()) {
                 ESP_LOGW(log_tag, "channel %u fault state changed to %u", changed->value(),
                          static_cast<unsigned>(wiring.commissioning.faulty().test(changed->value())));
@@ -361,6 +407,9 @@ void dali_task(void* arg) {
             }
             runtime_state().sync_from_worker(wiring.lighting, wiring.commissioning, now, &finder);
         }
+        // Periodic TX paths (lamp finder, relative dimming) also hold the
+        // busy guard so a probe can never open the rail mid-frame.
+        dali::bus::SupplyGate::Activity tx_activity{wiring.supply_gate};
         if (const auto step = finder.poll(now)) {
             const auto res = wiring.lighting.set_level(step->address, step->level);
             if (step->restore_final) {
@@ -402,7 +451,7 @@ void dali_task(void* arg) {
 void knx_task(void* arg) {
     auto& wiring = *static_cast<Wiring*>(arg);
     KnxDevice device{wiring.commands,  wiring.statuses,        wiring.configuration,
-                     wiring.snapshots, wiring.input_snapshots, wiring.net};
+                     wiring.snapshots, wiring.input_snapshots, wiring.supply_gate, wiring.net};
     device.run();
 }
 
@@ -453,9 +502,10 @@ void run() {
     I2cOled oled{};
     (void)oled.init(runtime_state().network_config().oled_geometry);
     NetworkServices net{commands, oled};
+    dali::bus::SupplyGate supply_gate;
     Wiring wiring{lighting,          traced,          commissioning,           inputs,
                   commands,          statuses,        configuration,           snapshots,
-                  console_snapshots, input_snapshots, console_input_snapshots, &net};
+                  console_snapshots, input_snapshots, console_input_snapshots, supply_gate, &net};
     xTaskCreate(dali_task, "dali", 6144, &wiring, 5, nullptr);
     xTaskCreate(knx_task, "knx", 12288, &wiring, 6, nullptr);
     net.start();

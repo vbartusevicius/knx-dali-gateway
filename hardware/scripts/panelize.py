@@ -561,9 +561,11 @@ def build_panel(
         src, bx0, by0, bw, bh = loaded[bname]
 
         target_x0 = round(cur_right + SLOT_W, 4)
-        # Align top edge (y_max = 0.0) across all boards on the panel
+        # Align the bottom edge across all boards: the shorter board then shares
+        # the bottom crossbar extreme and picks up mouse-bite tabs on a second
+        # side instead of hanging off the side rail alone.
         dx = round(target_x0 - bx0, 4)
-        dy = round((y0_0 + h0) - (by0 + bh), 4)
+        dy = round(y0_0 - by0, 4)
         target_y0 = round(by0 + dy, 4)
         vec = pcbnew.VECTOR2I_MM(dx, dy)
 

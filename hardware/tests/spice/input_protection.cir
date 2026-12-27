@@ -1,0 +1,14 @@
+* A7/1: 24 V input protection: F1 PTC -> D2 SS36 -> +24V -> D1 SMAJ33A TVS
+* Checks: normal conduction, reverse polarity blocking, +60 V surge clamp.
+.model SS36 D(Is=2e-4 N=1.05 Rs=0.03 BV=80 IBV=1m TT=0)
+.model SMAJ33A D(Is=1e-9 N=1.3 Rs=0.4 BV=37 IBV=1m TT=0)
+V_in vin 0 0
+R_ptc vin n1 0.2
+D_rev n1 v24 SS36
+D_tvs 0 v24 SMAJ33A
+R_load v24 0 60
+.dc V_in -60 60 0.5
+.meas dc v24_at_rev find v(v24) at=-24
+.meas dc v24_at_24 find v(v24) at=24
+.meas dc v24_at_60 find v(v24) at=60
+.end

@@ -56,7 +56,34 @@ XIAO_PIN_MAP = {
 }
 
 
-XIAO_REF = "U2" if VARIANT == "v2" else "U8"  # XIAO ESP32C6 (U6=LM66100, U7=XIAO in current ref sequence)
+def _ref_containing(*subs):
+    """First part ref whose MPN/value contains all substrings (designator-free lookup)."""
+    for ref, info in PARTS.items():
+        hay = (str(info.get("mpn", "")) + " " + str(info.get("value", ""))).lower()
+        if all(s.lower() in hay for s in subs):
+            return ref
+    return None
+
+
+XIAO_REF = _ref_containing("102010636") or _ref_containing("XIAO") or ("U2" if VARIANT == "v2" else "U8")
+NCN_REF = _ref_containing("NCN5130") or "U1"
+BUCK_REF = _ref_containing("SCT2601") or _ref_containing("SCT2400") or "U2"
+FLY_REF = _ref_containing("LM5180")
+ISO_REF = _ref_containing("ISO7721") or _ref_containing("ADuM1201") or _ref_containing("pi122", "122U31")
+KGND = "GNDK" if VARIANT == "v3" else "GND"
+KV3 = "+3V3_TRX"
+KNX_TXD_SYS_NET = "KNX_TXD_SYS" if VARIANT == "v3" else "KNX_TXD"
+KNX_RXD_SYS_NET = "KNX_RXD_SYS" if VARIANT == "v3" else "KNX_RXD"
+SAVEB_SYS_NET = "KNX_SAVEB" if VARIANT == "v3" else "NCN_SAVEB"
+DALI_PSU_NET = "DALI_PSU_EN" if VARIANT == "v3" else "DALI_SUPPLY_OFF"
+
+
+def _opto_on(net):
+    """TLP383 ref whose transistor output pin 6 sits on the given net."""
+    for r, pin in _net_members(net):
+        if str(PARTS.get(r, {}).get("mpn", "")).startswith("TLP383") and pin == "6":
+            return r
+    return None
 
 
 def _net_members(net_name):
@@ -73,9 +100,9 @@ def _refs_on_net(net_name):
 
 def test_ncn5130_knx_input():
     """KNX input: VBUS1=KNX_P_PROT, VBUS2=GND, VSSA=GND."""
-    assert ("U1", NCN5130_PINS["VBUS1"]) in _net_members("KNX_P_PROT")
-    assert ("U1", NCN5130_PINS["VBUS2"]) in _net_members("GND")
-    assert ("U1", NCN5130_PINS["VSSA"]) in _net_members("GND")
+    assert (NCN_REF, NCN5130_PINS["VBUS1"]) in _net_members("KNX_P_PROT")
+    assert (NCN_REF, NCN5130_PINS["VBUS2"]) in _net_members("GNDK")
+    assert (NCN_REF, NCN5130_PINS["VSSA"]) in _net_members("GNDK")
 
 
 def test_ncn5130_r1_tx_shunt():
@@ -83,13 +110,13 @@ def test_ncn5130_r1_tx_shunt():
     tx0_members = _net_members("TX0")
     r1_found = any(ref.startswith("R") for ref, _ in tx0_members)
     assert r1_found, "No resistor on TX0 net (R1 transmit shunt missing)"
-    assert ("U1", NCN5130_PINS["TX0"]) in tx0_members
+    assert (NCN_REF, NCN5130_PINS["TX0"]) in tx0_members
 
 
 def test_ncn5130_c1_ccp():
     """C1 47nF from KNX_P_PROT to CCP (pin 4)."""
     ccp_members = _net_members("CCP")
-    assert ("U1", NCN5130_PINS["CCP"]) in ccp_members
+    assert (NCN_REF, NCN5130_PINS["CCP"]) in ccp_members
     c1_found = any(ref.startswith("C") for ref, _ in ccp_members)
     assert c1_found, "No cap on CCP net (C1 missing)"
     # C1 should also connect to KNX_P_PROT
@@ -102,16 +129,16 @@ def test_ncn5130_c1_ccp():
 def test_ncn5130_c3_cav():
     """C3 100nF from CAV (pin 5) to GND."""
     cav_members = _net_members("CAV")
-    assert ("U1", NCN5130_PINS["CAV"]) in cav_members
-    assert ("U1", NCN5130_PINS["CAV"]) in _net_members("CAV")
+    assert (NCN_REF, NCN5130_PINS["CAV"]) in cav_members
+    assert (NCN_REF, NCN5130_PINS["CAV"]) in _net_members("CAV")
 
 
 def test_ncn5130_c2_ceq():
     """C2 220nF between CEQ1 (pin 7) and CEQ2 (pin 8)."""
     ceq1_members = _net_members("CEQ1")
     ceq2_members = _net_members("CEQ2")
-    assert ("U1", NCN5130_PINS["CEQ1"]) in ceq1_members
-    assert ("U1", NCN5130_PINS["CEQ2"]) in ceq2_members
+    assert (NCN_REF, NCN5130_PINS["CEQ1"]) in ceq1_members
+    assert (NCN_REF, NCN5130_PINS["CEQ2"]) in ceq2_members
     ceq1_caps = {ref for ref, _ in ceq1_members if ref.startswith("C")}
     ceq2_caps = {ref for ref, _ in ceq2_members if ref.startswith("C")}
     assert ceq1_caps & ceq2_caps, "C2 not shared between CEQ1 and CEQ2"
@@ -120,25 +147,25 @@ def test_ncn5130_c2_ceq():
 def test_ncn5130_vfilt_storage():
     """VFILT (pin 9) = C4 470µF/35V to GND; VIN (pin 16) = VFILT; V20V (pin 10) = VFILT."""
     vfilt_members = _net_members("VFILT")
-    assert ("U1", NCN5130_PINS["VFILT"]) in vfilt_members
-    assert ("U1", NCN5130_PINS["VIN"]) in vfilt_members, "VIN not on VFILT"
-    assert ("U1", NCN5130_PINS["V20V"]) in vfilt_members, "V20V not on VFILT"
+    assert (NCN_REF, NCN5130_PINS["VFILT"]) in vfilt_members
+    assert (NCN_REF, NCN5130_PINS["VIN"]) in vfilt_members, "VIN not on VFILT"
+    assert (NCN_REF, NCN5130_PINS["V20V"]) in vfilt_members, "V20V not on VFILT"
     c4_found = any(ref.startswith("C") for ref, _ in vfilt_members)
     assert c4_found, "No cap on VFILT (C4 storage missing)"
 
 
 def test_ncn5130_dc2_unused():
     """DC2 unused: VDD2MV=+3V3_TRX, VDD2/VDD2MC/VSW2 NC, VSS2=GND."""
-    assert ("U1", NCN5130_PINS["VDD2MV"]) in _net_members("+3V3_TRX"), \
+    assert (NCN_REF, NCN5130_PINS["VDD2MV"]) in _net_members("+3V3_TRX"), \
         "VDD2MV not on +3V3_TRX"
-    assert ("U1", NCN5130_PINS["VSS2"]) in _net_members("GND"), \
+    assert (NCN_REF, NCN5130_PINS["VSS2"]) in _net_members("GNDK"), \
         "VSS2 not on GND"
     # VDD2, VDD2MC, VSW2 should not be on any named power net
     for pin in ("VDD2", "VDD2MC", "VSW2"):
         pin_num = NCN5130_PINS[pin]
         found_on_power = False
-        for net_name in ("+3V3_TRX", "VFILT", "+5V", "GND", "+3V3"):
-            if ("U1", pin_num) in _net_members(net_name):
+        for net_name in ("+3V3_TRX", "VFILT", "+5V", "GND", "GNDK", "+3V3"):
+            if (NCN_REF, pin_num) in _net_members(net_name):
                 found_on_power = True
         assert not found_on_power, f"U1 {pin} should be NC but found on a power net"
 
@@ -146,21 +173,21 @@ def test_ncn5130_dc2_unused():
 def test_ncn5130_dc1():
     """DC1: VSW1→L1→VDD1M, R2 1Ω VDD1M→VDD1, C10 10µF VDD1→GND, VSS1=GND."""
     vsw1_members = _net_members("VSW1")
-    assert ("U1", NCN5130_PINS["VSW1"]) in vsw1_members
+    assert (NCN_REF, NCN5130_PINS["VSW1"]) in vsw1_members
     l_found = any(ref.startswith("L") for ref, _ in vsw1_members)
     assert l_found, "No inductor on VSW1 (L1 missing)"
-    vdd1m_members = _net_members("VDD1M")
-    assert ("U1", NCN5130_PINS["VDD1M"]) in vdd1m_members
+    vdd1m_members = _net_members("DC1_MON")
+    assert (NCN_REF, NCN5130_PINS["VDD1M"]) in vdd1m_members
     r2_found = any(ref.startswith("R") for ref, _ in vdd1m_members)
-    assert r2_found, "No R2 sense resistor on VDD1M"
-    assert ("U1", NCN5130_PINS["VDD1"]) in _net_members("+3V3_TRX")
-    assert ("U1", NCN5130_PINS["VSS1"]) in _net_members("GND")
+    assert r2_found, "No R2 sense resistor on DC1_MON"
+    assert (NCN_REF, NCN5130_PINS["VDD1"]) in _net_members("+3V3_TRX")
+    assert (NCN_REF, NCN5130_PINS["VSS1"]) in _net_members("GNDK")
 
 
 def test_ncn5130_vdda_vddd():
     """VDDA (pin 40) and VDDD (pin 30) on +3V3_TRX with C5/C6 100nF."""
     for pin in ("VDDA", "VDDD"):
-        assert ("U1", NCN5130_PINS[pin]) in _net_members("+3V3_TRX"), \
+        assert (NCN_REF, NCN5130_PINS[pin]) in _net_members("+3V3_TRX"), \
             f"U1 {pin} not on +3V3_TRX"
 
 
@@ -169,7 +196,7 @@ def test_ncn5130_fanin():
     fanin_members = _net_members("FANIN")
     if not fanin_members:
         pytest.skip("FANIN net not found in netlist")
-    assert ("U1", NCN5130_PINS["FANIN"]) in fanin_members
+    assert (NCN_REF, NCN5130_PINS["FANIN"]) in fanin_members
     r_found = any(ref.startswith("R") for ref, _ in fanin_members)
     assert r_found, "No R6 FANIN resistor"
 
@@ -180,30 +207,35 @@ def test_ncn5130_crystal():
     xtal2_members = _net_members("XTAL2")
     if not xtal1_members or not xtal2_members:
         pytest.skip("XTAL nets not found")
-    assert ("U1", NCN5130_PINS["XTAL1"]) in xtal1_members
-    assert ("U1", NCN5130_PINS["XTAL2"]) in xtal2_members
+    assert (NCN_REF, NCN5130_PINS["XTAL1"]) in xtal1_members
+    assert (NCN_REF, NCN5130_PINS["XTAL2"]) in xtal2_members
     x1_found = any(ref.startswith(("X", "Y")) for ref, _ in xtal1_members)
     assert x1_found, "No crystal on XTAL1"
-    assert ("U1", NCN5130_PINS["XSEL"]) in _net_members("GND"), "XSEL not on GND"
+    assert (NCN_REF, NCN5130_PINS["XSEL"]) in _net_members("GNDK"), "XSEL not on GND"
 
 
 def test_ncn5130_uart_straps():
     """UART mode straps: CSB/UC1, SCK/UC2, MODE1, MODE2, TREQ all GND (9-bit 19200)."""
     for pin in ("CSB/UC1", "SCK/UC2", "MODE1", "MODE2", "TREQ"):
-        assert ("U1", NCN5130_PINS[pin]) in _net_members("GND"), \
-            f"U1 {pin} not on GND (UART strap)"
+        assert (NCN_REF, NCN5130_PINS[pin]) in _net_members(KGND), \
+            f"NCN5130 {pin} not on {KGND} (UART strap)"
 
 
 def test_ncn5130_saveb():
-    """SAVEB (pin 36) → XIAO D9 with pull-up."""
+    """SAVEB (pin 36) -> opto -> XIAO D9 (v3: opto-isolated, same polarity)."""
     saveb_members = _net_members("NCN_SAVEB")
-    assert ("U1", NCN5130_PINS["SAVEB"]) in saveb_members
-    assert (XIAO_REF, XIAO_PIN_MAP["D9"]) in saveb_members, "XIAO D9 not on NCN_SAVEB"
+    assert (NCN_REF, NCN5130_PINS["SAVEB"]) in saveb_members
+    if VARIANT == "v3":
+        sys_members = _net_members("KNX_SAVEB")
+        assert (XIAO_REF, XIAO_PIN_MAP["D9"]) in sys_members, "XIAO D9 not on KNX_SAVEB"
+        assert _opto_on("KNX_SAVEB"), "No TLP383 pulling KNX_SAVEB"
+    else:
+        assert (XIAO_REF, XIAO_PIN_MAP["D9"]) in saveb_members, "XIAO D9 not on NCN_SAVEB"
 
 
 def test_ncn5130_xclkc_gnd():
     """XCLKC (pin 21) → GND per Figure 12."""
-    assert ("U1", NCN5130_PINS["XCLKC"]) in _net_members("GND")
+    assert (NCN_REF, NCN5130_PINS["XCLKC"]) in _net_members("GNDK")
 
 
 # ---------------------------------------------------------------------------
@@ -211,35 +243,29 @@ def test_ncn5130_xclkc_gnd():
 # ---------------------------------------------------------------------------
 
 def test_buck5v_power_pins():
-    """SCT2400 (U2) VIN=VFILT, EN through divider (not directly VFILT), GND=GND."""
-    assert ("U2", SCT2400_PINS["VIN"]) in _net_members("VFILT"), \
-        "U2 VIN not on VFILT"
-    # EN should NOT be directly on VFILT — it goes through a divider
-    assert ("U2", SCT2400_PINS["EN"]) not in _net_members("VFILT"), \
-        "U2 EN directly on VFILT (should be through divider for UVLO)"
-    sw_members = _net_members("SW")
-    if not sw_members:
-        pytest.skip("SW net not found")
-    assert ("U2", SCT2400_PINS["SW"]) in sw_members
+    """v3: SCT2601 buck VIN=+24V, EN through divider, SW=BUCK5_SW."""
+    if VARIANT != "v3":
+        pytest.skip("v3 SCT2601 buck check")
+    assert (BUCK_REF, SCT2400_PINS["VIN"]) in _net_members("+24V")
+    assert (BUCK_REF, SCT2400_PINS["EN"]) not in _net_members("+24V"), \
+        "SCT2601 EN directly on +24V (should be through divider for UVLO)"
+    assert (BUCK_REF, SCT2400_PINS["SW"]) in _net_members("BUCK5_SW")
+    assert (BUCK_REF, SCT2400_PINS["GND"]) in _net_members("GND")
 
 
 
 
 def test_buck5v_fb_divider():
-    """FB divider: 51k/10k → VOUT = 0.81*(1+51/10) = 4.94V."""
-    r_top = 51.0
-    r_bot = 10.0
-    vref = 0.81
+    """v3 SCT2601 FB divider: 150k/27k → VOUT = 0.765*(1+150/27) = 5.015 V."""
+    r_top, r_bot, vref = 150.0, 27.0, 0.765
     vout = vref * (1 + r_top / r_bot)
     assert 4.9 <= vout <= 5.2, f"Buck VOUT {vout:.2f}V outside 4.9-5.2V"
 
 
 def test_sct2400_input_rating():
-    """SCT2400 input max 40V >= VFILT max (~30V)."""
-    sct2400_vin_max = 40.0
-    vfilt_max = 30.0
-    assert sct2400_vin_max >= vfilt_max, \
-        f"SCT2400 VIN max {sct2400_vin_max}V < VFILT max {vfilt_max}V"
+    """SCT2601 input max 65V >= 24 V input TVS clamp 53.3 V (SMAJ33A) and SS36 60 V."""
+    assert 65.0 >= 53.3 + 5.0, "SCT2601 VIN abs max margin to SMAJ33A clamp"
+    assert 60.0 >= 53.3, "SS36 reverse diode 60 V >= 53.3 V clamp"
 
 
 # ---------------------------------------------------------------------------
@@ -260,14 +286,14 @@ def test_xiao_pin_map():
         "XIAO 3V3 not on +3V3 or +3V3_1"
     # D0=LED_DATA (RGB LED chain), D1 spare and unconnected, D3=LED_DALI (spare wire)
     assert (XIAO_REF, XIAO_PIN_MAP["D0"]) in _net_members("LED_DATA")
-    assert (XIAO_REF, XIAO_PIN_MAP["D1"]) in _net_members("DALI_SUPPLY_OFF")
+    assert (XIAO_REF, XIAO_PIN_MAP["D1"]) in _net_members(DALI_PSU_NET)
     mcu_board = "ui" if VARIANT == "v2" else "main"
     assert not any((XIAO_REF, XIAO_PIN_MAP["D3"]) in members for members in _parse_netlist(mcu_board).values())
     # D2=BTN_LADDER (ADC)
     assert (XIAO_REF, XIAO_PIN_MAP["D2"]) in _net_members("BTN_LADDER")
     # D6=KNX_RXD (MCU TX), D7=KNX_TXD (MCU RX)
-    assert (XIAO_REF, XIAO_PIN_MAP["D6"]) in _net_members("KNX_RXD")
-    assert (XIAO_REF, XIAO_PIN_MAP["D7"]) in _net_members("KNX_TXD")
+    assert (XIAO_REF, XIAO_PIN_MAP["D6"]) in _net_members(KNX_RXD_SYS_NET)
+    assert (XIAO_REF, XIAO_PIN_MAP["D7"]) in _net_members(KNX_TXD_SYS_NET)
     # D8=DALI_RX, D9=NCN_SAVEB (tested above), D10=DALI_TX
     assert (XIAO_REF, XIAO_PIN_MAP["D8"]) in _net_members("DALI_RX")
     assert (XIAO_REF, XIAO_PIN_MAP["D10"]) in _net_members("DALI_TX")
@@ -366,8 +392,8 @@ def test_dali_rx_polarity():
     Record for firmware: inverted (bus high = logic low)."""
     # U5 pin 6 (opto transistor output) on DALI_RX
     dali_rx_members = _net_members("DALI_RX")
-    rx_opto = "U2" if VARIANT == "v2" else "U6"
-    assert (rx_opto, "6") in dali_rx_members, "U5 pin 6 not on DALI_RX"
+    rx_opto = _opto_on("DALI_RX")
+    assert rx_opto, "no TLP383 pin 6 on DALI_RX"
     # Pull-up resistor present
     r_found = any(ref.startswith("R") for ref, _ in dali_rx_members)
     assert r_found, "No pull-up on DALI_RX"
@@ -377,51 +403,176 @@ def test_dali_rx_polarity():
 # 5b. B1b DALI topology checks
 # ---------------------------------------------------------------------------
 
-def test_dali_limiter_pnp_sense():
-    """Limiter sense transistor is PNP (BC857): E=iso15, B=Q_pass.E, C=Q_pass.B.
-    An NPN sense transistor would be reverse-biased and never limit."""
-    iso15_members = _net_members("DALI_ISO15V")
-    sw_in_members = _net_members("DALI_SUPPLY_SW")
-    # Q_pass should be on both iso15 (via R_sense) and sw_in
-    q_pass_on_iso15 = any(ref.startswith("Q") for ref, _ in iso15_members)
-    q_pass_on_sw = any(ref.startswith("Q") for ref, _ in sw_in_members)
-    assert q_pass_on_iso15, "No Q_pass transistor on DALI_ISO15V"
-    assert q_pass_on_sw, "No Q_pass transistor on DALI_SUPPLY_SW"
-    # Check Q_pass value is MJD45H11 (not MJD117 Darlington)
-    for ref, info in PARTS.items():
-        if ref.startswith("Q") and "MJD45H11" in str(info.get("value", "")):
+def _refs_containing(*subs):
+    return [r for r in PARTS if all(s.lower() in (str(PARTS[r].get("mpn",""))+" "+str(PARTS[r].get("value",""))).lower() for s in subs)]
+
+
+def test_dali_feed_and_limiter():
+    """A1 topology: +VISO -> SS110 -> DA1. Limiter sits in the transformer
+    RETURN: T1.8 -> VISO_RTN -> Q_LIM AOD444 (drain) -> R_S 30R -> RTN, so the
+    TX-clamp current also passes it. Separate Q_BLK AOD444 DA2->GNDD does only
+    external-supply blocking. ATL431-A REF on averaged sense: I_lim =
+    2x2.495/30 = 166 mA (lead re-rate: >=160 mA guaranteed, <=185 mA)."""
+    viso = "DALI_ISO16V"
+    for ref, pin in _net_members("DA1"):
+        if str(PARTS.get(ref, {}).get("mpn", "")) == "SS110":
+            assert (ref, "1") in _net_members(viso) or (ref, "2") in _net_members(viso)
             break
     else:
-        pytest.fail("No Q_pass with MJD45H11 value found in parts")
+        pytest.fail("no SS110 series diode DA1<-DALI_ISO16V")
+    rtn = _net_members("DALI_VISO_RTN")
+    sense = {m for n in ("DALI_LIM_SA","DALI_LIM_SB") for m in _net_members(n)}
+    gndd = _net_members("GNDD")
+    lim = [r for r in _refs_containing("AOD444")
+           if (r, "2") in gndd and (r, "3") in sense]
+    assert len(lim) >= 2, "expected 2 parallel AOD444 limiter FETs (D=GNDD,S=SENSE)"
+    blk = [r for r in _refs_containing("AOD444")
+           if (r, "2") in _net_members("DA2") and (r, "3") in gndd]
+    assert blk, "no blocking AOD444 with D=DA2, S=GNDD"
+    blk_gate = _net_members("DALI_BLK_GATE")
+    assert (blk[0], "1") in blk_gate, "blocking FET gate not on DALI_BLK_GATE"
+    blk_r = {r for r, _ in blk_gate if r.startswith("R")}
+    viso_r = {r for r, _ in _net_members(viso) if r.startswith("R")}
+    gndd_r = {r for r, _ in gndd if r.startswith("R")}
+    assert blk_r & viso_r and blk_r & gndd_r, "Q_BLK gate missing pull-up/down"
+    # blocking FET must NOT be in the current-limit path
+    assert (blk[0], "3") not in sense, "blocking FET source must be GNDD, not sense"
+    sense_r = {r for r, _ in sense if r.startswith("R")}
+    assert sense_r & {r for r, _ in rtn}, "no per-FET sense resistor sense->VISO_RTN"
+    tlv = _ref_containing("ATL431")
+    assert (tlv, "2") in _net_members("DALI_LIM_REF"), "ATL431 REF not on LIM_REF net"
+    gate = _net_members("DALI_LIM_GATE")
+    assert (tlv, "1") in gate, "ATL431 K not on gate"   # DBZ: 1=K
+    assert (tlv, "3") in rtn, "ATL431 A not on VISO_RTN"
+    gate_r = {r for r, _ in gate if r.startswith("R")}
+    assert gate_r & viso_r, "no gate pull-up R to DALI_ISO16V"
+    assert gate_r & gndd_r, "no gate pull-down R to GNDD"
+    gate_d = {r for r, _ in gate if str(PARTS.get(r, {}).get("mpn", "")) == "BZT52C12"}
+    assert gate_d, "no BZT52C12 gate clamp"
 
 
-def test_dali_pass_not_darlington():
-    """Q_pass is MJD45H11 (normal PNP), not MJD117 (Darlington).
-    MJD117 V_CE(sat) ~2V → bus idles ~12.5V; MJD45H11 V_ECsat ~0.5V → ~14.5V."""
-    for info in PARTS.values():
-        val = str(info.get("value", ""))
-        if "MJD45H11" in val:
-            assert "MJD117" not in val, "MJD117 Darlington still present"
-            return
-    pytest.fail("MJD45H11 pass transistor not found")
+def test_dali_supply_default_off():
+    """Unprogrammed MCU must leave the DALI supply off: DALI_PSU_EN pull-down,
+    NPN level shift, BSS84 feeds +5V to EN only when GPIO1 is driven high;
+    EN itself has a 20k pull-down so the LM5180 stays shut down by default."""
+    en = _net_members("DALI_PSU_EN")
+    en_r = {r for r, _ in en if r.startswith("R")}
+    gnd_r = {r for r, _ in _net_members("GND") if r.startswith("R")}
+    assert en_r & gnd_r, "no pull-down on DALI_PSU_EN"
+    q_npn = _ref_containing("BC847B")
+    q_p = _ref_containing("AO3401A")
+    engate = _net_members("DALI_ENGATE")
+    # JLC C549472 physical pinout: pad 3 = collector (see circuits comment and
+    # hardware/product/jlc_pad_maps.yaml); netlist must drive DALI_ENGATE there.
+    assert (q_npn, "3") in engate, "BC847 collector not on AO3401A gate"
+    en_n = _net_members("DALI_EN")
+    en_n_r = {r for r, _ in en_n if r.startswith("R")}
+    assert en_n_r & gnd_r, "no EN pull-down to GND"
+    assert (FLY_REF, "4") in en_n, "LM5180 EN/UVLO not on DALI_EN"
+    # SRC opto pulls EN low on sustained short
+    src_opto = _opto_on("DALI_EN")
+    assert src_opto, "no TLP383 pulling DALI_EN low (hiccup feedback missing)"
+    # hiccup timing parts on DALI_TRIP
+    trip = _net_members("DALI_TRIP")
+    trip_r = {r for r, _ in trip if r.startswith("R")}
+    trip_c = {r for r, _ in trip if r.startswith("C")}
+    assert trip_r & gndd_r_helper() and trip_c, "DALI_TRIP missing RC"
+    # A2: TRIP integrates only continuous limiting - a 1N4148W resets TRIP to
+    # GNDD+0.7 V on every bus-high bit; a second ATL431 fires the SRC opto LED
+    # when the TRIP divider crosses 2.5 V (TRIP ~4.05 V)
+    res_d = {r for r, _ in trip if str(PARTS.get(r, {}).get("mpn", "")) == "1N4148W"}
+    assert res_d, "no 1N4148W TRIP reset diode on DALI_TRIP"
+    trip_atl = [r for r in _refs_containing("ATL431")
+                if (r, "1") in _net_members("DALI_TRIP_K")]   # ATL431 DBZ: 1=K
+    assert trip_atl, "no ATL431 trip comparator sinking the SRC opto LED"
+    tref = _net_members("DALI_TRIP_REF")
+    assert (trip_atl[0], "2") in tref, "trip ATL431 REF not on divider net"
+    div_r = {r for r, _ in trip if r.startswith("R")} & {r for r, _ in tref if r.startswith("R")}
+    assert div_r, "no divider between DALI_TRIP and DALI_TRIP_REF"
 
 
-def test_supply_jumpers_switch_both_dali_lines():
-    """JP1 connects the limiter output to DA1 and GNDD to DA2; with both
-    jumpers removed the terminals only see the bridge rectifier."""
-    pairs = {("DALI_SUPPLY_SW", "DA1"), ("GNDD", "DA2")}
-    pins = {net: {pin for ref, pin in _net_members(net) if ref == "JP1"}
-            for net in ("DALI_SUPPLY_SW", "DA1", "GNDD", "DA2")}
-    assert pins == {"DALI_SUPPLY_SW": {"1"}, "DA1": {"2"}, "GNDD": {"3"}, "DA2": {"4"}}, pins
-    assert all(len(pair) == 2 for pair in pairs)
+def gndd_r_helper():
+    return {r for r, _ in _net_members("GNDD") if r.startswith("R")}
+
+
+def test_flyback_wiring():
+    """LM5180 + Coilcraft TA7788-ALD: VIN=+24V -> T1.2 (pri dot),
+    T1.3->SW, T1.8->VISO_RTN (Sec1 dot, via limiter to GNDD), T1.6->SS110->+VISO;
+    Sec2 (5/7) open; RFB SW-FB 140k, RSET=12.1k (datasheet-fixed), TC=12.1k."""
+    if VARIANT != "v3":
+        pytest.skip("v3-only")
+    t1 = _ref_containing("TA7788")
+    assert t1, "TA7788-ALD transformer missing"
+    assert (t1, "2") in _net_members("+24V"), "pri dot not on +24V"
+    sw_members = _net_members("DALI_FLY_SW")
+    assert (t1, "3") in sw_members and (FLY_REF, "1") in sw_members
+    assert (t1, "8") in _net_members("DALI_VISO_RTN"), "N2 dot not on VISO_RTN"
+    sec = next(n for n, m in NETS.items() if (t1, "6") in m)
+    dfly = next(r for r, _ in NETS[sec] if str(PARTS.get(r, {}).get("mpn", "")) == "SS110")
+    viso_r = {r for r, _ in _net_members("DALI_ISO16V")}
+    assert dfly in viso_r, "rectifier cathode not on DALI_ISO16V"
+    fb = next(n for n, m in NETS.items() if (FLY_REF, "2") in m)
+    assert fb == "DALI_FLY_SW" or any(r in {r2 for r2, _ in sw_members}
+        for r, _ in NETS[fb] if r.startswith("R")), "RFB not toward SW"
+    rset = next(n for n, m in NETS.items() if (FLY_REF, "7") in m)
+    rset_r = {r for r, _ in NETS[rset] if r.startswith("R")}
+    gnd_r = {r for r, _ in NETS["GND"] if r.startswith("R")}
+    assert rset_r & gnd_r, "no RSET resistor to GND"
+    tc = next(n for n, m in NETS.items() if (FLY_REF, "6") in m)
+    tc_r = {r for r, _ in NETS[tc] if r.startswith("R")}
+    assert tc_r & rset_r, "no TC resistor sharing the RSET node"
+
+
+def test_isolator_wiring_and_failsafe():
+    """pi122U31: side1=VDD1/GND1 on KNX domain, side2 on SYS; B fwd ch carries
+    NCN TXD -> KNX_TXD_SYS; A rev ch carries KNX_RXD_SYS -> NCN RXD (1k)."""
+    if VARIANT != "v3":
+        pytest.skip("v3-only")
+    assert (ISO_REF, "1") in _net_members("+3V3_TRX")
+    assert (ISO_REF, "4") in _net_members("GNDK")
+    assert (ISO_REF, "8") in _net_members("+3V3")
+    assert (ISO_REF, "5") in _net_members("GND")
+    assert (ISO_REF, "3") in _net_members("KNX_TXD")
+    assert (NCN_REF, NCN5130_PINS["SDO/TXD"]) in _net_members("KNX_TXD")
+    assert (ISO_REF, "6") in _net_members("KNX_TXD_SYS")
+    assert (ISO_REF, "7") in _net_members("KNX_RXD_SYS")
+    assert (ISO_REF, "2") in _net_members("KNX_RXD")
+
+
+def test_terminal_j3():
+    """5-pole terminal: 1=DA2, 2=DA1, 3=NC (copper-free), 4=GND, 5=+24V raw.
+
+    Mirrored in the 2026-12-26 placement so +24V sits at the board's left
+    edge, away from the KNX terminals (KF127S pad 1 is the DALI side)."""
+    if VARIANT != "v3":
+        pytest.skip("v3-only")
+    assert ("J3", "5") in _net_members("VIN_RAW")
+    assert ("J3", "4") in _net_members("GND")
+    assert ("J3", "2") in _net_members("DA1")
+    assert ("J3", "1") in _net_members("DA2")
+    for net, members in NETS.items():
+        assert ("J3", "3") not in members, f"J3 pin 3 must be unconnected, found on {net}"
 
 
 def test_buck_pins_follow_the_sct2400_datasheet():
+    """SCT2601 pinout (same TSOT-23-6 as SCT2400): 1 BST,2 GND,3 FB,4 EN,5 VIN,6 SW."""
     main_nets = _parse_netlist("main")
-    sw = "BUCK5_SW" if "BUCK5_SW" in main_nets else "SW"
-    expected = {"BST": "N$2", "GND": "GND", "FB": "N$3", "EN": "N$1", "VIN": "VFILT", "SW": sw}
-    for name, net in expected.items():
-        assert ("U2", SCT2400_PINS[name]) in main_nets.get(net, []), (name, net)
+    if VARIANT != "v3":
+        pytest.skip("v3-only check")
+    assert (BUCK_REF, SCT2400_PINS["VIN"]) in main_nets.get("+24V", [])
+    assert (BUCK_REF, SCT2400_PINS["SW"]) in main_nets.get("BUCK5_SW", [])
+    assert (BUCK_REF, SCT2400_PINS["GND"]) in main_nets.get("GND", [])
+    # BST -> 100nF -> SW (bootstrap cap spans BST and BUCK5_SW)
+    bst = next(n for n, m in main_nets.items() if (BUCK_REF, "1") in m)
+    bst_caps = {r for r, _ in main_nets[bst] if r.startswith("C")}
+    sw_caps = {r for r, _ in main_nets["BUCK5_SW"] if r.startswith("C")}
+    assert bst_caps & sw_caps, "no BST-SW bootstrap capacitor"
+    # FB divider 150k top on +5V, 27k bottom to GND
+    fb = next(n for n, m in main_nets.items() if (BUCK_REF, "3") in m)
+    fb_r = {r for r, _ in main_nets[fb] if r.startswith("R")}
+    v5_r = {r for r, _ in main_nets["+5V"] if r.startswith("R")}
+    gnd_r = {r for r, _ in main_nets["GND"] if r.startswith("R")}
+    assert fb_r & v5_r and fb_r & gnd_r, "FB divider incomplete"
 
 
 def test_dali_gate_series_resistor():
@@ -472,15 +623,14 @@ def test_dali_ptc_1812():
 
 
 def test_dcdc_output_cap_voltage():
-    """DC-DC output cap is 10µF 25V (not just 10µF with no voltage spec)."""
-    for info in PARTS.values():
-        val = str(info.get("value", ""))
-        if "10u" in val and "25V" in val:
-            return
-    # Not critical if exact value not found — just check a cap exists on iso15
-    iso15_members = _net_members("DALI_ISO15V")
-    c_found = any(ref.startswith("C") for ref, _ in iso15_members)
-    assert c_found, "No output cap on DALI_ISO15V"
+    """Every capacitor on DALI_ISO16V is rated >= 25 V."""
+    members = _net_members("DALI_ISO16V")
+    for ref, info in PARTS.items():
+        if ref.startswith("C") and any(r == ref for r, _ in members):
+            val = str(info.get("value", ""))
+            m = re.search(r"(\d+(?:\.\d+)?)\s*V", val)
+            assert m and float(m.group(1)) >= 25.0, \
+                f"{ref} on DALI_ISO16V rated {val} < 25 V"
 
 
 # ---------------------------------------------------------------------------
@@ -536,19 +686,15 @@ def test_no_domain_bridge_except_isolators():
     import yaml
     plan = yaml.safe_load((REPO / f"hardware/circuits/variants/{VARIANT}/layout_main.yaml").read_text())
     main_nets = _parse_netlist("main")
-    gnd_refs = {r for r, _ in main_nets.get("GND", [])}
-    gndd_refs = {r for r, _ in main_nets.get("GNDD", [])}
-    gnda_refs = {r for r, _ in main_nets.get("GNDA", [])}
-    optos = set(plan["frame"]["isolators"])
-    gnd_only = gnd_refs - optos
-    gndd_only = gndd_refs - optos
-    gnda_only = gnda_refs - optos
-    assert not (gnd_only & gndd_only), \
-        f"GND and GNDD share non-isolator refs: {gnd_only & gndd_only}"
-    assert not (gnd_only & gnda_only), \
-        f"GND and GNDA share non-isolator refs: {gnd_only & gnda_only}"
-    assert not (gndd_only & gnda_only), \
-        f"GNDD and GNDA share non-isolator refs: {gndd_only & gnda_only}"
+    domains = {"GND", "GNDD"}
+    domains.add("GNDK" if VARIANT == "v3" else "GNDA")
+    iso = set(plan["frame"]["isolators"])
+    refs = {d: {r for r, _ in main_nets.get(d, [])} - iso for d in domains}
+    for a in domains:
+        for b in domains:
+            if a < b:
+                assert not (refs[a] & refs[b]), \
+                    f"{a} and {b} share non-isolator refs: {refs[a] & refs[b]}"
 
 
 # ---------------------------------------------------------------------------
@@ -556,13 +702,12 @@ def test_no_domain_bridge_except_isolators():
 # ---------------------------------------------------------------------------
 
 def test_dcdc_input_range():
-    """REC3-2415SRW input 18-36V vs 24V/30V aux."""
-    dcdc_vin_min = 18.0
-    dcdc_vin_max = 36.0
-    aux_nominal = 24.0
-    aux_max = 30.0
-    assert dcdc_vin_min <= aux_nominal
-    assert dcdc_vin_max >= aux_max
+    """LM5180 4.5-65 V input vs 18-32 V input envelope and SMAJ33A clamp
+    (<= 53.3 V); integrated switch 100 V vs worst-case flyback spike."""
+    assert 4.5 <= 18.0 and 65.0 >= 32.0
+    assert 65.0 >= 53.3, "LM5180 VIN abs max under TVS clamp"
+    vsw_max = 32.0 + 16.8 / 1.2 + 30.0  # Vin + reflected Vout + leakage spike
+    assert 100.0 >= vsw_max, f"switch sees ~{vsw_max:.0f} V > 100 V rating"
 
 
 def test_capacitor_voltage_ratings():
@@ -609,27 +754,22 @@ def test_wifi_tx_burst_energy():
 def test_knx_uart_crossing():
     """KNX UART: XIAO D6→R series→NCN SDI/RXD, NCN SDO/TXD→XIAO D7.
     The 1k series R in KNX_RXD prevents USB-powered XIAO from back-powering NCN."""
-    # XIAO D6 on KNX_RXD (MCU side of series R)
-    assert (XIAO_REF, XIAO_PIN_MAP["D6"]) in _net_members("KNX_RXD")
-    # Series resistor on KNX_RXD
-    knx_rxd_members = _net_members("KNX_RXD")
-    r_refs = {ref for ref, _ in knx_rxd_members if ref.startswith("R")}
-    assert r_refs, "No series resistor on KNX_RXD"
-    # NCN SDI/RXD on the other side of the series R (auto-named net)
-    # Find the net that has U1 SDI/RXD pin
+    if VARIANT != "v3":
+        pytest.skip("v3 isolator crossing check")
+    # XIAO D6 -> pi122 VOA -> 1k series R -> NCN SDI (back-power protection)
+    assert (XIAO_REF, XIAO_PIN_MAP["D6"]) in _net_members("KNX_RXD_SYS")
+    assert (ISO_REF, "7") in _net_members("KNX_RXD_SYS")
+    assert (ISO_REF, "2") in _net_members("KNX_RXD")
     sdi_pin = NCN5130_PINS["SDI/RXD"]
-    for net_name, members in NETS.items():
-        if ("U1", sdi_pin) in members:
-            # This net should also have the same series R
-            net_r_refs = {ref for ref, _ in members if ref.startswith("R")}
-            assert r_refs & net_r_refs, \
-                f"NCN SDI/RXD net {net_name} doesn't share series R with KNX_RXD"
-            break
-    else:
-        pytest.fail("NCN SDI/RXD pin not found on any net")
-    # NCN SDO/TXD → XIAO D7 (no series R on TXD)
-    assert (XIAO_REF, XIAO_PIN_MAP["D7"]) in _net_members("KNX_TXD")
-    assert ("U1", NCN5130_PINS["SDO/TXD"]) in _net_members("KNX_TXD")
+    ncn_net = next(n for n, m in NETS.items() if (NCN_REF, sdi_pin) in m)
+    r_rx = {r for r, _ in NETS["KNX_RXD"] if r.startswith("R")}
+    r_ncn = {r for r, _ in NETS[ncn_net] if r.startswith("R")}
+    assert r_rx & r_ncn, "no shared 1k series R between VOA and NCN SDI/RXD"
+    # NCN SDO/TXD -> pi122 VIB -> VOB -> XIAO D7
+    assert (NCN_REF, NCN5130_PINS["SDO/TXD"]) in _net_members("KNX_TXD")
+    assert (ISO_REF, "3") in _net_members("KNX_TXD")
+    assert (ISO_REF, "6") in _net_members("KNX_TXD_SYS")
+    assert (XIAO_REF, XIAO_PIN_MAP["D7"]) in _net_members("KNX_TXD_SYS")
 
 
 def test_dali_tx_drives_opto_led():
@@ -643,8 +783,7 @@ def test_dali_tx_drives_opto_led():
 def test_dali_rx_from_opto():
     """DALI_RX from RX opto transistor with pull-up."""
     dali_rx_members = _net_members("DALI_RX")
-    rx_opto = "U2" if VARIANT == "v2" else "U6"
-    assert (rx_opto, "6") in dali_rx_members
+    assert _opto_on("DALI_RX"), "no TLP383 pin 6 on DALI_RX"
     r_found = any(ref.startswith("R") for ref, _ in dali_rx_members)
     assert r_found, "No pull-up on DALI_RX"
 
