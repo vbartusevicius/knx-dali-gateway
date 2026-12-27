@@ -229,9 +229,9 @@ def side_labels():
     """V3 connector names on the right side face: KNX above its plug pocket,
     24V and DALI below the 5-pole field terminal J3's screw holes, centred
     over their poles (+24V/0V = pins 4-5, DA1/DA2 = pins 1-2; pin 3 is the
-    unpopulated NC barrier — J3's pin order was mirrored in the 2026-12-26
-    placement so the front reads +24V, 0V, -, DA1, DA2 left to right).
-    Label coordinates are (u, v) = (-z, y)."""
+    unpopulated NC barrier with no screwdriver hole — J3's pin order was
+    mirrored in the 2026-12-26 placement so the front reads +24V, 0V, -,
+    DA1, DA2 left to right). Label coordinates are (u, v) = (-z, y)."""
     if ef.VARIANT not in ("v3", "v4"):
         return []
     above_pockets = be.plug_block().val().BoundingBox().ymax + SIDE_GAP + LABEL_H / 2

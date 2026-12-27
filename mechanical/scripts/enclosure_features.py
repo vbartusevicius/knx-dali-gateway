@@ -153,10 +153,12 @@ def terminal_holes():
     """KNX: one opening centred on the mated plug body (on main). DALI and AUX:
     one hole per pole on v2; on v3, the 5-pole field terminal J3
     (Kefa KF127S-5.08-5P: +24V, 0V, NC, DA1, DA2) gets one right-wall
-    screwdriver-access hole per pin (wire entry is the top face)."""
+    screwdriver-access hole per connected pole (wire entry is the top face);
+    the NC pole (pin number "") has no hole — the right wall is solid there."""
     if VARIANT in ("v3", "v4"):
         main = components("main")
         j3_pads = sorted(main["J3"]["pads"], key=lambda p: int(p[2]) if p[2] else 3)
+        j3_pads = [p for p in j3_pads if p[2]]  # skip NC pole (empty pin number)
         return {"KNX": [dict(zip(("x", "y", "z"), board_point("main", *bbox_centre(main["J1"]))))],
                 "FIELD": [dict(zip(("x", "y", "z", "pin"), (*board_point("main", px, py), pin)))
                           for px, py, pin in j3_pads]}
@@ -166,6 +168,16 @@ def terminal_holes():
         holes[name] = [dict(zip(("x", "y"), main_to_enc(px, py)))
                        for px, py in sorted(pad_points(main[ref]))]
     return holes
+
+
+def nc_pole_pos():
+    """v3/v4 only: enclosure (x, y, z) of the J3 NC pole (the pad with an
+    empty pin number), so tests can verify the right wall is solid there."""
+    if VARIANT not in ("v3", "v4"):
+        return None
+    main = components("main")
+    nc = next((px, py) for px, py, pin in main["J3"]["pads"] if not pin)
+    return board_point("main", *nc)
 
 
 WIRE_ENTRY_CLEARANCE = 0.2

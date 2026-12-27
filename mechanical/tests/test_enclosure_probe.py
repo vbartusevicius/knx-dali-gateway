@@ -274,3 +274,25 @@ def test_case_screws_enter_from_the_wire_sides(solids):
         assert not solid_at(solids, tab["x"], wall_in + step * 3, z)
         assert cover.isInside(cq.Vector(tab["x"] + be.CASE_SCREW["pilot"] / 2 + 0.8, wall_in + step * 3, z))
         assert base.isInside(cq.Vector(tab["x"] + be.CASE_SCREW["clearance"] / 2 + 0.5, outer + step * be.WALL / 2, z))
+
+
+def test_field_terminal_has_four_holes_and_solid_wall_at_nc_pole(solids):
+    """v3/v4: J3 has exactly 4 right-wall screwdriver holes (pins 1, 2, 4, 5);
+    the NC pole (pin 3, empty pin number) has no hole — the right wall is
+    solid through its full thickness at that position."""
+    if ef.VARIANT not in ("v3", "v4"):
+        return
+    holes = ef.terminal_holes()["FIELD"]
+    pins = sorted(h["pin"] for h in holes)
+    assert pins == ["1", "2", "4", "5"], pins
+    nc = ef.nc_pole_pos()
+    assert nc is not None, "NC pole position not found"
+    _nx, ny, nz = nc
+    # probe through the right-wall thickness (INNER_W/2 .. WIDTH/2);
+    # every point within the wall material must be solid (no hole cut)
+    x_inner = ef.WIDTH / 2 - be.WALL + 0.1
+    x_outer = ef.WIDTH / 2 - 0.1
+    steps = 8
+    for i in range(steps + 1):
+        x = x_inner + (x_outer - x_inner) * i / steps
+        assert solid_at(solids, x, ny, nz), (x, ny, nz)
