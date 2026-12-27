@@ -161,7 +161,7 @@ def test_zero_circuit_generator_imports():
 
 # Datasheet top-view perimeter pin winding sign:
 # +1 = standard JEDEC counter-clockwise numbering
-# -1 = manufacturer clockwise numbering (TO-252-2 tab=pin 2 between 1 & 3; WS2812B-MINI-V3J CW 1..4)
+# -1 = manufacturer clockwise numbering (TO-252-2 tab=pin 2 between 1 & 3)
 MPN_WINDING_SIGN: dict[str, tuple[int, set[int]]] = {
     "NCN5130MNTWG": (+1, {41}),            # onsemi QFN-40: pins 1..40 CCW, pad 41 central EPAD
     "SCT2400TVBR": (+1, set()),            # TSOT-23-6: pins 1..6 CCW
@@ -180,7 +180,7 @@ MPN_WINDING_SIGN: dict[str, tuple[int, set[int]]] = {
     "DF06S-T": (+1, set()),                # Vishay DFS bridge: 1(+), 2(-), 3(~), 4(~) CCW
     "MJD45H11": (-1, set()),               # JEDEC TO-252-2: 1=left, 2=top tab, 3=right -> CW
     "MJD45H11J": (-1, set()),              # JEDEC TO-252-2: 1=left, 2=top tab, 3=right -> CW
-    "WS2812B-MINI-V3J": (-1, set()),       # Worldsemi 3535 gull-wing: 1=TL, 2=TR, 3=BR, 4=BL -> CW
+    "WS2812B-MINI-V6": (+1, set()),        # Worldsemi datasheet V1.1 p.2, top view: 1=TL, 2=BL, 3=BR (chamfer), 4=TR -> CCW
     "AOD444": (-1, set()),                 # TO-252-2: 1=left, 2=tab, 3=right -> CW
     "LM5180NGUR": (+1, {9}),               # TI WSON-8 NGU: pins 1..8 CCW, pad 9 EP
     "SCT2601TVBR": (+1, set()),            # TSOT-23-6: pins 1..6 CCW
@@ -460,7 +460,7 @@ def test_independent_mpn_pin_roles(assembly):
             elif mpn == "TAXM16M2QLFCDT1T":
                 assert {nets["1"], nets["2"]} == {"XTAL1", "XTAL2"}
 
-            elif mpn == "WS2812B-MINI-V3J":
+            elif mpn == "WS2812B-MINI-V6":
                 # 1=VDD, 2=DOUT, 3=GND, 4=DIN
                 assert nets["1"] == "+5V" and nets["3"] == "GND" and nets["4"] != ""
 
@@ -513,7 +513,7 @@ def test_independent_mpn_pin_roles(assembly):
     required = {
         "NCN5130MNTWG", "TLP383(D4BLLTL,E", "102010636",
         "BC847B", "2N7002", "AO3401A", "DF06S-T",
-        "TAXM16M2QLFCDT1T", "WS2812B-MINI-V3J",
+        "TAXM16M2QLFCDT1T", "WS2812B-MINI-V6",
         "LM66100DCKR", "SN74AHCT1G125DBVR",
     } | ({
         "SGM61410XN6G(TOKMAS)", "REM3-2415S/A/CTRL", "MJD45H11J",
@@ -612,7 +612,7 @@ def _silk_polarity_point(fp: pcbnew.FOOTPRINT, fpid: str) -> tuple[float, float]
         bb = polys[0].GetBoundingBox()
         return pcbnew.ToMM(bb.GetCenter().x), -pcbnew.ToMM(bb.GetCenter().y)
 
-    # D_SMA, D_SOD-123, WS2812B-MINI-V3J: silkscreen strokes shift toward pin 1 (Cathode / VDD)
+    # D_SMA, D_SOD-123, WS2812B-MINI-V6: silkscreen strokes shift toward pin 1 (Cathode / VDD)
     xs = [pcbnew.ToMM(s.GetBoundingBox().GetCenter().x) for s in shapes]
     ys = [-pcbnew.ToMM(s.GetBoundingBox().GetCenter().y) for s in shapes]
     return sum(xs) / len(xs), sum(ys) / len(ys)
@@ -686,3 +686,61 @@ def test_diode_and_cap_dc_bias_and_silkscreen_cathode_marks(assembly):
                 )
                 checked_marks += 1
     assert checked_marks >= 10
+
+
+# ---------------------------------------------------------------------------
+# Released-board WS2812B guard: every WS2812B on released ui and panel boards
+# has pads 1-2-3-4 counter-clockwise from the top, pad nets 1=+5V, 3=GND, and
+# D1.2->D2.4, D2.2->D3.4 daisy-chain. Catches a mirrored (clockwise) footprint
+# that survived into a released board.
+# ---------------------------------------------------------------------------
+
+def _released_boards_with_ui():
+    """Released ui and panel .kicad_pcb paths for every variant that has them."""
+    boards = []
+    for variant in ("v2", "v3"):
+        for board in ("ui", "panel"):
+            pcb = REPO / "hardware/releases" / variant / board / f"{board}.kicad_pcb"
+            if pcb.exists():
+                boards.append((variant, board, pcb))
+    return boards
+
+
+@pytest.mark.parametrize("variant,board,pcb_path", _released_boards_with_ui(),
+                         ids=lambda v: v if isinstance(v, str) else "")
+def test_released_ws2812b_chirality_and_nets(variant, board, pcb_path):
+    """Every WS2812B on a released ui/panel board: pads CCW, 1=+5V, 3=GND,
+    D1.2->D2.4, D2.2->D3.4."""
+    pcb = pcbnew.LoadBoard(str(pcb_path))
+    leds = [fp for fp in pcb.Footprints()
+            if "WS2812B-MINI" in str(fp.GetFPID().GetLibItemName())]
+    assert leds, f"{variant}/{board}: no WS2812B found on released board"
+    for fp in leds:
+        ref = fp.GetReference()
+        # Pad positions in board mm, y up
+        pad_xy = {}
+        for pad in fp.Pads():
+            if pad.GetNumber():
+                box = pad.GetPosition()
+                pad_xy[pad.GetNumber()] = (pcbnew.ToMM(box.x), -pcbnew.ToMM(box.y))
+        # Shoelace winding of pads 1-2-3-4 must be counter-clockwise (+1)
+        order = ["1", "2", "3", "4"]
+        pts = [pad_xy[n] for n in order if n in pad_xy]
+        assert len(pts) == 4, f"{variant}/{board}:{ref} missing pads: {pad_xy}"
+        area = 0.0
+        for i in range(4):
+            x1, y1 = pts[i]
+            x2, y2 = pts[(i + 1) % 4]
+            area += (x2 - x1) * (y2 + y1)
+        assert area < 0, f"{variant}/{board}:{ref} pads 1-2-3-4 are clockwise (mirrored): area={area:.4f}"
+        # Net checks: pad 1 = +5V, pad 3 = GND (panel prefixes nets with board name)
+        nets = pad_nets_of(fp)
+        n1 = nets.get("1", "")
+        n3 = nets.get("3", "")
+        assert n1.endswith(("+5V", "5V")), f"{variant}/{board}:{ref} pad 1 net={n1!r} (expected +5V)"
+        assert n3.endswith("GND"), f"{variant}/{board}:{ref} pad 3 net={n3!r} (expected GND)"
+    by_ref = {fp.GetReference(): pad_nets_of(fp) for fp in leds}
+    refs = sorted(by_ref, key=lambda ref: int(ref[1:]))
+    assert len(refs) == 3, f"{variant}/{board}: {refs}"
+    for source, sink in zip(refs, refs[1:]):
+        assert by_ref[source]["2"] and by_ref[source]["2"] == by_ref[sink]["4"], f"{variant}/{board}: {source}.2 -> {sink}.4 broken"

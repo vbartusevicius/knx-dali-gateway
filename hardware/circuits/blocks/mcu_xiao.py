@@ -44,7 +44,7 @@ SC70_6 = "Package_TO_SOT_SMD:SOT-363_SC-70-6"
 XIAO_FP = "gateway_fp:XIAO_ESP32C6_Header"
 
 MCU_PINS = {
-    "led_data": {"pin": "D0/GPIO0", "net": "LED_DATA", "note": "RMT, WS2812B-MINI-V3J chain via 5 V buffer on UI"},
+    "led_data": {"pin": "D0/GPIO0", "net": "LED_DATA", "note": "RMT, WS2812B-MINI-V6 chain via 5 V buffer on UI"},
     "dali_supply_off": {"pin": "D1/GPIO1", "net": "DALI_SUPPLY_OFF",
                         "note": "high switches the isolated DALI supply off via the CTRL optocoupler"},
     "button_ladder": {"pin": "D2/GPIO2", "net": "BTN_LADDER",

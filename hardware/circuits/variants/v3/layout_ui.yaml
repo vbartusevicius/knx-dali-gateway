@@ -3,7 +3,7 @@
 # for the 9.3 mm wide, 12.0 mm long OLED flex tail, and a 1.6 x 6.0 mm internal
 # FFC pass-through slot at x 1.6..3.2, y 13.2..19.2 in front of J1's mouth).
 # 100% single-sided F.Cu SMT assembly (0 Bottom CPL rows):
-#   - Below OLED (y 0..11.5): D1..D3 WS2812B-MINI-V3J at y 3.95, SW1/SW2 Omron
+#   - Below OLED (y 0..11.5): D1..D3 WS2812B-MINI-V6 at y 3.95, SW1/SW2 Omron
 #     B3U-1000P at y 9.5.
 #   - Under the 3.13-3.61 mm OLED air gap (y 11.5..39.5): J1 8-pin FFC (rot -90,
 #     mouth facing the vertical pass-through slot), U1 74AHCT1G125, R1..R6, C1..C11.
@@ -45,16 +45,16 @@ case:
   standoffs:
     - { x: 0.95,  y: 40.475, w: 1.5, h: 1.35 }
     - { x: 12.85, y: 40.475, w: 1.5, h: 1.35 }
-    - { x: 0.45,  y: 0.075,  w: 0.6, h: 1.45 }   # narrowed: the WS2812B-MINI-V3J courtyards reach x 0.85 / 12.95
+    - { x: 0.45,  y: 0.075,  w: 0.6, h: 1.45 }   # narrowed: the WS2812B-MINI-V6 courtyards reach x 0.85 / 12.95
     - { x: 13.35, y: 0.075,  w: 0.6, h: 1.45 }
 
 heights:
   default: 1.25
   SW1: 1.6
   SW2: 1.6
-  D1: 1.57
-  D2: 1.57
-  D3: 1.57
+  D1: 1.9
+  D2: 1.9
+  D3: 1.9
   J1: 1.2
   U1: 1.45
   J2: 0.0
@@ -63,9 +63,9 @@ parts:
   # Front (below OLED): SW1/SW2 at y 9.5, D1/D2/D3 at y 3.95
   SW1:  { x: 2.8, y: 9.5, rot: 0, block: btn_ladder, locked: true }
   SW2:  { x: 11.0, y: 9.5, rot: 0, block: btn_ladder, locked: true }
-  D1:  { x: 2.8, y: 3.95, rot: 0, block: leds, locked: true }
-  D2:  { x: 6.9, y: 3.95, rot: 0, block: leds, locked: true }
-  D3:  { x: 11.0, y: 3.95, rot: 0, block: leds, locked: true }
+  D1:  { x: 2.8, y: 3.95, rot: 270, block: leds, locked: true }
+  D2:  { x: 6.9, y: 3.95, rot: 270, block: leds, locked: true }
+  D3:  { x: 11.0, y: 3.95, rot: 270, block: leds, locked: true }
 
   # Front (under 3.13-3.61 mm OLED air gap, y 11.5..39.0): J1 FFC (rot -90,
   # mouth facing left into the 1.6x6.0 mm vertical pass-through slot at x 1.6..3.2,

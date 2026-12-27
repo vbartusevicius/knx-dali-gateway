@@ -35,7 +35,8 @@
       "pin_names": {
         "2": "A",
         "1": "C"
-      }
+      },
+      "has_board_cutout": false
     },
     "C113970": {
       "record": {
@@ -62,7 +63,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C122519": {
       "record": {
@@ -89,7 +91,8 @@
       "pin_names": {
         "1": "OSC1",
         "2": "OSC2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C134067": {
       "record": {
@@ -122,7 +125,36 @@
         "1": "CATHODE",
         "2": "REF",
         "3": "ANODE"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C135248": {
+      "record": {
+        "componentModelEn": "SMNR4012-4R7MT",
+        "componentBrandEn": "SXN(Shun Xiang Nuo Elec)",
+        "componentSpecificationEn": "SMD,4x4mm",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2108131530_SXN-Shun-Xiang-Nuo-Elec-SMNR4012-4R7MT_C135248.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "IND-SMD_L4.0-W4.0_SMNR4012",
+      "pads": [
+        [
+          "2",
+          1.5999459999999945,
+          -0.0
+        ],
+        [
+          "1",
+          -1.5999459999999945,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      },
+      "has_board_cutout": false
     },
     "C142747": {
       "record": {
@@ -149,7 +181,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C144579": {
       "record": {
@@ -182,7 +215,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C14663": {
       "record": {
@@ -220,7 +254,8 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C148220": {
       "record": {
@@ -247,7 +282,8 @@
       "pin_names": {
         "1": "C",
         "2": "A"
-      }
+      },
+      "has_board_cutout": false
     },
     "C148222": {
       "record": {
@@ -274,7 +310,8 @@
       "pin_names": {
         "1": "C",
         "2": "A"
-      }
+      },
+      "has_board_cutout": false
     },
     "C149504": {
       "record": {
@@ -307,7 +344,47 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C15008": {
+      "record": {
+        "componentModelEn": "CL31A107MQHNNNE",
+        "componentBrandEn": "Samsung Electro-Mechanics",
+        "componentSpecificationEn": "1206",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL31A107MQHNNNE_C15008.pdf",
+        "componentLibraryType": "base",
+        "attributes": [
+          {
+            "attribute_name_en": "Voltage Rating",
+            "component_code": "C15008",
+            "attribute_value_name": "6.3V"
+          },
+          {
+            "attribute_name_en": "Capacitance",
+            "component_code": "C15008",
+            "attribute_value_name": "100uF"
+          }
+        ]
+      },
+      "footprint": "C1206",
+      "pads": [
+        [
+          "2",
+          1.5925799999999954,
+          -0.0
+        ],
+        [
+          "1",
+          -1.5925799999999954,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      },
+      "has_board_cutout": false
     },
     "C15127": {
       "record": {
@@ -340,7 +417,8 @@
         "3": "D",
         "1": "G",
         "2": "S"
-      }
+      },
+      "has_board_cutout": false
     },
     "C157687": {
       "record": {
@@ -378,7 +456,8 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C15850": {
       "record": {
@@ -416,7 +495,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C16015": {
       "record": {
@@ -443,7 +523,102 @@
       "pin_names": {
         "2": "A",
         "1": "K"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C160396": {
+      "record": {
+        "componentModelEn": "BM10B-SRSS-TB(LF)(SN)",
+        "componentBrandEn": "JST",
+        "componentSpecificationEn": "SMD,P=1mm",
+        "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2010231234_JST-BM10B-SRSS-TB-LF-SN_C160396.pdf",
+        "componentLibraryType": "expand",
+        "attributes": [
+          {
+            "attribute_name_en": "Voltage Rating",
+            "component_code": "C160396",
+            "attribute_value_name": "50V"
+          }
+        ]
+      },
+      "footprint": "CONN-SMD_BM10B-SRSS-TB-LF-SN",
+      "pads": [
+        [
+          "1",
+          4.500118000000025,
+          1.2625069999999752
+        ],
+        [
+          "2",
+          3.500120000000051,
+          1.2625069999999752
+        ],
+        [
+          "3",
+          2.499868000000025,
+          1.2625069999999752
+        ],
+        [
+          "4",
+          1.4998700000000509,
+          1.2625069999999752
+        ],
+        [
+          "5",
+          0.500126000000013,
+          1.2625069999999752
+        ],
+        [
+          "6",
+          -0.4998719999999612,
+          1.2625069999999752
+        ],
+        [
+          "7",
+          -1.4998699999999354,
+          1.2625069999999752
+        ],
+        [
+          "9",
+          -3.499865999999999,
+          1.2625069999999752
+        ],
+        [
+          "10",
+          -4.499863999999973,
+          1.2625069999999752
+        ],
+        [
+          "8",
+          -2.499868000000025,
+          1.2625069999999752
+        ],
+        [
+          "11",
+          -5.80009000000001,
+          -1.2625069999999752
+        ],
+        [
+          "12",
+          5.80009000000001,
+          -1.2625069999999752
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "4": "4",
+        "5": "5",
+        "6": "6",
+        "7": "7",
+        "8": "8",
+        "9": "9",
+        "10": "10",
+        "11": "11",
+        "12": "12"
+      },
+      "has_board_cutout": false
     },
     "C1622": {
       "record": {
@@ -481,7 +656,47 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C165500": {
+      "record": {
+        "componentModelEn": "KMG35V470M10*16 LO",
+        "componentBrandEn": "SamYoung Electronics",
+        "componentSpecificationEn": "Plugin,D10xL16mm",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_SamYoung-Electronics-KMG35V470M10-16-LO_C165500.pdf",
+        "componentLibraryType": "expand",
+        "attributes": [
+          {
+            "attribute_name_en": "Voltage Rating",
+            "component_code": "C165500",
+            "attribute_value_name": "35V"
+          },
+          {
+            "attribute_name_en": "Capacitance",
+            "component_code": "C165500",
+            "attribute_value_name": "470uF"
+          }
+        ]
+      },
+      "footprint": "CAP-TH_BD10.0-P5.00-D1.0-FD",
+      "pads": [
+        [
+          "1",
+          -2.54,
+          -0.0
+        ],
+        [
+          "2",
+          2.54,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      },
+      "has_board_cutout": false
     },
     "C167838": {
       "record": {
@@ -508,7 +723,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C173429": {
       "record": {
@@ -535,7 +751,8 @@
       "pin_names": {
         "2": "A",
         "1": "K"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17408": {
       "record": {
@@ -568,7 +785,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17414": {
       "record": {
@@ -601,7 +819,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17431": {
       "record": {
@@ -634,7 +853,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17460": {
       "record": {
@@ -667,7 +887,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17470": {
       "record": {
@@ -700,7 +921,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17501": {
       "record": {
@@ -733,7 +955,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17513": {
       "record": {
@@ -766,7 +989,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17514": {
       "record": {
@@ -799,7 +1023,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17560": {
       "record": {
@@ -832,7 +1057,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17593": {
       "record": {
@@ -865,7 +1091,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17630": {
       "record": {
@@ -898,7 +1125,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C176664": {
       "record": {
@@ -936,7 +1164,8 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17673": {
       "record": {
@@ -969,7 +1198,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17709": {
       "record": {
@@ -1002,7 +1232,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17713": {
       "record": {
@@ -1035,7 +1266,42 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C17737": {
+      "record": {
+        "componentModelEn": "0805W8F5102T5E",
+        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010200_UNI-ROYAL-Uniroyal-Elec-0805W8F5102T5E_C17737.pdf",
+        "componentLibraryType": "base",
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C17737",
+            "attribute_value_name": "51kΩ"
+          }
+        ]
+      },
+      "footprint": "R0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      },
+      "has_board_cutout": false
     },
     "C17798": {
       "record": {
@@ -1068,7 +1334,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17942": {
       "record": {
@@ -1101,46 +1368,76 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
-    },
-    "C22371519": {
-      "record": {
-        "componentModelEn": "WS2812B-MINI-V3J",
-        "componentBrandEn": "Worldsemi",
-        "componentSpecificationEn": "SMD-4P,3.5x3.5mm",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2412021734_Worldsemi-WS2812B-MINI-V3J_C22371519.pdf",
-        "componentLibraryType": "expand",
-        "attributes": []
       },
-      "footprint": "LED-SMD_4P-L3.5-W3.5-P1.80-LS6.2_WS2812B-MINI-V3J",
+      "has_board_cutout": false
+    },
+    "C17945": {
+      "record": {
+        "componentModelEn": "1206W4F330KT5E",
+        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
+        "componentSpecificationEn": "1206",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F330KT5E_C17945.pdf",
+        "componentLibraryType": "expand",
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C17945",
+            "attribute_value_name": "3.3Ω"
+          }
+        ]
+      },
+      "footprint": "R1206",
       "pads": [
         [
-          "4",
-          -0.9000489999999409,
-          -2.799969000000061
-        ],
-        [
-          "3",
-          0.9000490000000564,
-          -2.799969000000061
-        ],
-        [
           "2",
-          0.9000490000000564,
-          2.7999689999999453
+          1.4787880000000295,
+          -0.0
         ],
         [
           "1",
-          -0.9000489999999409,
-          2.7999689999999453
+          -1.4787880000000295,
+          -0.0
         ]
       ],
       "pin_names": {
-        "1": "VDD",
-        "2": "DOUT",
-        "3": "GND",
-        "4": "DIN"
-      }
+        "2": "2",
+        "1": "1"
+      },
+      "has_board_cutout": false
+    },
+    "C181147": {
+      "record": {
+        "componentModelEn": "BC857C",
+        "componentBrandEn": "Guangdong Hottech",
+        "componentSpecificationEn": "SOT-23",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_1811121711_Guangdong-Hottech-BC857C_C181147.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "SOT-23-3_L2.9-W1.6-P1.90-LS2.8-BR",
+      "pads": [
+        [
+          "1",
+          1.2350749999999306,
+          -0.9499599999999445
+        ],
+        [
+          "2",
+          1.2350749999999306,
+          0.9499599999999445
+        ],
+        [
+          "3",
+          -1.2350750000000463,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "B",
+        "3": "C",
+        "2": "E"
+      },
+      "has_board_cutout": false
     },
     "C231329": {
       "record": {
@@ -1173,7 +1470,8 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C236111": {
       "record": {
@@ -1200,7 +1498,8 @@
       "pin_names": {
         "1": "C",
         "2": "A"
-      }
+      },
+      "has_board_cutout": false
     },
     "C2481": {
       "record": {
@@ -1227,7 +1526,8 @@
       "pin_names": {
         "2": "A",
         "1": "K"
-      }
+      },
+      "has_board_cutout": false
     },
     "C2482": {
       "record": {
@@ -1254,7 +1554,8 @@
       "pin_names": {
         "2": "A",
         "1": "K"
-      }
+      },
+      "has_board_cutout": false
     },
     "C25478": {
       "record": {
@@ -1287,7 +1588,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C28233": {
       "record": {
@@ -1325,7 +1627,8 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C28323": {
       "record": {
@@ -1363,7 +1666,8 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C2869734": {
       "record": {
@@ -1414,7 +1718,88 @@
         "4": "NC",
         "5": "ST",
         "6": "VOUT"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C2905415": {
+      "record": {
+        "componentModelEn": "KH-2.54FH-1X4P-H8.5",
+        "componentBrandEn": "Shenzhen Kinghelm Elec",
+        "componentSpecificationEn": "Plugin,P=2.54mm",
+        "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2110191530_Shenzhen-Kinghelm-Elec-KH-2-54FH-1X4P-H8-5_C2905415.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "HDR-TH_4P-P2.54-V-F",
+      "pads": [
+        [
+          "1",
+          -3.81,
+          -0.0
+        ],
+        [
+          "2",
+          -1.27,
+          -0.0
+        ],
+        [
+          "3",
+          1.27,
+          -0.0
+        ],
+        [
+          "4",
+          3.81,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "4": "4"
+      },
+      "has_board_cutout": false
+    },
+    "C2905435": {
+      "record": {
+        "componentModelEn": "KH-2.54PH180-1X4P-L11.5",
+        "componentBrandEn": "Shenzhen Kinghelm Elec",
+        "componentSpecificationEn": "Plugin,P=2.54mm",
+        "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2110191530_Shenzhen-Kinghelm-Elec-KH-2-54PH180-1X4P-L11-5_C2905435.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "HDR-TH_4P-P2.54-V-M",
+      "pads": [
+        [
+          "1",
+          -3.81,
+          -0.0
+        ],
+        [
+          "2",
+          -1.27,
+          -0.0
+        ],
+        [
+          "3",
+          1.27,
+          -0.0
+        ],
+        [
+          "4",
+          3.81,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "4": "4"
+      },
+      "has_board_cutout": false
     },
     "C2931912": {
       "record": {
@@ -1465,7 +1850,42 @@
         "4": "EN",
         "5": "VIN",
         "6": "SW"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C2932670": {
+      "record": {
+        "componentModelEn": "KH-2.54FH-1X3P-H8.5",
+        "componentBrandEn": "Shenzhen Kinghelm Elec",
+        "componentSpecificationEn": "Plugin,P=2.54mm",
+        "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2201121530_Shenzhen-Kinghelm-Elec-KH-2-54FH-1X3P-H8-5_C2932670.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "HDR-TH_3P-P2.54-V-F",
+      "pads": [
+        [
+          "3",
+          2.54,
+          -0.0
+        ],
+        [
+          "2",
+          0.0,
+          -0.0
+        ],
+        [
+          "1",
+          -2.54,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2",
+        "3": "3"
+      },
+      "has_board_cutout": false
     },
     "C2974927": {
       "record": {
@@ -1510,7 +1930,8 @@
         "3": "3",
         "4": "4",
         "5": "5"
-      }
+      },
+      "has_board_cutout": false
     },
     "C3002263": {
       "record": {
@@ -1549,7 +1970,8 @@
         "4": "EM",
         "3": "CAT",
         "1": "AN"
-      }
+      },
+      "has_board_cutout": false
     },
     "C33216": {
       "record": {
@@ -1582,7 +2004,8 @@
         "2": "D",
         "1": "G",
         "3": "S"
-      }
+      },
+      "has_board_cutout": false
     },
     "C366164": {
       "record": {
@@ -1645,7 +2068,8 @@
         "6": "OUTB",
         "7": "INA",
         "8": "VCC2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C4328": {
       "record": {
@@ -1678,7 +2102,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C440198": {
       "record": {
@@ -1716,7 +2141,8 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C44763": {
       "record": {
@@ -1743,7 +2169,8 @@
       "pin_names": {
         "2": "A",
         "1": "C"
-      }
+      },
+      "has_board_cutout": false
     },
     "C45783": {
       "record": {
@@ -1781,7 +2208,8 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C460867": {
       "record": {
@@ -1820,7 +2248,8 @@
         "2": "AC",
         "3": "-",
         "4": "AC"
-      }
+      },
+      "has_board_cutout": false
     },
     "C48532769": {
       "record": {
@@ -1895,7 +2324,8 @@
         "8": "8",
         "9": "9",
         "10": "10"
-      }
+      },
+      "has_board_cutout": false
     },
     "C48970703": {
       "record": {
@@ -1933,7 +2363,42 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C49257": {
+      "record": {
+        "componentModelEn": "2.54-1*3PPin",
+        "componentBrandEn": "BOOMELE(Boom Precision Elec)",
+        "componentSpecificationEn": "Plugin,P=2.54mm",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2212121130_BOOMELE-Boom-Precision-Elec-2-54-1-3P_C49257.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "HDR-TH_3P-P2.54-V-M-1",
+      "pads": [
+        [
+          "3",
+          2.54,
+          -0.0
+        ],
+        [
+          "2",
+          0.0,
+          -0.0
+        ],
+        [
+          "1",
+          -2.54,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "3": "3",
+        "1": "1",
+        "2": "2"
+      },
+      "has_board_cutout": false
     },
     "C513000": {
       "record": {
@@ -2194,7 +2659,36 @@
         "39": "ANAOUT",
         "40": "VDDA",
         "41": "EP"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C5188434": {
+      "record": {
+        "componentModelEn": "MX126-5.0-02P-GN01-Cu-S-A",
+        "componentBrandEn": "MAX",
+        "componentSpecificationEn": "Plugin,P=5mm",
+        "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2309141733_MAX-MX126-5-0-02P-GN01-Cu-S-A_C5188434.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "CONN-TH_2P-P5.00_MX126-5.0-GN01-02P-CU-S-A",
+      "pads": [
+        [
+          "1",
+          -2.499995000000051,
+          -0.0
+        ],
+        [
+          "2",
+          2.4999949999999354,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      },
+      "has_board_cutout": false
     },
     "C52278": {
       "record": {
@@ -2232,7 +2726,160 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C52817175": {
+      "record": {
+        "componentModelEn": "TLV803MDBZR-TP",
+        "componentBrandEn": "TECH PUBLIC",
+        "componentSpecificationEn": "SOT-23",
+        "dataManualUrl": null,
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
+      "pads": [
+        [
+          "1",
+          0.9999979999999742,
+          -0.9499599999999445
+        ],
+        [
+          "2",
+          0.9999979999999742,
+          0.9499599999999445
+        ],
+        [
+          "3",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "GND",
+        "2": "RESET#",
+        "3": "VCC"
+      },
+      "has_board_cutout": false
+    },
+    "C52941386": {
+      "record": {
+        "componentModelEn": "WS2812B-MINI-V6",
+        "componentBrandEn": "Worldsemi",
+        "componentSpecificationEn": "SMD3535-4P",
+        "dataManualUrl": null,
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "LED-SMD_4P-L3.5-W3.5-TL_WS2812B",
+      "pads": [
+        [
+          "1",
+          -1.6375380000000297,
+          0.8900159999999759
+        ],
+        [
+          "2",
+          -1.6375380000000297,
+          -0.8900159999999759
+        ],
+        [
+          "3",
+          1.6375380000000297,
+          -0.8900159999999759
+        ],
+        [
+          "4",
+          1.6375380000000297,
+          0.8900159999999759
+        ]
+      ],
+      "pin_names": {
+        "4": "DIN",
+        "3": "VSS",
+        "2": "DOUT",
+        "1": "VDD"
+      },
+      "has_board_cutout": false
+    },
+    "C53134": {
+      "record": {
+        "componentModelEn": "CL21B473KBCNNNC",
+        "componentBrandEn": "Samsung Electro-Mechanics",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL21B473KBCNNNC_C53134.pdf",
+        "componentLibraryType": "base",
+        "attributes": [
+          {
+            "attribute_name_en": "Voltage Rating",
+            "component_code": "C53134",
+            "attribute_value_name": "50V"
+          },
+          {
+            "attribute_name_en": "Capacitance",
+            "component_code": "C53134",
+            "attribute_value_name": "47nF"
+          }
+        ]
+      },
+      "footprint": "C0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      },
+      "has_board_cutout": false
+    },
+    "C5378": {
+      "record": {
+        "componentModelEn": "CL21B224KBFNNNE",
+        "componentBrandEn": "Samsung Electro-Mechanics",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL21B224KBFNNNE_C5378.pdf",
+        "componentLibraryType": "base",
+        "attributes": [
+          {
+            "attribute_name_en": "Voltage Rating",
+            "component_code": "C5378",
+            "attribute_value_name": "50V"
+          },
+          {
+            "attribute_name_en": "Capacitance",
+            "component_code": "C5378",
+            "attribute_value_name": "220nF"
+          }
+        ]
+      },
+      "footprint": "C0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      },
+      "has_board_cutout": false
     },
     "C549472": {
       "record": {
@@ -2265,7 +2912,42 @@
         "1": "B",
         "3": "C",
         "2": "E"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C551530": {
+      "record": {
+        "componentModelEn": "MJD45H11J",
+        "componentBrandEn": "Nexperia",
+        "componentSpecificationEn": "DPAK",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2006101339_Nexperia-MJD45H11J_C551530.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "DPAK-3_L6.6-W6.1-P2.28-LS9.9-BR",
+      "pads": [
+        [
+          "1",
+          3.4277299999999724,
+          -2.2900640000000196
+        ],
+        [
+          "3",
+          3.4277299999999724,
+          2.2900640000000196
+        ],
+        [
+          "2",
+          -3.427730000000088,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "3": "E",
+        "1": "B",
+        "2": "C"
+      },
+      "has_board_cutout": false
     },
     "C57668": {
       "record": {
@@ -2298,7 +2980,8 @@
         "1": "1",
         "3": "3",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C620679": {
       "record": {
@@ -2331,7 +3014,8 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C64705": {
       "record": {
@@ -2369,7 +3053,48 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C66690": {
+      "record": {
+        "componentModelEn": "2.54-2*2PPin",
+        "componentBrandEn": "BOOMELE(Boom Precision Elec)",
+        "componentSpecificationEn": "Plugin,P=2.54mm",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2311291718_BOOMELE-Boom-Precision-Elec-2-54-2-2P_C66690.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "HDR-TH_4P-P2.54-V-M-R2-C2-S2.54-1",
+      "pads": [
+        [
+          "1",
+          -1.27,
+          -1.27
+        ],
+        [
+          "2",
+          -1.27,
+          1.27
+        ],
+        [
+          "3",
+          1.27,
+          -1.27
+        ],
+        [
+          "4",
+          1.27,
+          1.27
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "4": "4"
+      },
+      "has_board_cutout": false
     },
     "C67274": {
       "record": {
@@ -2402,7 +3127,8 @@
         "1": "G",
         "2": "S",
         "3": "D"
-      }
+      },
+      "has_board_cutout": false
     },
     "C72599": {
       "record": {
@@ -2429,7 +3155,8 @@
       "pin_names": {
         "2": "A",
         "1": "K"
-      }
+      },
+      "has_board_cutout": false
     },
     "C7484": {
       "record": {
@@ -2474,7 +3201,60 @@
         "3": "GND",
         "4": "Y",
         "5": "VCC"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C7525409": {
+      "record": {
+        "componentModelEn": "SGM61410XN6G(TOKMAS)",
+        "componentBrandEn": "Tokmas",
+        "componentSpecificationEn": "TSOT-23-6",
+        "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2308171737_Tokmas-SGM61410XN6G-TOKMAS_C7525409.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "TSOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+      "pads": [
+        [
+          "1",
+          1.200022999999951,
+          -0.9499599999999445
+        ],
+        [
+          "2",
+          1.200022999999951,
+          -0.0
+        ],
+        [
+          "3",
+          1.200022999999951,
+          0.9499599999999445
+        ],
+        [
+          "4",
+          -1.2000230000000665,
+          0.9499599999999445
+        ],
+        [
+          "5",
+          -1.2000230000000665,
+          -0.0
+        ],
+        [
+          "6",
+          -1.2000230000000665,
+          -0.9499599999999445
+        ]
+      ],
+      "pin_names": {
+        "1": "BST",
+        "2": "GND",
+        "3": "FB",
+        "4": "EN",
+        "5": "VIN",
+        "6": "SW"
+      },
+      "has_board_cutout": false
     },
     "C81598": {
       "record": {
@@ -2501,7 +3281,8 @@
       "pin_names": {
         "2": "A",
         "1": "K"
-      }
+      },
+      "has_board_cutout": false
     },
     "C8545": {
       "record": {
@@ -2534,7 +3315,36 @@
         "3": "D",
         "1": "G",
         "2": "S"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C8598": {
+      "record": {
+        "componentModelEn": "B5819W SL",
+        "componentBrandEn": "Jiangsu Changjing Electronics Technology Co., Ltd.",
+        "componentSpecificationEn": "SOD-123",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Jiangsu-Changjing-Electronics-Technology-Co---Ltd--B5819W-SL_C8598.pdf",
+        "componentLibraryType": "base",
+        "attributes": []
+      },
+      "footprint": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+      "pads": [
+        [
+          "2",
+          1.700021999999996,
+          -0.0
+        ],
+        [
+          "1",
+          -1.700021999999996,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "-",
+        "2": "+"
+      },
+      "has_board_cutout": false
     },
     "C91047": {
       "record": {
@@ -2561,7 +3371,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C98195": {
       "record": {
@@ -2599,7 +3410,8 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C9900124963": {
       "record": {
@@ -2758,7 +3570,43 @@
         "22": "BOOT",
         "23": "+",
         "24": "-"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C22371519": {
+      "record": {
+        "componentModelEn": "WS2812B-MINI-V3J",
+        "componentBrandEn": "Worldsemi",
+        "componentSpecificationEn": "SMD-4P,3.5x3.5mm",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2412021734_Worldsemi-WS2812B-MINI-V3J_C22371519.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "LED-SMD_4P-L3.5-W3.5-P1.80-LS6.2_WS2812B-MINI-V3J",
+      "pads": [
+        [
+          "RECT",
+          39.731390000000005,
+          29.65547
+        ],
+        [
+          "RECT",
+          39.802260000000004,
+          29.65547
+        ],
+        [
+          "RECT",
+          39.802260000000004,
+          29.435
+        ],
+        [
+          "RECT",
+          39.731390000000005,
+          29.435
+        ]
+      ],
+      "pin_names": {},
+      "has_board_cutout": true
     }
   }
 }

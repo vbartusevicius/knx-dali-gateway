@@ -126,7 +126,7 @@ def key_page(pdf, board_name):
         "    SOT-23 / SOT-23-5 / TSOT-23-6 / SC-70-6: pin 1 is marked by a dot or bevel, or follow the leg pattern",
         "        (SOT-23: the single leg is pin 3, opposite pins 1 and 2).",
         "    SO-6 optocouplers, the NCN5130 (QFN) and the supervisor: a dot or notch at pin 1 on the package.",
-        "    WS2812B-MINI-V3J: a notch / marked corner on the body is pin 1 (VDD); the legs differ, so the",
+        "    WS2812B-MINI-V6: a chamfered corner on the body is pin 3 (VSS); the leads bend under the body, so the",
         "        footprint only fits one way.",
         "    The XIAO, DC-DC converters and the REC3 module: their silkscreen / pin-1 marking and the socket shape.",
         "No mark = fits either way (resistors, ceramic capacitors, inductors, fuse, crystal, pin strips, buttons).",

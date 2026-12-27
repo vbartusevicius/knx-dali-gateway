@@ -116,7 +116,7 @@ front_ui:                # on the 45 mm x width front face, mounted on the UI bo
         plunger: true, protrusion_beyond_front: 0.6,
         tap: next display page / wake the display, hold_5s: WiFi setup }
     - { id: both, hold_10s: factory reset (KNX, lighting and WiFi configuration) }
-  leds:   # WS2812B-MINI-V3J chain on LED_DATA; always lit, colours in gateway/src/device/StatusLeds.cpp
+  leds:   # WS2812B-MINI-V6 chain on LED_DATA; always lit, colours in gateway/src/device/StatusLeds.cpp
     - { id: status, ref: D1, shows: "green healthy, blue blink WiFi connected, amber degraded, red fault, blue blinking WiFi setup" }
     - { id: knx, ref: D2, shows: "dim green idle, green traffic, red programming mode, red blinking no bus" }
     - { id: dali, ref: D3, shows: "dim green idle, green our frames, cyan other masters, amber gear fault, red no power, red blinking short, blue commissioning" }

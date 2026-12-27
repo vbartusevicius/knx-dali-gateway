@@ -50,7 +50,7 @@ LED_HEIGHT = 0.65
 LED_WINDOW_SKIN = 0.6
 LED_SKIN_RANGE = (0.4, 0.8)
 # How far the status LEDs stand above the UI board's front face (spec
-# front_ui.led_top: the 1.57 mm WS2812B-MINI-V3J on both variants). The baffle
+# front_ui.led_top: the 1.9 mm WS2812B-MINI-V6 on both variants). The baffle
 # tubes start 0.2 mm above that.
 LED_TOP = SPEC_DATA["front_ui"]["led_top"]
 LED_BAFFLE_GAP = LED_TOP + 0.2

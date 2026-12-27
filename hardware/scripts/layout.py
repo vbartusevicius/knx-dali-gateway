@@ -70,7 +70,7 @@ MODELS_3D = {
     "Fuse_1812_4532Metric": ("Fuse_1812_4532Metric.step", 0),
     "Phoenix_PST_1,0-2-5,75_R32_1x02_P5.75mm": ("Phoenix_PST_1,0-2-5,75_R32.step", 0),
     "CP_Radial_D10.0mm_P5.00mm_Horizontal_Bent": ("CP_Radial_D10.0mm_P5.00mm_Horizontal_Bent.step", 0),
-    "LED_WS2812B-MINI-V3J_3.5x3.5mm": ("LED_WS2812B-MINI-V3J_3.5x3.5mm.step", 0),
+    "LED_WS2812B-MINI-V6_3.5x3.5mm": ("LED_WS2812B-MINI-V6_3.5x3.5mm.step", 0),
     "FPC_Kinghelm_KH-FPC0.5-H1.2SMT-8P": ("FPC_Kinghelm_KH-FPC0.5-H1.2SMT-8P.step", 0),
     "FPC_XUNPU_FPC-05F-14PH20": ("FPC_XUNPU_FPC-05F-14PH20.step", 0),
 }

@@ -51,7 +51,7 @@ def test_only_polarised_parts_carry_a_mark():
     assert assembly_drawing.polarity("D_SMA", "SMAJ33A") == "cathode"
     assert assembly_drawing.polarity("CP_Elec_10x10") == "plus"
     assert assembly_drawing.polarity("SOT-23") == "pin1"
-    assert assembly_drawing.polarity("LED_WS2812B-MINI-V3J_3.5x3.5mm") == "pin1"
+    assert assembly_drawing.polarity("LED_WS2812B-MINI-V6_3.5x3.5mm") == "pin1"
 
 
 @pytest.mark.parametrize("board", BOARDS)

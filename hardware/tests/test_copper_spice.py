@@ -763,7 +763,7 @@ By y_int gg V = {V(vcc, gg) * 0.5 * (1.0 + stanh((V(a, gg) - 1.40) / 0.08)) * 0.
 Rout y_int y 45
 .ends
 
-* WS2812B-MINI-V3J addressable RGB LED load & regenerating buffer (1=VDD, 2=DOUT, 3=GND, 4=DIN)
+* WS2812B-MINI-V6 addressable RGB LED load & regenerating buffer (1=VDD, 2=DOUT, 3=GND, 4=DIN)
 .subckt SUB_WS2812B vdd dout gg din
 Rbias vdd gg 5k
 Rdin din gg 5Meg
@@ -999,7 +999,7 @@ def emit_system_netlist(
                     f"X_{tag} {pnode(bname, ref, '1')} {pnode(bname, ref, '2')} {pnode(bname, ref, '3')} "
                     f"{pnode(bname, ref, '4')} {pnode(bname, ref, '5')} SUB_74AHCT1G125"
                 )
-            elif mpn == "WS2812B-MINI-V3J":
+            elif mpn == "WS2812B-MINI-V6":
                 lines.append(
                     f"X_{tag} {pnode(bname, ref, '1')} {pnode(bname, ref, '2', f'dout_{tag}')} "
                     f"{pnode(bname, ref, '3')} {pnode(bname, ref, '4')} SUB_WS2812B"

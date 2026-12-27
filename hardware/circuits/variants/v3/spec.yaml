@@ -64,7 +64,7 @@ boards:
       pins: 8
 
 front_ui:
-  led_top: 1.57       # WS2812B-MINI-V3J on the front
+  led_top: 1.9       # WS2812B-MINI-V6 on the front
   board_z: 54.19
   board_top_z: 55.39
   oled:
@@ -95,7 +95,7 @@ derived:
     led_data:
       pin: D0/GPIO0
       net: LED_DATA
-      note: RMT, WS2812B-MINI-V3J chain via 5 V buffer on UI
+      note: RMT, WS2812B-MINI-V6 chain via 5 V buffer on UI
     dali_supply_off:
       pin: D1/GPIO1
       net: DALI_PSU_EN

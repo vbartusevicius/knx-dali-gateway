@@ -135,10 +135,18 @@ def make_fuse_1812():
     _export_asm("Fuse_1812_4532Metric", [(body, C_GREEN_PCB), (c1, C_SILVER), (c2, C_SILVER)])
 
 
-def make_ws2812b():
-    body = cq.Workplane("XY").box(3.5, 3.5, 1.57, centered=(True, True, False))
-    lens = cq.Workplane("XY").circle(1.25).extrude(0.15).translate((0, 0, 1.57))
-    _export_asm("LED_WS2812B-MINI-V3J_3.5x3.5mm", [(body, C_WHITE), (lens, C_LED_LENS)])
+def make_ws2812b_v6():
+    # WS2812B-Mini-V6: 3.5 x 3.5 x 1.9 mm body, 0.8 mm chamfer at pin 3 corner.
+    # KiCad y-down pin 3 = (+1.75, +1.75); CadQuery y-up = (+1.75, -1.75).
+    body = cq.Workplane("XY").box(3.5, 3.5, 1.9, centered=(True, True, False))
+    # Chamfer cut at the pin 3 corner (+X, -Y in CadQuery): 0.8 mm triangular cut.
+    chamfer = (cq.Workplane("XY")
+               .workplane(offset=0)
+               .moveTo(1.75 - 0.8, -1.75).lineTo(1.75, -1.75).lineTo(1.75, -1.75 + 0.8).close()
+               .extrude(1.9))
+    body = body.cut(chamfer)
+    lens = cq.Workplane("XY").circle(1.25).extrude(0.15).translate((0, 0, 1.9))
+    _export_asm("LED_WS2812B-MINI-V6_3.5x3.5mm", [(body, C_WHITE), (lens, C_LED_LENS)])
 
 
 def make_fpc(name: str, w: float, d: float, h: float):
@@ -179,7 +187,7 @@ def main():
     make_wago_2086()
     make_phoenix_pst()
     make_fuse_1812()
-    make_ws2812b()
+    make_ws2812b_v6()
     make_fpc("FPC_Kinghelm_KH-FPC0.5-H1.2SMT-8P", 8.9, 4.2, 1.2)
     make_fpc("FPC_XUNPU_FPC-05F-14PH20", 11.6, 4.5, 2.0)
     make_bent_capacitor()

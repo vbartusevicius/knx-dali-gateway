@@ -18,7 +18,7 @@ current limiter — rated **max 160 mA for DALI gear and input devices**
 
 | XIAO Pin | ESP32-C6 GPIO | Schematic Net | Direction | Function |
 |---|---|---|---|---|
-| **1 (`D0`)** | `GPIO0` | `LED_DATA` | Output (RMT) | Drives the 5 V `SN74AHCT1G125` level-shifter (`U1` on UI) into the 3-LED `WS2812B-MINI-V3J` chain |
+| **1 (`D0`)** | `GPIO0` | `LED_DATA` | Output (RMT) | Drives the 5 V `SN74AHCT1G125` level-shifter (`U1` on UI) into the 3-LED `WS2812B-MINI-V6` chain |
 | **2 (`D1`)** | `GPIO1` | `DALI_PSU_EN` (v3) / `DALI_SUPPLY_OFF` (v2) | Output | V3: **active-HIGH** enable of the LM5180 flyback DALI rail (default off). V2: high drives the `TLP383` optocoupler (`U4` on `main`) to pull `REC3-2415SRW/H2/A/CTRL` pin 1 (`CTRL`) to ~5.6 V (supply off); low/Hi-Z = supply on |
 | **3 (`D2`)** | `GPIO2` (`ADC1_CH2`) | `BTN_LADDER` | Analog in | Reads the two-button resistor ladder on the UI board (`SW1` SCROLL left, `SW2` RESET right) |
 | **4 (`D3`)** | `GPIO21` | `NC` | Unused | Unconnected spare GPIO on all variants |
@@ -37,7 +37,7 @@ Core rail (v2 only): `+5V` comes from a leaded priority path: the AUX converter 
 
 ## Addressable Status LEDs (`D0 / GPIO0 = LED_DATA`)
 
-Three `WS2812B-MINI-V3J` addressable RGB LEDs (gull-wing legs, LCSC C22371519) (`D1 -> D2 -> D3`) sit on the UI board,
+Three `WS2812B-MINI-V6` addressable RGB LEDs (leads bent under the body, LCSC C52941386) (`D1 -> D2 -> D3`) sit on the UI board,
 buffered to 5 V by `U1` (`SN74AHCT1G125`) through a `330R` series resistor
 (`gateway/src/device/StatusLeds.hpp`):
 

@@ -9,9 +9,11 @@ physical_units_built: 1 # Early rev C/D boards/prints ordered for rework; curren
 units_sold: 0
 last_pulse_date: "2026-12-27"
 
-next_action: "Independent audit GO 2026-12-27 for 5 EVT boards (PCB + PCBA, board sha c7cddb9e215d, panel d6544b2cdbf3). Order the 71.7x92.1 mm breakaway panel (4L, 1.2 mm, both-side assembly) at JLCPCB; consign LM5180NGUR + TA7788-ALD to JLC or hand-fit (LM5180 EP cannot be ironed). Auditor conditions: confirm every bottom-side rotation in JLCPCB's 3D placement preview before payment, fit verified substitutes only (E-Tec BB1-107-S500-55 socket), then bench bring-up per bench/bringup-v3.md - bench-only validation, no performance claims."
+next_action: "Independent audit GO 2026-12-27 for 5 EVT boards (PCB + PCBA, board sha c7cddb9e215d, panel then d6544b2cdbf3). UI status LEDs changed after that audit to WS2812B-MINI-V6 C52941386 (the V3J has straight leads and needs a board cut-out; it was also mirrored): panel now 2c48ee2270ac, main unchanged, DRC 0/0 and tests pass, UI change not independently re-audited. Order the 71.7x92.1 mm breakaway panel (4L, 1.2 mm, both-side assembly) at JLCPCB; consign LM5180NGUR + TA7788-ALD to JLC or hand-fit (LM5180 EP cannot be ironed). Auditor conditions: confirm every bottom-side rotation in JLCPCB's 3D placement preview before payment, fit verified substitutes only (E-Tec BB1-107-S500-55 socket), then bench bring-up per bench/bringup-v3.md - bench-only validation, no performance claims."
 
 open_blockers:
+  - "v2 is not orderable: LEDs fixed 2026-12-27, but 27 v2 hardware tests fail and failed before (main layout and v2 circuit/tests out of step)"
+  - "JLCPCB preview must show UI D1-D3 (C52941386) with the chamfered corner on the GND pad"
   - "JLCPCB 3D placement preview must confirm bottom-side rotations (auditor condition; D_CLS CPL = Top/180 deg)"
   - "NCN5130 C513000 thin stock; LM5180 C2868878 out of stock at LCSC -> consign/hand-fit from Mouser/Digi-Key"
   - "Bench-only list open: LM5180/TA7788 start-up + Ipk vs Isat 1.4 A, ATL431 limiter hiccup + sustained-short heat (~166 mA then hiccup), Q5/Q6 temp, DALI waveform, E13 scope trim, ETS 5.7/6 download"

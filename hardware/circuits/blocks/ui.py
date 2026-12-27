@@ -5,7 +5,7 @@ Button ladder on BTN_LADDER (XIAO D2, ADC): 3V3 -> 10k pull-up, 100 nF filter.
   idle 3.30 V; RESET (20k, right) 2.20 V; SCROLL (10k, left) 1.65 V; both (6.67k) 1.32 V.
   The closest pair is 0.33 V apart, so both-pressed is a reliable state.
 
-Status LEDs: three WS2812B-MINI-V3J addressable RGB LEDs (5 V, legs past the body) in one
+Status LEDs: three WS2812B-MINI-V6 addressable RGB LEDs (5 V, leads bent under the body) in one
 chain, D1 STATUS -> D2 KNX -> D3 DALI. The data line LED_DATA is XIAO D0; an SN74AHCT1G125 powered from 5 V lifts its 3.3 V level
 (VIH 2.0 V) to 5 V, through 330R as the datasheet's series protection. 5 V
 comes from the main board's KNX buck on the former LED_KNX wire; LED_DALI
@@ -21,12 +21,12 @@ from skidl import Net
 
 R_SMD = "Resistor_SMD:R_0805_2012Metric"   # hand-solderable size (user, 2026-11-11)
 C_SMD = "Capacitor_SMD:C_0805_2012Metric"
-# Addressable RGB LED with gull-wing legs (hand soldering, user 2026-11-11):
+# Addressable RGB LED with leads bent under the body (hand soldering, user 2026-11-11):
 # 1 VDD, 2 DOUT, 3 GND, 4 DIN.
-LED_RGB = {"mpn": "WS2812B-MINI-V3J", "mfr": "Worldsemi", "lcsc": "C22371519",
-           "footprint": "gateway_fp:LED_WS2812B-MINI-V3J_3.5x3.5mm",
-           "source": "WS2812B-MINI-V3J (EasyEDA C22371519): 1 VDD, 2 DOUT, 3 GND, 4 DIN; 3.5 x 3.5 x 1.57 mm, "
-                     "gull-wing legs, 6.2 mm span"}
+LED_RGB = {"mpn": "WS2812B-MINI-V6", "mfr": "Worldsemi", "lcsc": "C52941386",
+           "footprint": "gateway_fp:LED_WS2812B-MINI-V6_3.5x3.5mm",
+           "source": "WS2812B-MINI-V6 (EasyEDA C52941386): 1 VDD, 2 DOUT, 3 GND, 4 DIN; 3.5 x 3.5 x 1.9 mm, "
+                     "leads bent under the body, solder fillets at the sides"}
 SOT23_5 = "Package_TO_SOT_SMD:SOT-23-5"
 C0805 = "Capacitor_SMD:C_0805_2012Metric"
 STATUS_LEDS = ("STATUS", "KNX", "DALI")
@@ -57,7 +57,7 @@ def status_leds(gnd, v5, led_data, led=LED_RGB):
     c_buf = cap("100n 50V", src(source="74AHCT1G125 decoupling"))
     c_buf[1] += v5
     c_buf[2] += gnd
-    series = res("330R", src(source="WS2812B-MINI-V3J: series resistor at DIN"))
+    series = res("330R", src(source="WS2812B-MINI-V6: series resistor at DIN"))
     buffer[4] += series[1]
     data = series[2]
     for i, name in enumerate(STATUS_LEDS):
@@ -66,7 +66,7 @@ def status_leds(gnd, v5, led_data, led=LED_RGB):
         d["DIN"] += data
         d["VDD"] += v5
         d["GND"] += gnd
-        c = cap("100n 50V", src(source="WS2812B-MINI-V3J: decoupling per LED"))
+        c = cap("100n 50V", src(source="WS2812B-MINI-V6: decoupling per LED"))
         c[1] += v5
         c[2] += gnd
         data = Net(f"LED_CHAIN{i + 1}") if i < len(STATUS_LEDS) - 1 else None

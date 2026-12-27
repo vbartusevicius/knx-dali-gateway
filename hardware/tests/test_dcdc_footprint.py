@@ -280,21 +280,38 @@ def test_xiao_esp32c6_header():
 
 
 def test_ws2812b_mini_land_pattern():
-    """UI RGB LED Worldsemi WS2812B-MINI-V3J (LCSC C22371519): EasyEDA
-    LED-SMD_4P-L3.5-W3.5-P1.80-LS6.2 — 4 pads 0.90 x 1.60 at x=+/-0.90,
-    y=+/-2.80; pin 1 top-left, 2 top-right, 3 bottom-right, 4 bottom-left.
-    Pin 3 is GND (the chamfer/index corner) — DO NOT rotate the part so
-    that pin 3 moves; the purple index dot in JLC's viewer must sit on
-    the chamfered GND corner."""
-    pads = _fp_pads("LED_WS2812B-MINI-V3J_3.5x3.5mm.kicad_mod")
-    expected = {"1": (-0.9, -2.8), "2": (0.9, -2.8),
-                "3": (0.9, 2.8), "4": (-0.9, 2.8)}
+    """UI RGB LED Worldsemi WS2812B-MINI-V6 (LCSC C52941386): datasheet V1.1 p.2
+    land pattern — 4 oval pads 1.8 x 1.0 at x=+/-1.565, y=+/-0.89.
+    The numbering is the manufacturer's (datasheet p.2, top view,
+    counter-clockwise): pin 1 top-left, 2 bottom-left, 3 bottom-right (VSS,
+    chamfer), 4 top-right."""
+    pads = _fp_pads("LED_WS2812B-MINI-V6_3.5x3.5mm.kicad_mod")
+    expected = {"1": (-1.565, -0.89), "2": (-1.565, 0.89),
+                "3": (1.565, 0.89), "4": (1.565, -0.89)}
     for p, (ex, ey) in expected.items():
         x, y, w, h, _ = pads[p]
         assert abs(x - ex) < 0.02 and abs(y - ey) < 0.02, \
             f"WS2812 pad {p} {(x, y)}"
-        assert abs(w - 0.9) < 0.02 and abs(h - 1.6) < 0.02, \
+        assert abs(w - 1.8) < 0.02 and abs(h - 1.0) < 0.02, \
             f"WS2812 pad {p} size {w}x{h}"
+    # F.Fab chamfer must be at the pin 3 corner (+1.75, +1.75 in KiCad y-down):
+    # the polygon cuts the (+X, +Y) corner, nearest pad 3 at (1.565, 0.89).
+    text = (FPLIB / "LED_WS2812B-MINI-V6_3.5x3.5mm.kicad_mod").read_text()
+    m = re.search(r'\(fp_poly\s*\(pts\s*((?:\(xy [^)]+\)\s*)+)\)\s*\(stroke.*?F\.Fab',
+                  text, re.DOTALL)
+    assert m, "F.Fab fp_poly not found"
+    pts = [(float(x), float(y)) for x, y in re.findall(r'\(xy ([\d.\-]+) ([\d.\-]+)\)', m.group(1))]
+    # The chamfer corner is the one with both |x|<1.75 and |y|<1.75 (the cut vertex)
+    cut_pts = [(x, y) for x, y in pts if abs(x) < 1.75 and abs(y) < 1.75]
+    assert cut_pts, f"F.Fab has no chamfer vertex (cut corner): {pts}"
+    cx, cy = cut_pts[0]
+    # Chamfer at pin 3 corner: cut vertex near (0.95, 1.75), closest to pad 3
+    pad3 = expected["3"]
+    dist_to_3 = ((cx - pad3[0]) ** 2 + (cy - pad3[1]) ** 2) ** 0.5
+    pad4 = expected["4"]
+    dist_to_4 = ((cx - pad4[0]) ** 2 + (cy - pad4[1]) ** 2) ** 0.5
+    assert dist_to_3 < dist_to_4, \
+        f"F.Fab chamfer nearest pad 4, not pad 3: cut={cut_pts[0]}, d3={dist_to_3:.2f}, d4={dist_to_4:.2f}"
 
 
 def test_oled_fpc_hotbar():

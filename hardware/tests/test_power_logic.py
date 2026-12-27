@@ -791,7 +791,7 @@ def test_dali_rx_from_opto():
 def test_led_chain_is_buffered_to_5v_with_series_resistor():
     """LED_DATA (3.3 V) drives the 5 V buffer, whose output reaches the first
     LED through a series resistor; each LED feeds the next one. Pin numbers of
-    the WS2812B-MINI-V3J (EasyEDA C22371519): 1 VDD, 2 DOUT, 3 GND, 4 DIN."""
+    the WS2812B-MINI-V6 (EasyEDA C52941386): 1 VDD, 2 DOUT, 3 GND, 4 DIN."""
     ui = _parse_netlist("ui")
     buf = "U3" if VARIANT == "v2" else "U1"
     assert (buf, "2") in ui["LED_DATA"]

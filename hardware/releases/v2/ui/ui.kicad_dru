@@ -5,10 +5,10 @@
   (constraint hole_size (min 0.2mm)))
 (rule power_track_width
   (constraint track_width (min 0.22mm))
-  (condition "A.hasNetclass('KNX-Power') || A.hasNetclass('DALI-Power') || A.hasNetclass('AUX-Power')"))
+  (condition "A.hasNetclass('KNX-Power') || A.hasNetclass('DALI-Power') || A.hasNetclass('AUX-Power') || A.hasNetclass('SYS-Power')"))
 (rule neck_down_at_fine_pitch_pins
   (constraint track_width (min 0.1mm))
   (condition "A.intersectsCourtyard('D1') || A.intersectsCourtyard('D2') || A.intersectsCourtyard('D3') || A.intersectsCourtyard('U1')"))
 (rule power_neck_down_at_fine_pitch_pins
   (constraint track_width (min 0.15mm))
-  (condition "(A.hasNetclass('KNX-Power') || A.hasNetclass('DALI-Power') || A.hasNetclass('AUX-Power')) && (A.intersectsCourtyard('D1') || A.intersectsCourtyard('D2') || A.intersectsCourtyard('D3') || A.intersectsCourtyard('U1'))"))
+  (condition "(A.hasNetclass('KNX-Power') || A.hasNetclass('DALI-Power') || A.hasNetclass('AUX-Power') || A.hasNetclass('SYS-Power')) && (A.intersectsCourtyard('D1') || A.intersectsCourtyard('D2') || A.intersectsCourtyard('D3') || A.intersectsCourtyard('U1'))"))

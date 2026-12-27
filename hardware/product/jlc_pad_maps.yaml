@@ -16,3 +16,5 @@ C549472:
   # wires Q_EN1 by physical pad so emitter lands on pad 2 and collector on
   # pad 3. Pads number identically; only symbol pin names differ.
   map: { "1": ["1"], "2": ["2"], "3": ["3"] }
+# C52941386 (Worldsemi WS2812B-Mini-V6): EasyEDA numbers pads the same way as our
+# footprint (1 VDD, 2 DOUT, 3 VSS, 4 DIN counter-clockwise), so no pad map is needed.

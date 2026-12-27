@@ -195,7 +195,7 @@ def test_reset_bump_carries_a_recessed_x_and_scroll_stays_plain():
 
 def test_led_baffles_print_and_clear_the_led():
     """Light tubes: walls thick enough for a powder print, neighbours apart, and
-    the tube starts above the WS2812B-MINI-V3J's top (1.57 mm) instead of on it."""
+    the tube starts above the WS2812B-MINI-V6's top (1.9 mm) instead of on it."""
     assert be.BAFFLE_WALL >= 0.6
     outer = be.LED_WINDOW + 2 * be.BAFFLE_WALL
     xs = sorted(w["x"] for w in ef.led_windows())
