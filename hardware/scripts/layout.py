@@ -396,6 +396,7 @@ def fill_zones(board):
 # Power classes route at 0.3 mm; the router necks them to 0.225 mm between
 # pads, still about 0.8 A on 1 oz outer copper against a 350 mA worst case.
 POWER_TRACK_MIN = 0.22
+POWER_TRACK_WIDTH = 0.3
 DRU_4LAYER = f"""\
 (version 1)
 (rule jlcpcb_minimum
@@ -487,7 +488,7 @@ def project_net_settings(classes):
                 "pcb_color": "rgba(0,0,0,0)", "schematic_color": "rgba(0,0,0,0)"}
     defs = [netclass("Default", 2147483647, 0.2)]
     defs += [netclass(d, 2, 0.2) for d in POWER_CLASS]
-    defs += [netclass(p, 1, 0.3) for p in POWER_CLASS.values()]
+    defs += [netclass(p, 1, POWER_TRACK_WIDTH) for p in POWER_CLASS.values()]
     patterns = [{"netclass": c, "pattern": n} for n, c in sorted(classes.items())]
     return defs, patterns
 
@@ -1229,6 +1230,49 @@ def import_ses(board_name, seed_ses=None):
           f"seated {seated} grazing track ends, removed {dead} dead-end stubs, "
           f"smoothed {s_chains} chains ({s_before}->{s_after} segs, -{s_saved:.2f} mm)")
     save(board, plan, board_name)
+    print(f"{board_name}: widened {widen_power_tracks(board_name)} power tracks towards {POWER_TRACK_WIDTH} mm")
+
+
+def widen_power_tracks(board_name):
+    """fastroute necks a power track along its whole length, not only at the tight
+    spot, and widen_thin_tracks restores just the rule's minimum. Bring each one on
+    the stored board to the class width, or to 87.5 % or 75 % of it, and keep only
+    the widths that add no DRC error (isolation rules included)."""
+    path = stored_board_path(board_name)
+    plan = load_plan(board_name)
+    report = build_dir(board_name) / "track_width_drc.json"
+
+    def errors():
+        return [v for v in drc_violations(path, report) if v["severity"] == "error"]
+
+    def set_widths(widths):
+        board = pcbnew.LoadBoard(str(path))
+        previous = {}
+        for track in board.GetTracks():
+            uuid = track.m_Uuid.AsString()
+            if uuid in widths:
+                previous[uuid] = track.GetWidth()
+                track.SetWidth(widths[uuid])
+        fill_zones(board)
+        board.Save(str(path))
+        write_rules(board, plan, board_name, path)
+        return previous
+
+    known = {violation_key(v) for v in errors()}
+    widened = set()
+    for share in (1, 0.875, 0.75):
+        width = pcbnew.FromMM(share * POWER_TRACK_WIDTH)
+        narrow = {t.m_Uuid.AsString(): width for t in pcbnew.LoadBoard(str(path)).GetTracks()
+                  if t.Type() == pcbnew.PCB_TRACE_T and t.GetNetname() in plan["frame"]["power_nets"]
+                  and t.GetWidth() < width}
+        if not narrow:
+            continue
+        kept = set_widths(narrow)
+        while clashing := {i["uuid"] for v in errors() if violation_key(v) not in known
+                           for i in v["items"]} & kept.keys():
+            set_widths({uuid: kept.pop(uuid) for uuid in clashing})
+        widened |= kept.keys()
+    return len(widened)
 
 
 def clean_stored_tracks(board_name):
@@ -1432,6 +1476,8 @@ if __name__ == "__main__":
         import_ses(name)
     elif command == "clean-tracks":
         clean_stored_tracks(name)
+    elif command == "widen":
+        print(f"{name}: widened {widen_power_tracks(name)} power tracks")
     elif command == "smooth":
         sys.exit(0 if smooth_stored_tracks(name) else 1)
     elif command == "autoplace":

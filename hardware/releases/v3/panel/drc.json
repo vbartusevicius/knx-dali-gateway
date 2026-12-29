@@ -1,7 +1,7 @@
 {
     "$schema": "https://schemas.kicad.org/drc.v1.json",
     "coordinate_units": "mm",
-    "date": "2026-12-29T10:56:37",
+    "date": "2026-12-29T19:29:21",
     "ignored_checks": [
         {
             "description": "Footprint has no courtyard defined",
@@ -252,7 +252,7 @@
                         "x": 41.8,
                         "y": -72.5
                     },
-                    "uuid": "018165a1-ac30-4828-b4f6-43b79ba760bd"
+                    "uuid": "824a5247-8418-4e6b-93d7-30a11b175436"
                 },
                 {
                     "description": "Segment on F.Silkscreen",
@@ -275,7 +275,7 @@
                         "x": 41.8,
                         "y": -72.5
                     },
-                    "uuid": "018165a1-ac30-4828-b4f6-43b79ba760bd"
+                    "uuid": "824a5247-8418-4e6b-93d7-30a11b175436"
                 },
                 {
                     "description": "Segment on F.Silkscreen",
@@ -321,7 +321,7 @@
                         "x": 55.599999,
                         "y": -55.25
                     },
-                    "uuid": "484f5a06-290d-4031-a225-5368ec25e0cb"
+                    "uuid": "40993f3e-a2f4-47d9-af24-721524ea913e"
                 },
                 {
                     "description": "Segment on F.Silkscreen",
@@ -344,7 +344,7 @@
                         "x": 39.8,
                         "y": -72.5
                     },
-                    "uuid": "9e8df4da-5f3d-41fb-bb5c-017eeac99685"
+                    "uuid": "cc2b8d70-b152-4012-9937-86b37a0562be"
                 },
                 {
                     "description": "Polygon of Q6 on F.Silkscreen",
@@ -655,99 +655,7 @@
                         "x": 41.8,
                         "y": -76.9
                     },
-                    "uuid": "b355352c-85af-45ae-af9c-2049326fc490"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Segment on F.Silkscreen",
-                    "pos": {
-                        "x": 41.8,
-                        "y": -77.0
-                    },
-                    "uuid": "bce467c0-ce20-4954-b1db-10d61fa5f01f"
-                },
-                {
-                    "description": "NPTH pad of MB55",
-                    "pos": {
-                        "x": 41.8,
-                        "y": -73.1
-                    },
-                    "uuid": "97ef29d0-b1a7-41a7-92c9-56055737595b"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Segment on F.Silkscreen",
-                    "pos": {
-                        "x": 41.8,
-                        "y": -77.0
-                    },
-                    "uuid": "bce467c0-ce20-4954-b1db-10d61fa5f01f"
-                },
-                {
-                    "description": "NPTH pad of MB53",
-                    "pos": {
-                        "x": 41.8,
-                        "y": -75.0
-                    },
-                    "uuid": "59b9792f-a8de-4206-a9df-6aafb8c1e282"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Segment on F.Silkscreen",
-                    "pos": {
-                        "x": 41.8,
-                        "y": -77.0
-                    },
-                    "uuid": "bce467c0-ce20-4954-b1db-10d61fa5f01f"
-                },
-                {
-                    "description": "NPTH pad of MB54",
-                    "pos": {
-                        "x": 41.8,
-                        "y": -74.05
-                    },
-                    "uuid": "4e4811c8-cc76-49cc-9e26-aa021dd252d5"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Segment on F.Silkscreen",
-                    "pos": {
-                        "x": 41.8,
-                        "y": -77.0
-                    },
-                    "uuid": "bce467c0-ce20-4954-b1db-10d61fa5f01f"
-                },
-                {
-                    "description": "NPTH pad of MB52",
-                    "pos": {
-                        "x": 41.8,
-                        "y": -75.95
-                    },
-                    "uuid": "172ba3d5-8b18-4c48-a484-e773208abe45"
+                    "uuid": "b2b70de6-df21-4e06-a595-0e01dee97440"
                 }
             ],
             "severity": "warning",
@@ -770,7 +678,7 @@
                         "x": 41.8,
                         "y": -76.9
                     },
-                    "uuid": "b355352c-85af-45ae-af9c-2049326fc490"
+                    "uuid": "b2b70de6-df21-4e06-a595-0e01dee97440"
                 }
             ],
             "severity": "warning",
@@ -782,18 +690,18 @@
                 {
                     "description": "Segment on F.Silkscreen",
                     "pos": {
-                        "x": 55.6,
-                        "y": -49.0
+                        "x": 41.8,
+                        "y": -77.0
                     },
-                    "uuid": "bad957dd-9fe1-48d4-8667-f23e895ab67c"
+                    "uuid": "bce467c0-ce20-4954-b1db-10d61fa5f01f"
                 },
                 {
-                    "description": "NPTH pad of MB21",
+                    "description": "NPTH pad of MB53",
                     "pos": {
-                        "x": 55.599999,
-                        "y": -59.65
+                        "x": 41.8,
+                        "y": -75.0
                     },
-                    "uuid": "46c840d1-454a-45cb-b18a-ed5b584a9090"
+                    "uuid": "766e09f0-aabe-40cb-8e2e-d1cd9ab1b1a5"
                 }
             ],
             "severity": "warning",
@@ -805,18 +713,18 @@
                 {
                     "description": "Segment on F.Silkscreen",
                     "pos": {
-                        "x": 55.6,
-                        "y": -49.0
+                        "x": 41.8,
+                        "y": -77.0
                     },
-                    "uuid": "bad957dd-9fe1-48d4-8667-f23e895ab67c"
+                    "uuid": "bce467c0-ce20-4954-b1db-10d61fa5f01f"
                 },
                 {
-                    "description": "NPTH pad of MB23",
+                    "description": "NPTH pad of MB52",
                     "pos": {
-                        "x": 55.599999,
-                        "y": -57.75
+                        "x": 41.8,
+                        "y": -75.95
                     },
-                    "uuid": "13353843-5e99-4601-aa87-afcaab64de7a"
+                    "uuid": "ba73f7c0-546b-4780-9e3f-84d3588f78da"
                 }
             ],
             "severity": "warning",
@@ -828,18 +736,18 @@
                 {
                     "description": "Segment on F.Silkscreen",
                     "pos": {
-                        "x": 55.6,
-                        "y": -49.0
+                        "x": 41.8,
+                        "y": -77.0
                     },
-                    "uuid": "bad957dd-9fe1-48d4-8667-f23e895ab67c"
+                    "uuid": "bce467c0-ce20-4954-b1db-10d61fa5f01f"
                 },
                 {
-                    "description": "NPTH pad of MB22",
+                    "description": "NPTH pad of MB54",
                     "pos": {
-                        "x": 55.599999,
-                        "y": -58.7
+                        "x": 41.8,
+                        "y": -74.05
                     },
-                    "uuid": "e87c4ee9-e6fc-4548-b03a-2884839323b6"
+                    "uuid": "cbee6339-2eba-4771-9a9f-1307e9799dc7"
                 }
             ],
             "severity": "warning",
@@ -851,18 +759,18 @@
                 {
                     "description": "Segment on F.Silkscreen",
                     "pos": {
-                        "x": 55.6,
-                        "y": -49.0
+                        "x": 41.8,
+                        "y": -77.0
                     },
-                    "uuid": "bad957dd-9fe1-48d4-8667-f23e895ab67c"
+                    "uuid": "bce467c0-ce20-4954-b1db-10d61fa5f01f"
                 },
                 {
-                    "description": "NPTH pad of MB24",
+                    "description": "NPTH pad of MB55",
                     "pos": {
-                        "x": 55.599999,
-                        "y": -56.8
+                        "x": 41.8,
+                        "y": -73.1
                     },
-                    "uuid": "cfb81175-88d4-4a91-b4bc-e0c229d92280"
+                    "uuid": "0fac8537-9ce6-42cf-8645-e1a78f0d20bd"
                 }
             ],
             "severity": "warning",
@@ -885,7 +793,7 @@
                         "x": 55.599999,
                         "y": -55.85
                     },
-                    "uuid": "b874ab25-ee41-4a6e-8e4e-0f0aad8e3adc"
+                    "uuid": "6a03dd73-cabc-42a8-b596-d6507ba4b920"
                 }
             ],
             "severity": "warning",
@@ -903,12 +811,12 @@
                     "uuid": "bad957dd-9fe1-48d4-8667-f23e895ab67c"
                 },
                 {
-                    "description": "NPTH pad of MB19",
+                    "description": "NPTH pad of MB24",
                     "pos": {
                         "x": 55.599999,
-                        "y": -67.05
+                        "y": -56.8
                     },
-                    "uuid": "dfc11fc5-c05a-4602-8626-8f8be7825c4e"
+                    "uuid": "c07ff9e4-1e0d-4fb1-8227-f9d8c1d4f97d"
                 }
             ],
             "severity": "warning",
@@ -926,12 +834,12 @@
                     "uuid": "bad957dd-9fe1-48d4-8667-f23e895ab67c"
                 },
                 {
-                    "description": "NPTH pad of MB20",
+                    "description": "NPTH pad of MB22",
                     "pos": {
                         "x": 55.599999,
-                        "y": -66.099999
+                        "y": -58.7
                     },
-                    "uuid": "c113aa49-5874-4317-b19d-b8d1351e4c4b"
+                    "uuid": "d4999ead-eab7-4173-b95e-7c42d8e942ab"
                 }
             ],
             "severity": "warning",
@@ -949,12 +857,35 @@
                     "uuid": "bad957dd-9fe1-48d4-8667-f23e895ab67c"
                 },
                 {
-                    "description": "NPTH pad of MB18",
+                    "description": "NPTH pad of MB21",
                     "pos": {
                         "x": 55.599999,
-                        "y": -68.0
+                        "y": -59.65
                     },
-                    "uuid": "dd31afd7-e1fe-4b59-994c-dd19f5fdc312"
+                    "uuid": "c8885658-e867-4adb-90ed-c2fa7c3fe260"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment on F.Silkscreen",
+                    "pos": {
+                        "x": 55.6,
+                        "y": -49.0
+                    },
+                    "uuid": "bad957dd-9fe1-48d4-8667-f23e895ab67c"
+                },
+                {
+                    "description": "NPTH pad of MB23",
+                    "pos": {
+                        "x": 55.599999,
+                        "y": -57.75
+                    },
+                    "uuid": "b81eab71-8f02-4698-82f2-c82fbe73012e"
                 }
             ],
             "severity": "warning",
@@ -977,7 +908,76 @@
                         "x": 55.599999,
                         "y": -68.95
                     },
-                    "uuid": "9d23eed9-5c5c-4dd6-ab5c-49b31e0ae988"
+                    "uuid": "4221416d-caa6-4191-9325-c96910482322"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment on F.Silkscreen",
+                    "pos": {
+                        "x": 55.6,
+                        "y": -49.0
+                    },
+                    "uuid": "bad957dd-9fe1-48d4-8667-f23e895ab67c"
+                },
+                {
+                    "description": "NPTH pad of MB18",
+                    "pos": {
+                        "x": 55.599999,
+                        "y": -68.0
+                    },
+                    "uuid": "33bc23b7-a0d5-462f-8a42-5667cbf7ad0f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment on F.Silkscreen",
+                    "pos": {
+                        "x": 55.6,
+                        "y": -49.0
+                    },
+                    "uuid": "bad957dd-9fe1-48d4-8667-f23e895ab67c"
+                },
+                {
+                    "description": "NPTH pad of MB20",
+                    "pos": {
+                        "x": 55.599999,
+                        "y": -66.099999
+                    },
+                    "uuid": "332ac4aa-e292-497e-91cc-0709cc76d41f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment on F.Silkscreen",
+                    "pos": {
+                        "x": 55.6,
+                        "y": -49.0
+                    },
+                    "uuid": "bad957dd-9fe1-48d4-8667-f23e895ab67c"
+                },
+                {
+                    "description": "NPTH pad of MB19",
+                    "pos": {
+                        "x": 55.599999,
+                        "y": -67.05
+                    },
+                    "uuid": "e6cdf33e-98d9-4924-9948-55c45ce8968d"
                 }
             ],
             "severity": "warning",
@@ -1000,7 +1000,7 @@
                         "x": 55.599999,
                         "y": -69.9
                     },
-                    "uuid": "0161925f-3be4-4624-840b-a12702b4a858"
+                    "uuid": "29595f08-9953-4c0d-b081-54688c6eb057"
                 }
             ],
             "severity": "warning",
