@@ -171,8 +171,11 @@ def test_dali_flyback_supply_enable_and_loop(sys_ext: StitchedSystem):
 
 
 def test_dali_external_supply_blocking(sys_ext: StitchedSystem):
-    """Converter OFF, external DALI supply swept -25..+25 V across DA1/DA2:
-    the SS110 series diode must keep it out of VISO and off the +24 V rail."""
+    """Converter OFF, external DALI supply ramped 0..+25..-25 V across DA1/DA2:
+    the SS110 series diode must keep it out of VISO and off the +24 V rail.
+
+    A ramp in time, not a .dc sweep: at some voltages ngspice's DC solver returns a point that breaks
+    Kirchhoff's current law (21 A into the +24 V node with no path out), at others on x86-64 than on arm64."""
     sim = ngspice()
     n_vin = sys_ext.global_pad_node[("main", "J3", "5")]
     n_gnda = sys_ext.gnda_node
@@ -186,13 +189,16 @@ def test_dali_external_supply_blocking(sys_ext: StitchedSystem):
         extra_lines=[
             f"V_knx {n_knx_in} 0 DC 24.0",
             f"V_in {n_vin} {n_gnda} DC 24.0",
-            f"V_ext {n_da1} {n_da2} DC 0",
-            ".dc V_ext -25 25 0.5",
+            f"V_ext {n_da1} {n_da2} PWL(0 0 20m 25 40m 25 80m -25 100m -25)",
+            ".tran 50u 100m",
         ],
     )
     sim.run_deck(deck)
     viso = [a - b for a, b in zip(sim.vec(f"v({n_viso})"), sim.vec(f"v({sys_ext.gndd_node})"))]
     v24 = [a - b for a, b in zip(sim.vec(f"v({n_24v})"), sim.vec(f"v({n_gnda})"))]
+    v_ext = [a - b for a, b in zip(sim.vec(f"v({n_da1})"), sim.vec(f"v({n_da2})"))]
+    assert max(v_ext) > 24.9 and min(v_ext) < -24.9, "the ramp did not cover -25..+25 V"
+    assert max(abs(i) for i in sim.vec("i(v_in)")) < 0.1, "converter off: no real load on the 24 V input"
     assert max(abs(v) for v in viso) < 1.0, (
         f"external bus leaked into VISO: max {max(abs(v) for v in viso):.2f} V"
     )
