@@ -3,7 +3,7 @@
 Both variants share one set of circuit blocks (`hardware/circuits/blocks/`) and
 the exact same **Seeed XIAO ESP32-C6** pin map, LED chain and ADC button ladder
 (`gateway/src/firmware/Board.hpp`). The isolated DALI supply differs: V2 uses a
-**RECOM `REC3-2415SRW/H2/A/CTRL`** (or `/H4/A/M/CTRL`; functional isolation) with firmware
+**RECOM `REM3-2415S/A/CTRL`** (or `REM3-2415SW/A/CTRL`; reinforced, 8 mm creepage) with firmware
 shut-off; V3 has a mandatory **`24 V` input** feeding an **LM5180 PSR flyback**
 (Coilcraft `TA7788-ALD`, reinforced, 8 mm creepage, ~17 V) with a hardware
 current limiter — rated **max 160 mA for DALI gear and input devices**
@@ -19,11 +19,11 @@ current limiter — rated **max 160 mA for DALI gear and input devices**
 | XIAO Pin | ESP32-C6 GPIO | Schematic Net | Direction | Function |
 |---|---|---|---|---|
 | **1 (`D0`)** | `GPIO0` | `LED_DATA` | Output (RMT) | Drives the 5 V `SN74AHCT1G125` level-shifter (`U1` on UI) into the 3-LED `WS2812B-MINI-V6` chain |
-| **2 (`D1`)** | `GPIO1` | `DALI_PSU_EN` (v3) / `DALI_SUPPLY_OFF` (v2) | Output | V3: **active-HIGH** enable of the LM5180 flyback DALI rail (default off). V2: high drives the `TLP383` optocoupler (`U4` on `main`) to pull `REC3-2415SRW/H2/A/CTRL` pin 1 (`CTRL`) to ~5.6 V (supply off); low/Hi-Z = supply on |
+| **2 (`D1`)** | `GPIO1` | `DALI_PSU_EN` (v3) / `DALI_SUPPLY_OFF` (v2) | Output | V3: **active-HIGH** enable of the LM5180 flyback DALI rail (default off). V2: high drives the `TLP383` optocoupler (`U4` on `main`) to pull `REM3-2415S/A/CTRL` pin 1 (`CTRL`) to ~5.6 V (supply off); low/Hi-Z = supply on |
 | **3 (`D2`)** | `GPIO2` (`ADC1_CH2`) | `BTN_LADDER` | Analog in | Reads the two-button resistor ladder on the UI board (`SW1` SCROLL left, `SW2` RESET right) |
 | **4 (`D3`)** | `GPIO21` | `NC` | Unused | Unconnected spare GPIO on all variants |
-| **5 (`D4`)** | `GPIO22` | `I2C_SDA` | I2C | SSD1306 OLED data (`4.7k` pull-up to `+3V3`, I2C address `0x3C`) |
-| **6 (`D5`)** | `GPIO23` | `I2C_SCL` | I2C | SSD1306 OLED clock (`4.7k` pull-up to `+3V3`) |
+| **5 (`D4`)** | `GPIO22` | `I2C_SDA` | I2C | SSD1312 (v2: SSD1306) OLED data (`4.7k` pull-up to `+3V3`, I2C address `0x3C`) |
+| **6 (`D5`)** | `GPIO23` | `I2C_SCL` | I2C | SSD1312 (v2: SSD1306) OLED clock (`4.7k` pull-up to `+3V3`) |
 | **7 (`D6`)** | `GPIO16` | `KNX_RXD` (v2) / `KNX_RXD_SYS` (v3) | Output (`UART1 TX`) | MCU TX -> `NCN5130` pin 27 (`SDI/RXD`, 19200 baud 9-bit); on v3 via the `ISO7721` digital isolator + `1k` series resistor |
 | **8 (`D7`)** | `GPIO17` | `KNX_TXD` (v2) / `KNX_TXD_SYS` (v3) | Input (`UART1 RX`) | `NCN5130` pin 28 (`SDO/TXD`) -> MCU RX; on v3 via the `ISO7721` digital isolator |
 | **9 (`D8`)** | `GPIO19` | `DALI_RX` | Input (RMT RX) | From DALI RX optocoupler (`U6` on V3 `main`, `U2` on V2 `interface`); bus idle high = `DALI_RX` low (`dali_invert_rx = true`) |
@@ -31,9 +31,9 @@ current limiter — rated **max 160 mA for DALI gear and input devices**
 | **11 (`D10`)** | `GPIO18` | `DALI_TX` | Output (RMT TX) | Drives DALI TX optocoupler LED (`U5` on V3 `main`, `U1` on V2 `interface`); high = bus pulled low (`dali_invert_tx = false`) |
 | **12 (`3V3`)** | — | `+3V3` | Power out | 3.3 V output from the XIAO's onboard regulator, powering SELV logic, pull-ups and the OLED |
 | **13 (`GND`)** | — | `GND` | Ground | SELV-KNX ground (v2) / SELV-SYS ground (v3) |
-| **14 (`5V`)** | — | `+5V_XIAO` | Power in | V3: fed from the `24 V` `SCT2601` buck (`+5V`) through the `LM66100` ideal diode so USB-C power cannot back-feed the buck. V2: fed from the KNX `+5V` buck (`SCT2400`) |
+| **14 (`5V`)** | — | `+5V_XIAO` | Power in | V3: fed from the `24 V` `SCT2601` buck (`+5V`) through the `LM66100` ideal diode so USB-C power cannot back-feed the buck. V2: fed from the KNX `+5V` buck (`SGM61410`) |
 
-Core rail (v2 only): `+5V` comes from a leaded priority path: the AUX converter (`U9`) through `AO3401A` `Q9`, switched on by the `TLV803M` supervisor `U10` (4.38 V) via `2N7002` `Q10` while AUX is healthy, and the KNX `SCT2400` buck (`+5V_BUCK`, 4.94 V) through the `B5819W` Schottky `D11`, which takes over without a gap when AUX goes away (rail ~4.6 V on KNX alone). The XIAO's `LM66100` has CE on VOUT for reverse current blocking (USB back-feed). **V3:** the mandatory `24 V` field input (`J3` pin 5) feeds F1 PTC + `D2` reverse block + `D1` `SMAJ33A` TVS into the `SCT2601` buck for `+5V`; there is no AUX converter and no `JP1`.
+Core rail (v2 only): `+5V` comes from a leaded priority path: the AUX converter (`U9`) through `AO3401A` `Q9`, switched on by the `TLV803M` supervisor `U10` (4.38 V) via `2N7002` `Q10` while AUX is healthy, and the KNX `SGM61410` buck (`+5V_BUCK`, 4.94 V) through the `B5819W` Schottky `D11`, which takes over without a gap when AUX goes away (rail ~4.6 V on KNX alone). The XIAO's `LM66100` has CE on VOUT for reverse current blocking (USB back-feed). **V3:** the mandatory `24 V` field input (`J3` pin 5) feeds F1 PTC + `D2` reverse block + `D1` `SMAJ33A` TVS into the `SCT2601` buck for `+5V`; there is no AUX converter and no `JP1`.
 
 ## Addressable Status LEDs (`D0 / GPIO0 = LED_DATA`)
 
@@ -44,7 +44,7 @@ buffered to 5 V by `U1` (`SN74AHCT1G125`) through a `330R` series resistor
 | Chain Index | Ref on UI PCB | Front Label | Meaning (`StatusLeds.cpp`) |
 |---|---|---|---|
 | **`0`** (`device::status_led`) | **`D1`** (left) | `STATUS` | Device & WiFi status: green = normal (with brief cyan beacon every 5 s when WiFi is connected, or slow blue blink in WiFi setup); fast white blink = ETS/dashboard identify; fast red blink = both buttons held (factory-reset arming); solid red = internal/config fault |
-| **`1`** (`device::knx_led`) | **`D2`** (middle) | `KNX` | KNX bus & programming mode: **solid red = KNX programming mode active**; green (flickering dim-green on telegram activity) = KNX bus OK; slow red blink = KNX bus voltage missing (`NCN_SAVEB` low) |
+| **`1`** (`device::knx_led`) | **`D2`** (middle) | `KNX` | KNX bus & programming mode: **solid red = KNX programming mode active**; green (flickering dim-green on telegram activity) = KNX bus OK; slow red blink = KNX bus missing (`NCN_SAVEB` low, or no answer from the `NCN5130`) |
 | **`2`** (`device::dali_led`) | **`D3`** (right) | `DALI` | DALI line state: green (flickering dim-green on frame activity, brief cyan on multi-master frame) = DALI OK; slow amber blink = commissioning in progress; slow red blink = lamp/gear fault; fast red blink = DALI bus short / no power |
 
 ## Button Ladder (`D2 / GPIO2 = BTN_LADDER`) & Reset / Programming Behaviour

@@ -133,7 +133,7 @@ def test_closed_frame_fiducials_tooling_and_outline():
     tools = [fp for fp in pcb.GetFootprints() if fp.GetReference().startswith("TOOLING")]
     assert len(tools) == 4
     for fp in tools:
-        pad = list(fp.Pads())[0]
+        pad = next(iter(fp.Pads()))
         assert abs(mm(pad.GetDrillSize().x) - 2.0) < 0.01
     assert x1 - x0 >= 70.0 and y1 - y0 >= 70.0
 
@@ -186,39 +186,27 @@ def test_holes_clear_copper_and_component_courtyards():
                                for z in zones for layer in layers), (x, y, radius, angle)
 
 
+def board_bounds():
+    return {b: panelize.board_edge_bounds(pcbnew.LoadBoard(str(REPO / "hardware/layout" / release.VARIANT / b / f"{b}.kicad_pcb")))
+            for b in PANEL_BOARDS}
+
+
 def board_placements():
+    """(board, x0, y0, width, height) on the panel: the declared positions, else a row sharing the top edge."""
+    bounds = board_bounds()
+    if "positions" in panelize.PLAN:
+        return [(b, *panelize.PLAN["positions"][b], w, h) for b, (_x0, _y0, w, h) in bounds.items()]
+    x, top = bounds[PANEL_BOARDS[0]][:2]
     placements = []
-    base = PANEL_BOARDS[0]
-    brd = pcbnew.LoadBoard(str(REPO / "hardware/layout" / release.VARIANT / base / f"{base}.kicad_pcb"))
-    x0, y0, w, h = panelize.board_edge_bounds(brd)
-    placements.append((base, x0, y0, w, h))
-    cur_right = x0 + w
-    for bname in PANEL_BOARDS[1:]:
-        brd = pcbnew.LoadBoard(str(REPO / "hardware/layout" / release.VARIANT / bname / f"{bname}.kicad_pcb"))
-        bx0, by0, bw, bh = panelize.board_edge_bounds(brd)
-        target_x0 = cur_right + panelize.SLOT_W
-        # panelize aligns the min-y (top) edge across all boards.
-        target_y0 = y0
-        placements.append((bname, target_x0, target_y0, bw, bh))
-        cur_right = target_x0 + bw
+    for b, (_x0, _y0, w, h) in bounds.items():
+        placements.append((b, x, top, w, h))
+        x += w + panelize.SLOT_W
     return placements
 
 
 def board_offsets():
-    offsets = {}
-    base = PANEL_BOARDS[0]
-    brd = pcbnew.LoadBoard(str(REPO / "hardware/layout" / release.VARIANT / base / f"{base}.kicad_pcb"))
-    x0, y0, w, h = panelize.board_edge_bounds(brd)
-    offsets[base] = (0.0, 0.0)
-    cur_right = x0 + w
-    for bname in PANEL_BOARDS[1:]:
-        brd = pcbnew.LoadBoard(str(REPO / "hardware/layout" / release.VARIANT / bname / f"{bname}.kicad_pcb"))
-        bx0, by0, bw, bh = panelize.board_edge_bounds(brd)
-        target_x0 = cur_right + panelize.SLOT_W
-        target_y0 = y0
-        offsets[bname] = (target_x0 - bx0, target_y0 - by0)
-        cur_right = target_x0 + bw
-    return offsets
+    bounds = board_bounds()
+    return {b: (x - bounds[b][0], y - bounds[b][1]) for b, x, y, _w, _h in board_placements()}
 
 
 def tab_rows_on_boards():

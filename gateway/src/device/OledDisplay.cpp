@@ -615,8 +615,13 @@ public:
     [[nodiscard]] OledGeometry geometry() const noexcept override { return OledGeometry::Oled64x128; }
     [[nodiscard]] std::uint8_t width() const noexcept override { return 64; }
     [[nodiscard]] std::uint8_t height() const noexcept override { return 128; }
-    [[nodiscard]] std::uint8_t ssd1306_mux_ratio() const noexcept override { return 0x7FU; }
+    [[nodiscard]] std::uint8_t ssd1306_mux_ratio() const noexcept override { return 0x3FU; }
     [[nodiscard]] std::uint8_t ssd1306_com_pins() const noexcept override { return 0x12U; }
+    // SSD1312 rev 1.0 command 8Dh: its enable bit differs from the SSD1306's, 14h leaves the pump off.
+    // 12h = 7.5 V, at which the 470k IREF resistor gives 11.7 uA (datasheet: 10 +- 2 uA).
+    [[nodiscard]] std::uint8_t charge_pump_setting() const noexcept override { return 0x12U; }
+    // With segment remap A1h the SSD1312 panel needs the normal scan: C8h, right for the SSD1306, mirrors it.
+    [[nodiscard]] std::uint8_t com_scan_direction() const noexcept override { return 0xC0U; }
 
     void render_modal(OledCanvas& canvas, const OledSystemState& state) const noexcept override {
         canvas.draw_rect(0, 0, 64, 128, true);
@@ -1084,8 +1089,10 @@ void OledDisplay::render(const OledSystemState& state, std::uint32_t now_ms) noe
     const bool new_err =
         state.last_error_code != diagnostics::ErrorCode::None && state.last_error_code != prev_error_code_;
     prev_faulty_ = state.gear_faulty;
+    const bool knx_lost = prev_knx_bus_ok_ && !state.knx_bus_ok;
     prev_error_code_ = state.last_error_code;
-    if (new_fault || new_err || !state.knx_bus_ok) {
+    prev_knx_bus_ok_ = state.knx_bus_ok;
+    if (new_fault || new_err || knx_lost) {
         page_ = OledPage::Overview;
         wake(now_ms);
     }

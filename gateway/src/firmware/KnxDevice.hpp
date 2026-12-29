@@ -35,7 +35,7 @@ private:
     bool isolated_ = false;
 };
 
-// ESP-IDF half of the KNX device: UART pins to the NCN5130, 3-LED SK6805-EC15
+// ESP-IDF half of the KNX device: UART pins to the NCN5130, 3-LED WS2812B-MINI-V6
 // status chain (D1 STATUS, D2 KNX, D3 DALI), ADC button ladder sampling
 // (SW1 SCROLL left, SW2 RESET right) and the task loop. Everything that talks to the
 // thelsing stack lives in the portable knxstack::KnxApplication.

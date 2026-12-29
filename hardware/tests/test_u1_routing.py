@@ -1,19 +1,24 @@
-"""NCN5130 (U2) layout rules on the stored main board.
+"""NCN5130 layout rules on the stored main board.
 
-- KNX_P_PROT -> C8 -> CCP loop under 5 mm (datasheet "Layout Recommendation")
+- KNX_P_PROT -> CCP capacitor -> CCP loop under 5 mm (datasheet "Layout Recommendation")
 - CAV, CEQ1, CEQ2: two-pin nets, routed copper under 8 mm (the datasheet gives
-  no figure for these slow analog nodes; 8 mm keeps them local to U2)
-- +3V3_TRX (C12, C13), VFILT (C17) decoupling pads within 3 mm of their pins
-- DC1 switch node (VSW1, U2 pin 17 to L3) at most 10 mm of track
+  no figure for these slow analog nodes; 8 mm keeps them local to the chip)
+- VDDA, VDDD (+3V3_TRX) and VIN (VFILT) decoupling pads within 3 mm of their pins
+- DC1 switch node (VSW1, pin 17 to its inductor) at most 10 mm of track
 - at least 5 thermal vias in the exposed pad
-- KNX_P_PROT at least 0.22 mm wide (the power-class neck-down limit) outside U2's fine-pitch area
+- KNX_P_PROT at least 0.22 mm wide (the power-class neck-down limit) outside the chip's fine-pitch area
 """
 
 import math
 
 import pcbnew
 import pytest
-from board_variant import layout_path
+from board_variant import VARIANT, layout_path
+
+NCN = {"v2": "U1", "v3": "U2"}[VARIANT]
+CCP_CAP = {"v2": "C1", "v3": "C8"}[VARIANT]
+DECOUPLING = {"v2": [("C5", "40"), ("C6", "30"), ("C15", "16")],
+              "v3": [("C12", "40"), ("C13", "30"), ("C17", "16")]}[VARIANT]
 
 
 @pytest.fixture(scope="module")
@@ -35,9 +40,13 @@ def track_length(board, net):
                if t.GetNetname() == net and t.GetClass() != "PCB_VIA")
 
 
+def test_the_measured_chip_is_the_ncn5130(board):
+    assert "NCN5130" in board.FindFootprintByReference(NCN).GetValue()
+
+
 def test_ccp_loop_under_5mm(board):
-    loop = distance(pad(board, "U2", "6"), pad(board, "C8", "1")) + track_length(board, "CCP")
-    print(f"\n  KNX_P_PROT-C8-CCP loop {loop:.1f} mm")
+    loop = distance(pad(board, NCN, "6"), pad(board, CCP_CAP, "1")) + track_length(board, "CCP")
+    print(f"\n  KNX_P_PROT-CCP loop {loop:.1f} mm")
     assert loop < 5.0
 
 
@@ -46,9 +55,9 @@ def test_two_pin_analog_nets_short(board, net):
     assert track_length(board, net) < 8.0
 
 
-@pytest.mark.parametrize("cap,pin", [("C12", "40"), ("C13", "30"), ("C17", "16")])
+@pytest.mark.parametrize("cap,pin", DECOUPLING)
 def test_decoupling_next_to_pin(board, cap, pin):
-    assert distance(pad(board, cap, "1"), pad(board, "U2", pin)) <= 3.0
+    assert distance(pad(board, cap, "1"), pad(board, NCN, pin)) <= 3.0
 
 
 def test_dc1_switch_node_short(board):
@@ -58,16 +67,16 @@ def test_dc1_switch_node_short(board):
 def test_exposed_pad_thermal_vias(board):
     """v3 keeps the exposed pad's vias out of the front side on purpose
     (knx.build(thermal_vias=False)): about 0.2 W spreads into the back copper."""
-    u1 = board.FindFootprintByReference("U2")
+    u1 = board.FindFootprintByReference(NCN)
     if not str(u1.GetFPID().GetLibItemName()).endswith("ThermalVias"):
         pytest.skip("exposed pad without thermal vias by design")
-    vias = [p for p in board.FindFootprintByReference("U2").Pads()
+    vias = [p for p in board.FindFootprintByReference(NCN).Pads()
             if p.GetNumber() == "41" and p.GetDrillSize().x > 0]
     assert len(vias) >= 5
 
 
 def test_knx_supply_path_width(board):
-    u1 = board.FindFootprintByReference("U2")
+    u1 = board.FindFootprintByReference(NCN)
     u1.BuildCourtyardCaches()
     area = u1.GetCourtyard(pcbnew.B_CrtYd if u1.IsFlipped() else pcbnew.F_CrtYd).BBox()
     thin = [pcbnew.ToMM(t.GetWidth()) for t in board.GetTracks()

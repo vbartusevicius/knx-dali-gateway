@@ -307,7 +307,7 @@ struct RmtDaliBus::Impl final : dali::bus::LinkLayer::Sink {
 
     void start_transmit(const dali::bus::EncodedFrame& frame) override {
         const dali::bus::EncodedFrame trimmed =
-            dali::bus::apply_tx_active_trim(frame, config_.tx_active_trim_us);
+            dali::bus::apply_tx_active_trim(frame, config_.supply_gate.tx_active_trim_us());
         std::size_t count = 0;
         std::uint8_t i = 0;
         while (i + 1 < trimmed.count && count < tx_items_capacity) {

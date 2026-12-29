@@ -24,7 +24,7 @@ C_1206_3216Metric: { body_max: 1.80, source: "Samsung CL31A107MQHNNNE (1.60 +/- 
 Crystal_SMD_3225-4Pin_3.2x2.5mm: { body_max: 0.80, source: "YXC YSX321SL outline (0.70 +/- 0.10)" }
 QFN-40-1EP_6x6mm_P0.5mm_EP4.6x4.6mm: { body_max: 1.00, source: "onsemi NCN5130 QFN40 6x6 outline (1.00 max)" }
 QFN-40-1EP_6x6mm_P0.5mm_EP4.6x4.6mm_ThermalVias: { body_max: 1.00, source: "onsemi NCN5130 QFN40 6x6 outline (1.00 max)" }
-L_APV_ANR4012: { body_max: 1.20, source: "Sunna SMNR4012 outline (1.2 max)" }
+L_APV_ANR4012: { body_max: 1.20, source: "SXN SMNR4012 outline (1.2 max)" }
 L_Sunlord_SWPA6045S: { body_max: 4.50, source: "Sunlord SWPA6045S outline (4.5 max)" }
 CP_Elec_10x10: { body_max: 10.50, source: "Honor RYRVT 10x10.2 SMD electrolytic on its seat plate" }
 SW_SPST_B3U-1000P: { body_max: 1.60, source: "Omron B3U-1000P outline (1.5 +/- 0.1)" }
@@ -37,7 +37,7 @@ Converter_DCDC_TRACO_TRN3_SIP5: { body_max: 11.50, tail_max: 4.60, source: "TRAC
 Converter_DCDC_TRACO_TMR2_SIP8: { body_max: 11.70, tail_max: 4.60, source: "TRACO TMR 2 outline: 11.2 +/-0.5 incl. 0.5 standoff, pins 4.1 +/-0.5" }
 TerminalBlock_Kefa_KF142R-5.08-2P: { body_max: 11.10, tail_max: 3.50, source: "Kefa KF142R-5.08 drawing: pin 3.5 below the seating plane" }
 TerminalBlock_Kefa_KF350-3.5-2P: { body_max: 8.80, tail_max: 3.40, source: "Cixi Kefa KF350-3.5-2P datasheet (LCSC C474892): 7.0 x 6.9 x 8.8 mm, 3.5 mm pitch, pin 3.4 below seating plane" }
-TerminalBlock_Kefa_KF127S-5.08-5P: { body_max: 10.90, tail_max: 3.50, source: "Kefa KF127S-5.08 drawing (LCSC C2974927): housing 12.0 deep (along the board edge, past the outline) x 10.9 high above the board, length P x 5.08 + 1.0, pin 3.5, hole 1.4; screws recessed below the +x face" }
+TerminalBlock_Kefa_KF127S-5.08-5P: { body_max: 11.40, tail_max: 3.50, source: "Kefa KF127S-5.08 drawing (LCSC C2974927): housing 12.0 deep (along the board edge, past the outline) x 10.9 +/-0.5 high above the board, length P x 5.08 + 1.0, pin 3.5, hole 1.4; screws recessed below the +x face" }
 TerminalBlock_WAGO_2086-1202_SMD: { body_max: 8.15, source: "WAGO 2086-1202/700-000/997-604 data sheet: 7.7 x 8.15 x 13.6 mm, SMD (no tail)" }
 TerminalBlock_MaiXu_MX126-5.0-02P_1x02_P5.00mm: { body_max: 10.30, tail_max: 3.50, source: "MaiXu MX126-5.0 drawing: pin 3.5" }
 PinHeader_2x02_P2.54mm_Vertical: { body_max: 8.50, tail_max: 3.00, source: "BOOMELE 2.54-2*2P: 2.5 plastic + 6.0 mating pin, 3.0 tail" }
@@ -46,3 +46,5 @@ PinHeader_1x04_P2.54mm_Vertical: { tail_max: 3.00, source: "Kinghelm KH-2.54PH18
 PinSocket_1x03_P2.54mm_Vertical: { body_max: 8.50, tail_max: 3.00, source: "Kinghelm KH-2.54FH-1X3P-H8.5: 8.5 tall, 3.0 tail" }
 PinSocket_1x04_P2.54mm_Vertical: { body_max: 8.50, tail_max: 3.00, source: "Kinghelm KH-2.54FH-1X4P-H8.5: 8.5 tall, 3.0 tail" }
 XIAO_ESP32C6_Header: { tail_max: 3.00, source: "2.54 female socket (HC-PM254-5.0H / Kinghelm H8.5) tail 3.0" }
+WSON-8-1EP_4x4mm_P0.8mm_EP2.6x3mm_ThermalVias: { body_max: 0.80, source: "TI NGU0008B package drawing (LM5180): 0.8 max" }
+OLED_FPC_14P_P0.62mm_Hotbar: { body_max: 0.30, source: "bare pads; the OLED's flex tail soldered flat on them" }

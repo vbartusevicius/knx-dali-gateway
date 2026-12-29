@@ -12,6 +12,7 @@ Usage (from hardware/tests):
 
 import json
 import re
+from functools import partial
 from pathlib import Path
 
 HW = Path(__file__).resolve().parents[1]
@@ -25,10 +26,10 @@ def _san(net: str) -> str:
 def load_board(board: str = "main", variant: str = "v3"):
     """Returns (parts, pin_net): parts[ref] -> dict, pin_net[(ref, pin)] -> net."""
     bdir = HW / "build" / variant / board
-    parts = {p["ref"]: p for p in json.load(open(bdir / "parts.json"))}
+    parts = {p["ref"]: p for p in json.loads((bdir / "parts.json").read_text())}
     txt = (bdir / f"{board}.net").read_text()
     pin_net = {}
-    for m in re.finditer(r"\(net\s*\(code (\d+)\)(.*?)(?=\n    \(net|\Z)", txt, re.S):
+    for m in re.finditer(r"\(net\s*\(code (\d+)\)(.*?)(?=\n    \(net|\Z)", txt, re.DOTALL):
         body = m.group(2)
         nm = re.search(r'\(name "([^"]+)"\)', body)
         if not nm:
@@ -367,7 +368,7 @@ def emit_board(board: str = "main", variant: str = "v3", extra_lines=None,
     parts, pin_net = load_board(board, variant)
 
     def pn(ref, pin, default_nc=None):
-        net = pin_net.get((ref, pin))
+        net = pin_net.get((ref, str(pin)))
         if net is None:
             if default_nc is None:
                 raise KeyError(f"{ref} pin {pin} unconnected")
@@ -381,7 +382,7 @@ def emit_board(board: str = "main", variant: str = "v3", extra_lines=None,
         mpn = info.get("mpn", "")
         val = info.get("value", "")
         tag = ref
-        r = lambda n, d=None: pn(ref, str(n), d)  # noqa: E731
+        r = partial(pn, ref)
         lines.append(f"* PART {tag} {mpn}")
 
         if ref in BOUNDARY:

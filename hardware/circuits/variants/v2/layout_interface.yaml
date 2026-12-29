@@ -28,6 +28,10 @@ heights:
   J2: 2.5
   D1: 2.6
 
+placement:   # part height the case leaves room for, mm
+  front_max_height: 13.7   # UI cable connector above it ends 15.7 mm over the board
+  back_max_height: 2.6     # 11.0 mm to main, over its 8.5 mm sockets and front parts
+
 parts:
   J1: { x: 6.19, y: 2.05, rot: 270, side: back, block: int_logic, locked: true }
   J2: { x: 29.0, y: 25.4, rot: 180, side: back, block: int_bus, locked: true }

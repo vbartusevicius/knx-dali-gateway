@@ -5,6 +5,7 @@
 
 #include "dali/bus/LinkLayer.hpp"
 #include "dali/bus/Manchester.hpp"
+#include "dali/bus/SupplyGate.hpp"
 #include "dali/bus/Timing.hpp"
 
 namespace {
@@ -165,6 +166,14 @@ void test_tx_active_trim_preserves_bit_period_and_frame_duration() {
         TEST_ASSERT_EQUAL_UINT32(vector.first, decoded_frame->value);
         TEST_ASSERT_EQUAL_UINT8(vector.second, decoded_frame->bits);
     }
+}
+
+void test_tx_active_trim_follows_the_supply_that_feeds_the_bus() {
+    gateway::dali::bus::SupplyGate gate;
+    gate.set_supply_on(true, false, 0);
+    TEST_ASSERT_EQUAL_UINT32(tx_active_trim_us, gate.tx_active_trim_us());
+    gate.set_supply_on(true, true, 0);
+    TEST_ASSERT_EQUAL_UINT32(tx_active_trim_internal_us, gate.tx_active_trim_us());
 }
 
 void test_tx_active_trim_clamps_to_bound_and_avoids_underflow() {
@@ -624,6 +633,7 @@ void run_bus_tests() {
     RUN_TEST(test_encode_rejects_bad_lengths);
     RUN_TEST(test_tx_active_trim_zero_is_identity);
     RUN_TEST(test_tx_active_trim_preserves_bit_period_and_frame_duration);
+    RUN_TEST(test_tx_active_trim_follows_the_supply_that_feeds_the_bus);
     RUN_TEST(test_tx_active_trim_clamps_to_bound_and_avoids_underflow);
     RUN_TEST(test_round_trip_frames);
     RUN_TEST(test_decoder_accepts_tolerance_edges);

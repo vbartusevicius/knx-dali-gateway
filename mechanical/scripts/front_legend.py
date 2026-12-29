@@ -238,7 +238,7 @@ def side_labels():
     p = be.plug_pocket("J1")
     labels = [Label("KNX", -(p["z0"] + p["z1"]) / 2, above_pockets, LABEL_H)]
     holes = ef.terminal_holes()["FIELD"]
-    below = min(h["y"] for h in holes) - be.SCREW_HOLE / 2 - SIDE_GAP - LABEL_H / 2
+    below = be.field_screw_holes_y()[0] - SIDE_GAP - LABEL_H / 2
     by_pin = {h["pin"]: h["z"] for h in holes}
     groups = {"24V": (by_pin["4"], by_pin["5"]), "DALI": (by_pin["1"], by_pin["2"])}
     for text, (za, zb) in groups.items():

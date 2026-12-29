@@ -80,6 +80,7 @@ Transformer Coilcraft TA7788-ALD (Doc 1320, flyback for Si828x):
 
 from common import block, part, power_flag, src
 from skidl import Net
+
 from blocks import dali
 
 R_SMD = "Resistor_SMD:R_0805_2012Metric"
@@ -174,7 +175,7 @@ def build(gnd, v3, v24, v5, psu_en, da1, da2, gndd):
     r_rset = res("12k1", src(source="LM5180 RSET = 12.1k per SNVSB06D (fixed)"))
     r_rset[1] += u10["RSET"]
     r_rset[2] += gnd
-    r_tc = res("12k1", src(source="LM5180 TC resistor = RSET (diode temp compensation)"))
+    r_tc = res("390k", src(source="LM5180 RTC, SNVSB06D eq. 9: (140k/0.8)*3/1.35 mV/C (SS110)"))
     r_tc[1] += u10["TC"]
     r_tc[2] += u10["RSET"]
     c_ss = cap("100n 50V", src(source="SS/BIAS soft-start cap; > internal 6 ms"))
@@ -234,7 +235,7 @@ def build(gnd, v3, v24, v5, psu_en, da1, da2, gndd):
     # GND in <1 ms, defeating the slow C_EN recharge. Needed for the external-supply
     # detection probe (off-time <=10 ms) and for firmware 80 ms fault shutoff.
     q_dis = part("Transistor_FET", "Q_NMOS_GSD", "2N7002", SOT23,
-                 src(mpn="2N7002", mfr="UMW", lcsc="C8545",
+                 src(mpn="2N7002", mfr="Changjing", lcsc="C8545",
                      source="fast EN discharge: on whenever AO3401A gate is high (supply "
                             "disabled) -> EN hard to GND; off while enabled (g_en~0)"))
     q_dis["G"] += g_en
@@ -249,7 +250,7 @@ def build(gnd, v3, v24, v5, psu_en, da1, da2, gndd):
     d_ser["A"] += viso
     d_ser["K"] += da1
     q_blk = part("Transistor_FET", "Q_NMOS_GDS", "AOD444", DPAK,
-                 src(mpn="AOD444", mfr="UMW", lcsc="C33216",
+                 src(mpn="AOD444", mfr="Alpha & Omega", lcsc="C33216",
                      source="DA2 blocking switch: on while +VISO up; blocks external-supply "
                             "return when converter off. D=DA2,S=GNDD; body diode only "
                             "conducts GNDD->DA2 (external negative leg), harmless <10 mA "
@@ -274,12 +275,12 @@ def build(gnd, v3, v24, v5, psu_en, da1, da2, gndd):
     # --- Return-leg current limiter, all referred to RTN = DALI_VISO_RTN ---
     # Loop direction: converter current returns GNDD -> Q_LIM(D=GNDD,S=LS) -> R_S -> RTN.
     # Drain-to-source current (body diode reverse-biased); ATL431 pinches V_GS so
-    # V(LS-RTN) = 2.5 V -> I_lim = 2.5 V / 12 R = 208 mA.
+    # avg V(LS-RTN) = 2.495 V over 2x 30 R -> I_lim = 166 mA.
     block("dali_limiter")
     lim_ref = Net("DALI_LIM_REF")
     for tag in ("A", "B"):
         q_lim = part("Transistor_FET", "Q_NMOS_GDS", "AOD444", DPAK,
-                     src(mpn="AOD444", mfr="UMW", lcsc="C33216",
+                     src(mpn="AOD444", mfr="Alpha & Omega", lcsc="C33216",
                          source="limiter FET in T1 secondary return: every output loop "
                                 "(bulk discharge, TX clamp, gear load) passes it. "
                                 "D=GNDD S=LIM_Sx; 2x parallel for die area; per-FET 30R "
@@ -290,7 +291,7 @@ def build(gnd, v3, v24, v5, psu_en, da1, da2, gndd):
         q_lim["S"] += vs_f
         g_lim = Net(f"DALI_LIM_G{tag}")
         q_lim["G"] += g_lim
-        r_gs = res("100R", src(source=f"per-FET gate resistor (oscillation / drive sharing)"))
+        r_gs = res("100R", src(source="per-FET gate resistor (oscillation / drive sharing)"))
         r_gs[1] += gate
         r_gs[2] += g_lim
         r_s = res("30R 1%", src(mpn="1210W2F300JT5E", mfr="UNI-ROYAL", lcsc="C620679",
@@ -344,7 +345,7 @@ def build(gnd, v3, v24, v5, psu_en, da1, da2, gndd):
     c_t[1] += trip
     c_t[2] += viso_rtn
     d_rst = part("Device", "D", "1N4148W", D_SOD123,
-                 src(mpn="1N4148W", mfr="JINGDAO", lcsc="C81598",
+                 src(mpn="1N4148W", mfr="Semtech", lcsc="C81598",
                      source="TRIP reset: A=TRIP K=GNDD clamps TRIP to ~GNDD+0.7 V every "
                             "bus-high bit -> hiccup fires only on CONTINUOUS limiting"))
     d_rst["A"] += trip
@@ -383,7 +384,7 @@ def build(gnd, v3, v24, v5, psu_en, da1, da2, gndd):
     # Without it the 0.7 uH leakage spike into ~150 pF Coss can over-stress SW.
     # Appended last so no existing reference designator renumbers.
     d_clz = part("Device", "D_Zener", "SMAJ22A", SMA,
-                 src(mpn="SMAJ22A", mfr="MDD", lcsc="C148220",
+                 src(mpn="SMAJ22A", mfr="Littelfuse", lcsc="C148220",
                      source="primary ZDC clamp zener: Vz 22 V, 400 W; bounds leakage "
                             "spike to ~VIN+35 V (SW < 70 V << 100 V)"), ref="D_CLAMP")
     d_cld = part("Device", "D", "US1J", SMA,

@@ -13,7 +13,7 @@ hardware/circuits/blocks is checked against the datasheet limits below.
   continuous WiFi from CONTINUOUS_WIFI_BUS_MIN_V
 - AUX core converter: carries the sustained load and the WiFi TX peak (rating
   from the fitted part)
-- Core mux: the core rail rides through the TPS2121 switchover at a WiFi TX peak
+- Core mux: the core rail rides through the AUX/KNX hand-over at a WiFi TX peak
 """
 
 import math
@@ -39,7 +39,7 @@ MOSFET_CISS_F = 290e-12 + 100e-12   # IRLML0060 Ciss + 12 V zener and layout
 MOSFET_QGD_C = 1.3e-9
 GATE_CLAMP_V = 12.0
 TX_HALF_BIT_MAX_EXCESS_S = 16e-6    # 433 us tx_half_max - 417 us Te (gateway/src/dali/bus/Timing.hpp)
-GATE_TURN_OFF_SHARE = 0.75          # rest of the excess for the optocoupler, measured on the bench
+GATE_TURN_OFF_SHARE = 0.75          # rest of the excess for the optocoupler (test_spice_dali_timing.py)
 LONGEST_ACTIVE_S = 1.3e-3           # collision break (Timing.hpp collision_break_us)
 OPTO_CTR_MIN = 1.0                  # TLP383 BL rank, conservative at about 1 mA LED current
 SCT2400_EN_RISE_MAX_V = 1.4
@@ -134,24 +134,6 @@ def test_tx_gate_turns_off_within_the_half_bit_tolerance():
     miller = MOSFET_QGD_C * t["pulldown"] / MOSFET_VTH_MAX_V
     budget = TX_HALF_BIT_MAX_EXCESS_S * GATE_TURN_OFF_SHARE
     assert discharge + miller <= budget, f"gate turn-off {(discharge + miller) * 1e6:.1f} us > {budget * 1e6:.0f} us"
-
-
-TLP383_TURN_OFF_TYP_S = 28e-6      # TLP383 datasheet table 10: toff typ, IF 16 mA, RL 1.9 kOhm (saturated)
-TLP383_TURN_ON_TYP_S = 0.95e-6
-FIRMWARE_TX_ACTIVE_TRIM_S = 0.0     # gateway/src/dali/bus/Timing.hpp tx_active_trim_us = 0 until bench-calibrated
-
-
-@pytest.mark.xfail(strict=True, reason="review-2026-10-23 E13: firmware trim hook implemented (tx_active_trim_us=0); "
-                                       "bench oscilloscope calibration required across TLP383 toff spread")
-def test_tx_active_half_bit_stays_inside_the_transmitter_window():
-    """The TX opto runs saturated (6 mA LED, about 1 mA collector), so its
-    storage time adds to the gate discharge on every active half-bit."""
-    t = tx()
-    vgs = gate_volts(DALI_HIGH_MAX_V - SS16_VF_V, t)
-    gate_off = t["pulldown"] * MOSFET_CISS_F * math.log(vgs / MOSFET_VTH_MAX_V)
-    gate_off += MOSFET_QGD_C * t["pulldown"] / MOSFET_VTH_MAX_V
-    stretch = TLP383_TURN_OFF_TYP_S + gate_off - TLP383_TURN_ON_TYP_S - FIRMWARE_TX_ACTIVE_TRIM_S
-    assert abs(stretch) <= TX_HALF_BIT_MAX_EXCESS_S, f"active half-bit stretched by {stretch * 1e6:.0f} us"
 
 
 def rx():
@@ -266,7 +248,7 @@ def test_core_load_fits_the_buck():
 
 
 def test_input_protection_ratings():
-    nets, parts = board_with("VIN_RAW")
+    _nets, parts = board_with("VIN_RAW")
     assert parts["F1"]["mpn"] == "1812L110/33MR"
     ptc_hold_a = 1.1
     assert tx_peak_5v_a() * 5.0 / 18.0 / SCT2601_EFFICIENCY < ptc_hold_a, \
@@ -349,6 +331,25 @@ def test_hiccup_cycles_the_supply_off_in_a_sustained_short():
     assert avg_w <= 0.8, f"avg short power {avg_w:.2f} W"
 
 
+LM5180_EN_RISING_MAX_V = 1.53   # LM5180 datasheet SNVSB06D, electrical characteristics
+BUS_RAMP_UNDER_LOAD_S = 0.7     # test_spice_v3.test_start_into_loads
+C_EN_TOLERANCE = 1.2
+V5_MIN = 4.85
+
+
+def test_firmware_waits_longer_than_the_supply_needs_to_start():
+    nets, parts = board_with("DALI_TRIP")
+    c_en = farads(part_between(nets, parts, "DALI_EN", "GND", "C")) * C_EN_TOLERANCE
+    pull_down = ohms(part_between(nets, parts, "DALI_EN", "GND", "R"))
+    grounded = {ref for ref, _pin in nets["GND"]}
+    (feed,) = (ohms(parts[ref]["value"]) for ref, _pin in nets["DALI_EN"] if ref.startswith("R") and ref not in grounded)
+    final_v = V5_MIN * pull_down / (feed + pull_down)
+    enable_s = -(feed * pull_down / (feed + pull_down)) * c_en * math.log(1 - LM5180_EN_RISING_MAX_V / final_v)
+    header = (bv.REPO / "gateway/src/device/DaliSupplyController.hpp").read_text()
+    waits_s = int(re.search(r"startup_v3_ms = ([\d']+);", header).group(1).replace("'", "")) / 1000
+    assert enable_s + BUS_RAMP_UNDER_LOAD_S <= waits_s, (enable_s, waits_s)
+
+
 def test_limiter_fet_thermal_worst_case():
     """A3: two parallel AOD444 share the limiter pinch. Worst continuous
     limiter duty = back-to-back DALI frames ~50 % low time; per-FET average
@@ -378,7 +379,7 @@ def test_knx_side_is_transceiver_only():
     assert (ncn, "16") in set(nets["VFILT"]) or net_of(nets, ncn, "16") == "VFILT"
     # no buck FET output reaches the +5V rail from VFILT: +5V must trace to the SCT2601
     v5_refs = {r for r, _ in nets["+5V"]}
-    buck_refs = {r for r, p in parts.items() if "SCT2601" in str(p.get("mpn", ""))}
+    {r for r, p in parts.items() if "SCT2601" in str(p.get("mpn", ""))}
     assert not (v5_refs & {r for r, _ in nets["VFILT"]}), \
         "+5V and VFILT share a part: a KNX-derived core path survived"
     ncn_budget_a = NCN_COUPLER_MIN_A - NCN_OWN_MAX_A

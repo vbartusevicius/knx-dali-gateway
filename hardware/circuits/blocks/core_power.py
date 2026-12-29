@@ -2,12 +2,9 @@
 isolated TRACO converter (18-36 V in, 5.00 V +/-1 %, functional isolation
 between SELV-AUX and SELV-KNX): the 2 W TMR 2411 (400 mA) and the 3 W TRN 3-2411
 (600 mA) carry the WiFi TX peaks on their own (a 1 W converter folds back
-under them). A TI TPS2121 priority power mux selects it (IN1) whenever its PR1
-divider sees more than the 1.10 V reference, i.e. above 4.4 V, and switches to
-the KNX buck (IN2)
-when AUX goes away (up to 100 us with CP2 grounded); both inputs are reverse
-blocked, so the two 5 V sources never feed each other whatever their
-tolerances."""
+under them). A TLV803M supervisor turns the P-FET Q9 on (through Q10) while the
+converter output is above 4.38 V. The KNX buck feeds the rail through the
+Schottky D11, so it takes over without a gap when AUX goes away."""
 
 from builtins import NC
 
@@ -70,7 +67,7 @@ def build(gnd, gnda, aux_p, v5_buck, v5, converter):
     block("core_mux")
     gate, good = Net("CORE_PFET_G"), Net("CORE_AUX_GOOD")
     sup = part("Power_Supervisor", "LM809", "TLV803M supervisor", SOT23,
-               src(mpn="TLV803MDBZR-TP", mfr="MCC", lcsc="C52817175",
+               src(mpn="TLV803MDBZR-TP", mfr="TECH PUBLIC", lcsc="C52817175",
                    source="TLV803M: 4.38 V supervisor, open-drain active-low RESET (1 GND, 2 RESET, 3 VCC), "
                           "~240 ms delay after VCC rises, releases low within us when VCC falls"),
                ref="U10")

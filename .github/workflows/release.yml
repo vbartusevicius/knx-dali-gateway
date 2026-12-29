@@ -25,20 +25,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python and PlatformIO
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-
-      - name: Install PlatformIO
-        run: pip install platformio==6.1.16
-
       - name: Build ESP32-C6 release firmware
         run: |
           COMMIT_TS="$(git show -s --format=%ct HEAD)"
           export FW_VERSION="$(date -u -d "@$COMMIT_TS" +%y.%m.%d.%H%M)"
-          pio run -d gateway -e release_c6
+          docker compose --profile firmware run --rm -T -e FW_VERSION \
+            -e PLATFORMIO_BUILD_DIR=/work/gateway/.pio/build firmware "pio run -d gateway -e release_c6"
           mkdir -p gateway/build/artifacts
           cp gateway/.pio/build/release_c6/firmware.bin gateway/build/artifacts/firmware.bin
           cp gateway/.pio/build/release_c6/firmware-full-usb.bin gateway/build/artifacts/firmware-full-usb.bin

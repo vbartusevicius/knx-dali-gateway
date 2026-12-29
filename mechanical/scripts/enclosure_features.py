@@ -12,7 +12,9 @@ so a board point maps to the enclosure by a translation only.
 """
 
 import json
+import math
 import sys
+from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
 
@@ -170,6 +172,37 @@ def terminal_holes():
     return holes
 
 
+# Kefa KF127S-5.08 drawing rev A: body 12.0 x 10.9 mm; each flank as (across the
+# board, up from the board). Screws and wires go in at right angles to them.
+FIELD_TERMINAL = {"nominal_height": 10.9, "height_tolerance": 0.5,
+                  "screw_flank": (2.8, 4.2), "wire_flank": (4.1, 4.2)}
+
+
+@dataclass(frozen=True)
+class AccessAxis:
+    """Straight way into one pole of J3, in the plane of constant z."""
+    pin: str
+    z: float
+    start: tuple[float, float]
+    direction: tuple[float, float]
+
+    def at_x(self, x: float) -> float:
+        """y where the axis crosses the given x."""
+        return self.start[1] + (x - self.start[0]) * self.direction[1] / self.direction[0]
+
+
+def field_axes(kind: str, height: float = FIELD_TERMINAL["nominal_height"]) -> list[AccessAxis]:
+    """Screwdriver ("screw") or wire ("wire") axis of every connected J3 pole.
+    The wires enter from the top edge of the board, the screws face away from it."""
+    j3 = next(p for p in part_boxes("body") if (p["board"], p["ref"]) == ("main", "J3"))
+    across, up = FIELD_TERMINAL[f"{kind}_flank"]
+    edge, outward = (j3["y1"], 1) if kind == "wire" else (j3["y0"], -1)
+    start = (j3["x0"] + height - up / 2, edge - outward * across / 2)
+    flank = math.hypot(across, up)
+    direction = (across / flank, outward * up / flank)
+    return [AccessAxis(h["pin"], h["z"], start, direction) for h in terminal_holes()["FIELD"]]
+
+
 def nc_pole_pos():
     """v3/v4 only: enclosure (x, y, z) of the J3 NC pole (the pad with an
     empty pin number), so tests can verify the right wall is solid there."""
@@ -233,8 +266,13 @@ def knx_plug(ref):
     return {**common, "x0": x1 - p["pitch"], "x1": x1, "z0": z0, "z1": z0 + p["along_pins"]}
 
 
+XIAO_BOARD_LENGTH = 21.0
+XIAO_USB_OVERHANG = 1.37    # USB-C shell past the module's board edge (hardware/circuits/lib/gateway_3d/generate.py)
 PART_AIR = 0.3
 MIN_SKIN = 0.6
+# v3 has one mated plug: J1 (KNX red/black). The 5-pole field terminal J3 is a
+# fixed KF127S block, not a plug: its wires enter the top face directly.
+PLUG_REFS_V3 = ("J1",)
 if "shoulder_z" in SPEC["enclosure"]:
     SHOULDER_Z = dict.fromkeys(("bottom", "top"), SPEC["enclosure"]["shoulder_z"])
 else:
@@ -363,6 +401,17 @@ THROUGH_FRONT = {"SW1", "SW2"}
 
 PLUG_REFS = {("main", "J1")}
 
+def with_usb_overhang(comp, box):
+    """The XIAO's outline stretched over its USB-C shell; the shell faces +x of the board at -90 degrees."""
+    if not comp["footprint"].startswith("XIAO_ESP32C6"):
+        return box
+    angle = math.radians(comp["rot"] + 90)
+    reach = XIAO_BOARD_LENGTH / 2 + XIAO_USB_OVERHANG
+    shell_x, shell_y = comp["x"] + reach * math.cos(angle), comp["y"] + reach * math.sin(angle)
+    return {"x0": min(box["x0"], shell_x), "x1": max(box["x1"], shell_x),
+            "y0": min(box["y0"], shell_y), "y1": max(box["y1"], shell_y)}
+
+
 def part_boxes(outline="bbox"):
     """Every part as a box in enclosure coordinates: its outline (courtyard
     `bbox`, or the Fab-layer `body`) times its height, on the side it is
@@ -380,7 +429,7 @@ def part_boxes(outline="bbox"):
                 continue
             h = c["height"]
             n0, n1 = (-thick - h, -thick) if c["side"] == "back" else (0.0, h)
-            b = c.get(outline, c["bbox"])
+            b = with_usb_overhang(c, c.get(outline, c["bbox"]))
             boxes.append(span_box(board_point(board, b["x0"], b["y0"], n0),
                                   board_point(board, b["x1"], b["y1"], n1),
                                   board=board, ref=ref, through_front=board == "ui" and ref in THROUGH_FRONT))
@@ -394,3 +443,22 @@ def part_boxes(outline="bbox"):
                       "y0": r["cy"] - r["h"] / 2, "y1": r["cy"] + r["h"] / 2, "z0": z0, "z1": z1,
                       "through_front": through})
     return boxes
+
+
+def tall_front_parts():
+    """Front-side parts of the vertical main board that reach closer than
+    PART_AIR to the right wall (v3: the XIAO's USB-C and the field terminal), with
+    the outer x of the recess they need."""
+    if not vertical_main():
+        return []
+    wall_in = WIDTH / 2 - WALL
+    found = []
+    for b in part_boxes():
+        comp = components(b["board"]).get(b["ref"]) if b["board"] == "main" else None
+        if comp is None or comp["side"] != "front" or b["x1"] <= wall_in - PART_AIR or b["ref"] in PLUG_REFS_V3:
+            continue
+        x1 = b["x1"] + PART_AIR
+        if x1 > WIDTH / 2 - MIN_SKIN:
+            raise ValueError(f"main {b['ref']} would leave less than {MIN_SKIN} mm of the right wall")
+        found.append((b, x1))
+    return found

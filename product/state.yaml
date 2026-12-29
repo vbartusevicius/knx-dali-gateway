@@ -7,9 +7,9 @@ commercial_role: "Highest EU B2B/prosumer price umbrella (EUR 200-450+ comps), m
 stage: P2_EVT_BRINGUP_AND_FIXES
 physical_units_built: 1 # Early rev C/D boards/prints ordered for rework; current v2/v3 firmware/ETS unvalidated on hardware
 units_sold: 0
-last_pulse_date: "2026-12-27"
+last_pulse_date: "2026-12-29"
 
-next_action: "Independent audit GO 2026-12-27 for 5 EVT boards (PCB + PCBA, board sha c7cddb9e215d, panel then d6544b2cdbf3). UI status LEDs changed after that audit to WS2812B-MINI-V6 C52941386 (the V3J has straight leads and needs a board cut-out; it was also mirrored): panel now 2c48ee2270ac, main unchanged, DRC 0/0 and tests pass, UI change not independently re-audited. Order the 71.7x92.1 mm breakaway panel (4L, 1.2 mm, both-side assembly) at JLCPCB; consign LM5180NGUR + TA7788-ALD to JLC or hand-fit (LM5180 EP cannot be ironed). Auditor conditions: confirm every bottom-side rotation in JLCPCB's 3D placement preview before payment, fit verified substitutes only (E-Tec BB1-107-S500-55 socket), then bench bring-up per bench/bringup-v3.md - bench-only validation, no performance claims."
+next_action: "Order 5 EVT panels (71.7x92.1 mm, 4L, 1.2 mm, both-side assembly) at JLCPCB: independent audit GO 2026-12-29 for main d90e3b87c3d0, ui a954abacff49, panel 646dc1817309. First commit and tag these files, confirm the rotations in the placement preview and arrange LM5180 (consign or hot air). Then bench bring-up per bench/bringup-v3.md."
 
 open_blockers:
   - "v2 is not orderable: LEDs fixed 2026-12-27, but 27 v2 hardware tests fail and failed before (main layout and v2 circuit/tests out of step)"
@@ -20,11 +20,11 @@ open_blockers:
   - "E13 oscilloscope proof open"
 gates:
   P0_DIGITAL_TWIN:
-    status: PASS   # independent audit GO for 5 EVT boards (PCB+PCBA) 2026-12-27; bench-only P2 validation remains open
+    status: PASS   # independent audit GO for 5 EVT boards (PCB+PCBA) 2026-12-29; bench-only P2 validation remains open
     criteria:
       - item: "v3 boards DRC 0/0 + independent pinout, copper ngspice & JLC CPL audit gates on the CURRENT board"
         status: PASS
-        evidence: "independent audit GO for 5 EVT boards (PCB+PCBA) 2026-12-27; board sha c7cddb9e215d DRC 0/0, copper-SPICE 11/11 incl. D_CLS switching-level gate + diode DC-path 6/6, JLC audit 118+24 parts 0 FAIL, panel audit PASS"
+        evidence: "independent audit GO 2026-12-29, product/reviews/gate-EVT-2026-12-29.md"
       - item: "Docker KNX/DALI integration lab & native/sanitized C++ tests"
         status: PASS
         evidence: "simulation/run-tests.sh"
@@ -63,6 +63,7 @@ reviews:
   - "hardware/docs/review-2026-10-23.md"
   - "product/reviews/bom-cost-down-2026-12-03.md"
   - "product/reviews/gate-EVT-2026-12-26.md"
+  - "product/reviews/gate-EVT-2026-12-29.md"
 compliance_dossiers:
   - "product/compliance/dossier-2026-12-03.md"
 bench_plans:

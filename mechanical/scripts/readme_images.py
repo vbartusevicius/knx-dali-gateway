@@ -1,5 +1,6 @@
 """Compose the README images from the release renders.
 
+    python3 hardware/scripts/readme_board_renders.py (eda container, once per variant)
     python3 mechanical/scripts/readme_images.py      (cad container, after the releases)
 
 Writes docs/readme/: hero.png (both variants, isometric) and, per variant,
@@ -20,7 +21,8 @@ GAP = 36
 LABEL_H = 44
 
 HERO = [("v3", "iso", "V3 · 1 DIN (18 mm)"), ("v2", "iso", "V2 · 2 DIN (36 mm)")]
-ASSEMBLY = [("exploded", "Exploded"), ("inside", "Inside"), ("section", "Side section")]
+EXPLODED = ("exploded", "Exploded")
+CLOSED = [("inside", "Inside"), ("section", "Side section")]
 BOARDS = {
     "v3": [("main", "top", "main · front"), ("main", "bottom", "main · back"),
            ("ui", "top", "ui · front"), ("ui", "bottom", "ui · back")],
@@ -35,7 +37,7 @@ def render(variant, name):
 
 
 def board_render_3d(variant, board, side):
-    return REPO / "hardware/releases" / variant / board / "renders" / f"{side}_3d.png"
+    return REPO / "hardware/build" / variant / board / "render/readme" / f"{side}.png"
 
 
 def cropped(path, bg="white"):
@@ -82,6 +84,16 @@ def strip(panels, height, common_scale=True):
     return sheet
 
 
+def stacked(sheets):
+    canvas = Image.new("RGB", (max(s.width for s in sheets), sum(s.height for s in sheets) + GAP * (len(sheets) - 1)),
+                       "white")
+    y = 0
+    for sheet in sheets:
+        canvas.paste(sheet, ((canvas.width - sheet.width) // 2, y))
+        y += sheet.height + GAP
+    return canvas
+
+
 def save(sheet, name):
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / name
@@ -92,7 +104,9 @@ def save(sheet, name):
 def main():
     save(strip([(cropped(render(v, n)), label) for v, n, label in HERO], 520, common_scale=False), "hero.png")
     for variant, boards in BOARDS.items():
-        save(strip([(cropped(render(variant, n)), label) for n, label in ASSEMBLY], 460), f"{variant}-assembly.png")
+        name, label = EXPLODED
+        closed = strip([(cropped(render(variant, n)), text) for n, text in CLOSED], 640)
+        save(stacked([strip([(cropped(render(variant, name)), label)], 560), closed]), f"{variant}-assembly.png")
         save(strip([(cropped(board_render_3d(variant, b, s)), label) for b, s, label in boards], 540),
              f"{variant}-boards.png")
 

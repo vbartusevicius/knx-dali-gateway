@@ -4,7 +4,7 @@
 #include <cstdint>
 
 #include "dali/BusPort.hpp"
-#include "dali/bus/Timing.hpp"
+#include "dali/bus/SupplyGate.hpp"
 
 namespace gateway::espidf {
 
@@ -20,7 +20,7 @@ public:
         int rx_gpio;
         bool invert_tx;  // board optocoupler inverts the drive direction
         bool invert_rx;
-        std::uint32_t tx_active_trim_us = dali::bus::timing::tx_active_trim_us;
+        const dali::bus::SupplyGate& supply_gate;
     };
 
     explicit RmtDaliBus(const Config& config) noexcept;

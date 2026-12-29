@@ -14,7 +14,8 @@ two consigned ICs (below). Passives are 0805 or larger; the three
 NCN5130 bus caps are 0603. Still fine-pitch: NCN5130 (QFN-40) and
 LM66100 (SC-70-6).
 - **Isolation:** DALI↔KNX/SYS creepage is `5.5 mm` (reinforced,
-  IEC 60664-1 230 V OVC III PD2; T1 carries `8 mm` internal
+  IEC 60664-1 230 V OVC III PD2; T1's bare ferrite core counts as a
+  conductor, so the copper keeps `5.5 mm` across it; T1 carries `8 mm` internal
   creepage, `5000 Vrms` 1-min hipot). KNX↔SYS UART barrier is
   `ISO7721DR`, `3000 Vrms` (SOIC-8 D package) — **functional**
   isolation, not safety-reinforced.
@@ -38,7 +39,8 @@ either board no longer matches this release.
 | UI (`ui`) | 13.8 x 40.5 mm | 4 | 1.2 mm | snapped into the cover protrusion: 0.96" 64x128 portrait SSD1312 OLED (QG-6428TSWCG02 / JLX12864OLED-S096W / NFP1312-15AY, 14.0 x 28.0 mm) soldered to the 14-pad 0.62 mm pitch hotbar on the back, two Omron B3U-1000P buttons, three RGB LEDs, 8-pin FFC to main | `ui/` |
 
 A single 8-pin 0.5 mm **opposite-side-contact** FFC cable connects
-`main` J4 to `ui` J1 — **order part: Wuerth WR-FFC `687708050002`**
+`main` J4 to `ui` J1 — **order part: DEALON `FC-0.5A-8P-50mm`
+(LCSC `C5242661`) or Wuerth WR-FFC `687708050002`**
 (Type 2, 8P, 0.5 mm, 50 mm; Digi-Key `732-3577-ND`, Mouser
 `710-687708050002`, RS `763-5600`, Newark `58T2650`; in-stock alt GCT
 `05-08-D-0050-A`). Both connectors are dual-contact; the opposite-side
@@ -86,8 +88,11 @@ cable maps pin 1 to pin 1.
 
 The internal supply is **limited to ~160–185 mA** into a hard short
 (`166 mA` nominal: ATL431 2 x 2.5 V / 30 Ohm, LM5180 hiccup above that).
-Never parallel it with another DALI supply; an external bus supply is
-blocked by design (`test_dali_external_supply_blocking`).
+The rated `160 mA` need `20.4 V` or more at `J3` (24 V - 15 %)
+(`test_flyback_tolerances.py`). Never parallel it with another DALI supply. The firmware looks for an
+external supply only at start-up, so switch the gateway off before you
+connect one; it cannot feed back into the board
+(`test_dali_external_supply_blocking`).
 
 ## First power-up sequence (bench)
 
@@ -97,12 +102,23 @@ blocked by design (`test_dali_external_supply_blocking`).
 2. Check rails: `+5V` present, `+3V3` present, **DALI supply OFF**
    (`VISO ≈ 0 V`, `DALI_EN` low with unprogrammed MCU).
 3. Flash firmware over **USB-C** (field wiring still disconnected).
-4. Enable the internal supply: `VISO ≈ 17 V`.
+4. Enable the internal supply: `VISO ≈ 17 V` after 1.5–2.6 s (the enable
+   capacitor charges first).
 5. Short `DA1–DA2`: expect **`~166 mA`, then LM5180 hiccup**.
 6. Only then connect the KNX bus, then real DALI gear.
 7. **Never plug USB while KNX or DALI field wiring is connected** unless
    a verified USB galvanic isolator (`>= 2.5 kV`) is used — the UART
    barrier is functional, and the USB shell ties to SELV-SYS GND.
+
+## Before soldering the display
+
+The panel is sold with flex `NFP1312-15AY` or `NFP1312-34A`. Photos of both show
+14 pads in the same direction, pad 6 unconnected and pad 7 on the ground copper,
+but the maker's drawing of `NFP1312-34A` is not available. Before soldering the
+first panel, set a multimeter to diode test, put the red probe on pad 7 (GND) and
+the black probe on pads 8, 9, 10 and 11 in turn: each should read about 0.4-0.8 V.
+Pad 6 should read open. If not, do not solder it: a different or mirrored
+order swaps `+3V3` and GND. One `NFP1312-34A` panel passed this test on 2026-12-29.
 
 ## Ordering the parts yourself
 
@@ -112,7 +128,7 @@ For one complete gateway (all boards and hand-fit parts), in this folder:
 - `order_elsewhere.csv`: XIAO, LM5180, TA7788, Phoenix strips/plugs,
   OLED, FFC — with Mouser / Digi-Key / TME numbers.
 - `assembly_parts.csv`: everything not placed by the assembler, with a
-  **Kind** column (`electronics`, `utility`, `printed`).
+  **Category** column (`electronics`, `utility`, `printed`).
 
 ## Legend
 

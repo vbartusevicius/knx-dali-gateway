@@ -13,7 +13,7 @@ UART isolation: TI ISO7721DR (SOIC-8 D package, 3000 Vrms, default-HIGH).
   UART ends idle HIGH — no false KNX transmit, no garbage MCU RX byte
   (datasheet truth table: unpowered input side -> preset-high output).
 
-SAVEB path (open-collector NCN pin, KNX side): 3V3_TRX -> 330R -> LED ->
+SAVEB path (open-collector NCN pin, KNX side): 3V3_TRX -> 680R -> LED ->
 SAVEB. TLP383 transistor on the SYS side pulls KNX_SAVEB low while the NCN
 asserts save mode — same polarity as the old direct connection, so firmware
 semantics on D9/GPIO20 are unchanged.
@@ -22,8 +22,9 @@ The old SCT2400 KNX-side 5 V buck (U2 + L/D/C) is deleted in v3: +5V comes
 exclusively from the 24 V SYS buck (sys24.py).
 """
 
-from common import block, part, power_flag, src
+from common import block, part, src
 from skidl import Net
+
 from blocks import knx
 
 R_SMD = "Resistor_SMD:R_0805_2012Metric"
@@ -80,7 +81,7 @@ def build(gndk, gnd, v3, *, smd_storage=True):
     u14 = part("gateway", "TLP383", "TLP383", SO6L,
                src(mpn="TLP383(D4BLLTL,E", mfr="Toshiba", lcsc="C3002263",
                    source="SAVEB -> KNX_SAVEB: LED on while NCN asserts save (low)"))
-    r_led = res("330R", src(source="opto LED from 3V3_TRX: (3.3-1.2)/330R = 6.4 mA"))
+    r_led = res("680R", src(source="opto LED from 3V3_TRX: (3.3-1.2)/680R = 3.1 mA; NCN5130 SAVEB sinks 4 mA"))
     r_led[1] += v3t
     r_led[2] += u14["A"]
     u14["K"] += saveb

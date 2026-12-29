@@ -36,6 +36,7 @@ Pin map (XIAO GPIO -> function):
 from builtins import NC
 
 from common import block, part, src
+from product_spec import load_spec
 from skidl import Net
 
 R_SMD = "Resistor_SMD:R_0805_2012Metric"   # hand-solderable size (user, 2026-11-11)
@@ -79,6 +80,11 @@ MCU_PINS_V3.update({
     "ncn_saveb": {"pin": "D9/GPIO20", "net": "KNX_SAVEB",
                   "note": "NCN5130 SAVEB via TLP383 (same polarity: low = save request)"},
 })
+
+
+SPEC = load_spec()
+XIAO_SOCKETS = {"v2": "8.5 mm tall (PM2.54-1x7PZZ-H8.5, LCSC C54876729)",
+                "v3": "5.0 mm tall (CST 1165SDIG-07, LCSC C2886701, or E-Tec BB1-107-S500-55)"}
 
 
 def res(value, fields=None, footprint=R_SMD):
@@ -132,7 +138,7 @@ def build(gnd, v3, v5_knx, knx_txd, knx_rxd, dali_tx, dali_rx, saveb, dali_suppl
     u1 = part("gateway", "XIAO_ESP32C6", "XIAO ESP32C6", XIAO_FP,
               src(mpn="102010636", mfr="Seeed Studio", hand=True, footprint_ref="C9900124963",
                   source="XIAO ESP32C6 Pre-Soldered (pin headers fitted; the bare 113991254 ships without); "
-                         "plugs into 2x 1x7 female headers PM2.54-1x7PZZ-H8.5 (LCSC C54876729)"))
+                         f"plugs into 2x 1x7 female headers, {XIAO_SOCKETS[SPEC['active_variant']]}"))
     u1["1"] += led_prog        # D0/GPIO0
     if dali_supply_off is not None:
         u1["2"] += dali_supply_off  # D1/GPIO1

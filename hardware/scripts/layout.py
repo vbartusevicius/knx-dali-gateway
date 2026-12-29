@@ -56,7 +56,8 @@ LAYERS = {"F.Cu": pcbnew.F_Cu, "In1.Cu": pcbnew.In1_Cu,
 
 
 MODELS_3D = {
-    "XIAO_ESP32C6_Header": ("XIAO_ESP32C6.step", 11.0),  # 8.5 mm socket + 2.5 mm header plastic
+    "XIAO_ESP32C6_Header": {"v2": ("XIAO_ESP32C6_H8.5.step", 11.0),   # socket + 2.5 mm header plastic
+                            "v3": ("XIAO_ESP32C6_H5.0.step", 7.5)}[VARIANT],
     "Converter_DCDC_RECOM_REM3_DIP24_CTRL": ("REM3_DIP24.step", 0),
     "Converter_DCDC_TRACO_TMR2_SIP8": ("TMR2_SIP8.step", 0),
     "Converter_DCDC_TRACO_TRN3_SIP5": ("TRN3_SIP5.step", 0),
@@ -73,6 +74,10 @@ MODELS_3D = {
     "LED_WS2812B-MINI-V6_3.5x3.5mm": ("LED_WS2812B-MINI-V6_3.5x3.5mm.step", 0),
     "FPC_Kinghelm_KH-FPC0.5-H1.2SMT-8P": ("FPC_Kinghelm_KH-FPC0.5-H1.2SMT-8P.step", 0),
     "FPC_XUNPU_FPC-05F-14PH20": ("FPC_XUNPU_FPC-05F-14PH20.step", 0),
+}
+# Parts whose footprint is generic but whose body is not: the OLED brings its own header, pins towards the board
+MODELS_3D_BY_REF = {
+    ("v2", "ui", "J2"): ("OLED_WEA012864D_Header_1x04.step", 0),
 }
 
 
@@ -161,7 +166,8 @@ def add_3d_models(board):
     for fp in board.Footprints():
         lib_name = str(fp.GetFPID().GetLibNickname())
         fpid = str(fp.GetFPID().GetLibItemName())
-        model = MODELS_3D.get(fpid)
+        ref_key = (VARIANT, Path(board.GetFileName()).stem, fp.GetReference())
+        model = MODELS_3D_BY_REF.get(ref_key, MODELS_3D.get(fpid))
         models = fp.Models()
         for i in reversed(range(len(models))):
             fname = str(models[i].m_Filename)

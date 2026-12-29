@@ -21,7 +21,7 @@ terminals:
     shoulder: top
     poles: 5
     pitch: 5.08
-    type: screw terminal (Kefa KF127S-5.08-5P, LCSC C2974927, THT), wire entry in the top face, M2 screws via front holes
+    type: screw terminal (Kefa KF127S-5.08-5P, LCSC C2974927, THT), wire entry in the top face, M2.5 screws through angled holes in the right side
     labels: [+24V, 0V, NC, DA, DA]
     pin_map: {1: DA2, 2: DA1, 3: "NC spare (copper-free barrier gap)", 4: "0V (GND)", 5: "+24V raw input"}
   knx:
@@ -87,7 +87,7 @@ assembly:
 
 mcu:
   board: main
-  mounting: "2 x 7 female 2.54 mm headers, 5.0 mm height (+ 2.5 mm pin header plastic + 3.5 mm XIAO = 11.0 mm); 5 V buck and passives underneath"
+  mounting: "2 x 7 female 2.54 mm headers, 5.0 mm height (+ 2.5 mm pin header plastic + 4.5 mm XIAO at its USB-C = 12.0 mm); 5 V buck and passives underneath"
 
 # --- BEGIN GENERATED (hardware/scripts/gen_circuits.py) ---
 derived:

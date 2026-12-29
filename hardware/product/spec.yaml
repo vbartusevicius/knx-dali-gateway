@@ -121,9 +121,9 @@ front_ui:                # on the 45 mm x width front face, mounted on the UI bo
     - { id: knx, ref: D2, shows: "dim green idle, green traffic, red programming mode, red blinking no bus" }
     - { id: dali, ref: D3, shows: "dim green idle, green our frames, cyan other masters, amber gear fault, red no power, red blinking short, blue commissioning" }
   display:
-    type: oled-0.96in-ssd1306-i2c   # populated; glass flush with the front
-    part: Winstar WEA012864DWPP3N00003 (WEA012864D-03 drawing)
-    geometry: hardware/circuits/variants/v2/layout_ui.yaml oled_module
+    type: oled-0.96in-ssd1312-i2c   # populated; glass flush with the front
+    part: QG-6428TSWCG02 (v2 Winstar WEA012864DWPP3N00003)
+    geometry: hardware/circuits/variants/v3/layout_ui.yaml oled_module
   labels_area: true
 
 mcu:
@@ -131,6 +131,13 @@ mcu:
   package: "21 x 17.8 mm, 14 edge pads (2x7, 2.54 mm pitch, 15.24 mm row spacing)"
   mounting: "2 x 7 female 2.54 mm headers, raised ~8.5 mm; passives allowed underneath (height <= 6 mm)"
   power_feed: "5V pin via TI LM66100 ideal diode from KNX 5V buck; XIAO onboard regulator outputs 3V3 for our logic (optos, LEDs, OLED, pull-ups)"
+
+default_variant: v3
+
+tooling:                 # boardkit settings, see https://github.com/vbartusevicius/hardware-toolchains
+  panel:
+    align: top
+    ref_offsets: { ui: 100, interface: 200 }
 
 checks:
   hole_to_actuator_max_offset: 0.3

@@ -8,11 +8,12 @@ TX design (fail-safe bootstrap reservoir):
   GPIO low / MCU reset / unpowered -> opto LED off -> MOSFET off -> bus released.
   GPIO high -> opto LED on -> opto transistor conducts -> gate pulled up
   toward bootstrap reservoir -> MOSFET on -> bus pulled low.
-  Bootstrap reservoir: diode from DA_P + 1uF cap feeds opto collector.
-  Gate divider 4k7 series / 10k pull-down: V_GS = 0.68 V_boot (>= 5.6 V at the
-  end of a 1.3 ms collision break at the 9.5 V minimum bus high level), and
-  the 10k pull-down discharges the gate in ~10 us when the opto turns off, so
-  active half-bits are not stretched.
+  Bootstrap reservoir: diode from DA_P + 10uF cap feeds opto collector.
+  Gate divider 1k series / 2k2 pull-down: V_GS = 0.69 V_boot (>= 5.4 V at the
+  end of a 1.3 ms collision break at the 9.5 V minimum bus high level). The
+  3.2k load sets the opto's turn-off time: active half-bits are stretched by
+  6..28 us, which the firmware's 17 us trim centres in the 400..433 us window
+  (hardware/tests/test_spice_dali_timing.py).
   12V zener clamps V_GS at a 22.5 V bus.
   Q2/R_sense is only a fault clamp: R_sense=2R -> 275-350mA (V_BE 0.55-0.7V),
   above the 250 mA a DALI transmitter must sink and above the internal supply
@@ -31,7 +32,8 @@ RX design (zener threshold + two-NPN current limiter):
   the turn-off skew on rising DALI_RX edges.
 
   Quiescent bus current: RX 0.9mA (limited); the TX bootstrap only draws
-  while transmitting. <= 2mA per IEC 62386-101.
+  while transmitting. <= 2mA per IEC 62386-101. During an active bit the TX gate
+  network takes up to about 9mA at a 22.5V bus, about 5mA on average.
 
 DALI supply limiter (high-side PNP):
   Q_pass MJD45H11 PNP (not Darlington): E=iso15, C=sw_in, B driven.
@@ -110,7 +112,7 @@ def build(gnd, v3, *, include_interface=True, terminals=True, input_stage=True, 
     block("aux_in")
     if terminals:
         j2 = part("Connector", "Screw_Terminal_01x02", "AUX", TERM_5MM,
-                  src(mpn="MX126-5.0-02P-GN01-Cu-S-A", mfr="MaiXu", lcsc="C5188434",
+                  src(mpn="MX126-5.0-02P-GN01-Cu-S-A", mfr="MAX", lcsc="C5188434",
                       source="spec.yaml terminals.aux_dc"), ref="J2")
     aux_in = aux_protection(gnda, aux_fused, aux_p, j2 if terminals else None) if input_stage else None
 
@@ -151,7 +153,7 @@ def build(gnd, v3, *, include_interface=True, terminals=True, input_stage=True, 
     block("dali_terminal")
     if terminals:
         j3 = part("Connector", "Screw_Terminal_01x02", "DALI", TERM_5MM,
-                  src(mpn="MX126-5.0-02P-GN01-Cu-S-A", mfr="MaiXu", lcsc="C5188434",
+                  src(mpn="MX126-5.0-02P-GN01-Cu-S-A", mfr="MAX", lcsc="C5188434",
                       source="spec.yaml terminals.dali"), ref="J3")
         j3[1] += da1
         j3[2] += da2
@@ -172,7 +174,7 @@ def limiter_and_switch(gndd, iso15, sw_in, da1, da2):
     # I_limit = V_BE / R_sense = 0.6 / 3R3 = 182mA
     block("dali_limit")
     q_pass = part("Transistor_BJT", "Q_PNP_BCE", "MJD45H11", DPAK,
-                  src(mpn="MJD45H11J", mfr="JSMC", lcsc="C551530",
+                  src(mpn="MJD45H11J", mfr="Nexperia", lcsc="C551530",
                       source="PNP pass 80V 8A DPAK; h_FE(min)=40; "
                              "V_ECsat~0.5V -> bus idles ~14.5V"))
     q_sense = part("Transistor_BJT", "BC857", "BC857", SOT23,
@@ -225,7 +227,7 @@ def aux_protection(gnda, aux_fused, aux_p, terminal=None):
     d_aux_rev["A"] += aux_fused
     d_aux_rev["K"] += aux_p
     d_aux_tvs = part("Device", "D_Zener", "SMAJ33A", D_SMA,
-                     src(mpn="SMAJ33A", mfr="Littelfuse", lcsc="C113966",
+                     src(mpn="SMAJ33A", mfr="MDD", lcsc="C113966",
                          source="AUX TVS, unidirectional; V_RWM=33V V_BR=36.7V "
                                 "V_C=53.3V; REM3 50V/3s abs max (36V cont.)"))
     d_aux_tvs["K"] += aux_p
@@ -261,7 +263,7 @@ def supply_off_switch(gnd, gnda, aux_p, ctrl, supply_off):
 def build_interface(gnd, v3, gndd, da1, da2, da_p, dali_tx, dali_rx):
     block("dali_bridge")
     d5 = part("Diode_Bridge", "DF06S", "DF06S", D_BRIDGE,
-              src(mpn="DF06S-T", mfr="MDD", lcsc="C460867",
+              src(mpn="DF06S-T", mfr="Diodes Incorporated", lcsc="C460867",
                   source="DALI bridge rectifier; 600V 1A; 2 drops ~1.4V"))
     d5[3] += da1
     d5[4] += da2
@@ -293,25 +295,25 @@ def build_interface(gnd, v3, gndd, da1, da2, da_p, dali_tx, dali_rx):
     boot = Net("DALI_BOOT")
     gate = Net("DALI_GATE")
     gate_sw = Net("DALI_GATE_SW")
-    # Bootstrap reservoir: diode from DA_P + 1uF cap
+    # Bootstrap reservoir: diode from DA_P + 10uF cap
     d_boot = part("Device", "D_Schottky", "SS16", D_SMA,
                   src(mpn="SS16", mfr="MDD", lcsc="C2481",
                       source="Bootstrap charge diode from DA_P; 60V 1A SMA"))
     d_boot["A"] += da_p
     d_boot["K"] += boot
-    c_boot = cap("1u 50V",
-                 src(source="Bootstrap reservoir; droop 0.55V over 1ms at 0.55mA"),
+    c_boot = cap("10u 50V",
+                 src(source="Bootstrap reservoir; >= 2.5 uF at bias, 1.4 V droop over a 1.3 ms break at 2.6 mA"),
                  footprint=C0805)
     c_boot[1] += boot
     c_boot[2] += gndd
-    # Opto transistor: collector from bootstrap, emitter via 22k to gate
+    # Opto transistor: collector from bootstrap, emitter via r_gate to gate
     u4[6] += boot
     u4[4] += gate_sw
-    r_gate = res("4k7", src(source="Gate divider top; V_GS = 0.68 V_boot (>= 5.6V after a 1.3ms break at a 9.5V "
-                                    "bus), 12V zener clamps above"))
+    r_gate = res("1k", src(source="Gate divider top; V_GS = 0.69 V_boot (>= 5.4V in a 1.3ms break at a 9.5V bus), "
+                                   "12V zener clamps above; 3.2k opto load keeps its turn-off below 30 us"))
     r_gate[1] += gate_sw
     r_gate[2] += gate
-    r_gate_pd = res("10k", src(source="Gate pull-down; fail-safe off, discharges the gate in ~10us"))
+    r_gate_pd = res("2k2", src(source="Gate pull-down; fail-safe off, discharges the gate in ~2us"))
     r_gate_pd[1] += gate
     r_gate_pd[2] += gndd
     # Gate zener (clamps V_GS to 12V at high bus voltage)

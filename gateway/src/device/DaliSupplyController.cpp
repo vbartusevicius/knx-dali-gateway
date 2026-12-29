@@ -2,12 +2,13 @@
 
 #include <cstdint>
 
+#include "device/StatusLeds.hpp"
+
 namespace gateway::device {
 namespace {
 
 constexpr bool powered(SupplyPhase phase) noexcept {
-    return phase == SupplyPhase::Internal || phase == SupplyPhase::ProbeOff ||
-           phase == SupplyPhase::External;
+    return phase == SupplyPhase::Internal || phase == SupplyPhase::ProbeOff || phase == SupplyPhase::External;
 }
 
 }  // namespace
@@ -54,6 +55,26 @@ void DaliSupplyController::enter(SupplyPhase phase, std::uint32_t now_ms) noexce
     entered_ms_ = now_ms;
 }
 
+void DaliSupplyController::enter_external(std::uint32_t now_ms) noexcept {
+    enter(SupplyPhase::External, now_ms);
+    settle_until_ms_ = now_ms + config_.gear_settle_ms;
+}
+
+void DaliSupplyController::track_forced_off_bus(bool bus_high, std::uint32_t low_for,
+                                                std::uint32_t now_ms) noexcept {
+    if (bus_high && !forced_off_bus_up_) {
+        forced_off_bus_up_ = true;
+        settle_until_ms_ = now_ms + config_.gear_settle_ms;
+    } else if (low_for > config_.external_loss_ms) {
+        forced_off_bus_up_ = false;
+    }
+}
+
+bool DaliSupplyController::bus_usable() const noexcept {
+    return phase_ == SupplyPhase::Internal || phase_ == SupplyPhase::External ||
+           (phase_ == SupplyPhase::ForcedOff && forced_off_bus_up_);
+}
+
 SupplyPin DaliSupplyController::off_pin() const noexcept {
     // v2: HIGH on GPIO1 closes the CTRL opto -> REM3 off. v3: LOW/hi-Z -> off.
     // Variant unresolved: release (both hardware variants default to off only
@@ -98,9 +119,13 @@ SupplyPin DaliSupplyController::phase_pin(SupplyPhase phase) const noexcept {
     }
 }
 
+std::uint32_t DaliSupplyController::startup_ms() const noexcept {
+    return resolved_ == SupplyVariant::V2 ? config_.startup_v2_ms : config_.startup_v3_ms;
+}
+
 std::uint32_t DaliSupplyController::backoff_ms() const noexcept {
-    const auto index = retry_index_ < DaliSupplyConfig::backoff_count ? retry_index_
-                                                                      : DaliSupplyConfig::backoff_count - 1;
+    const auto index =
+        retry_index_ < DaliSupplyConfig::backoff_count ? retry_index_ : DaliSupplyConfig::backoff_count - 1;
     return config_.backoff_ms[index];
 }
 
@@ -135,10 +160,12 @@ DaliSupplyOutput DaliSupplyController::sample(const DaliSupplyInput& in) noexcep
     }
     if (in.mode == SupplyMode::ForceOff && phase_ != SupplyPhase::ForcedOff) {
         enter(SupplyPhase::ForcedOff, in.now_ms);
+        forced_off_bus_up_ = false;
     }
 
     switch (phase_) {
     case SupplyPhase::ForcedOff:
+        track_forced_off_bus(in.bus_high, low_for, in.now_ms);
         if (in.mode != SupplyMode::ForceOff) {
             enter(SupplyPhase::Observe, in.now_ms);
         }
@@ -152,7 +179,7 @@ DaliSupplyOutput DaliSupplyController::sample(const DaliSupplyInput& in) noexcep
                 enter(SupplyPhase::Startup, in.now_ms);
             }
         } else if ((in.now_ms - entered_ms_) >= config_.observe_ms) {
-            enter(SupplyPhase::External, in.now_ms);
+            enter_external(in.now_ms);
             out.just_external = true;
         }
         break;
@@ -165,7 +192,7 @@ DaliSupplyOutput DaliSupplyController::sample(const DaliSupplyInput& in) noexcep
             settle_until_ms_ = in.now_ms + config_.gear_settle_ms;
             next_probe_ms_ = in.now_ms + config_.probe_interval_ms;
             out.just_enabled = true;
-        } else if ((in.now_ms - entered_ms_) >= config_.resolve_probe_ms) {
+        } else if ((in.now_ms - entered_ms_) >= config_.startup_v3_ms) {
             enter(SupplyPhase::ResolveLow, in.now_ms);
         }
         break;
@@ -178,7 +205,7 @@ DaliSupplyOutput DaliSupplyController::sample(const DaliSupplyInput& in) noexcep
             settle_until_ms_ = in.now_ms + config_.gear_settle_ms;
             next_probe_ms_ = in.now_ms + config_.probe_interval_ms;
             out.just_enabled = true;
-        } else if ((in.now_ms - entered_ms_) >= config_.resolve_probe_ms) {
+        } else if ((in.now_ms - entered_ms_) >= config_.startup_v2_ms) {
             // Neither level raised the bus: short or dead supply. Resolve to
             // v3 polarity - "enable" then means DriveHigh, which is OFF on a
             // misdetected v2, so the fault retry can never energise a v2 rail.
@@ -195,7 +222,7 @@ DaliSupplyOutput DaliSupplyController::sample(const DaliSupplyInput& in) noexcep
             settle_until_ms_ = in.now_ms + config_.gear_settle_ms;
             next_probe_ms_ = in.now_ms + config_.probe_interval_ms;
             out.just_enabled = true;
-        } else if ((in.now_ms - entered_ms_) >= config_.startup_ms) {
+        } else if ((in.now_ms - entered_ms_) >= startup_ms()) {
             ++trip_count_;
             enter(SupplyPhase::ShortBackoff, in.now_ms);
             out.just_short = true;
@@ -208,7 +235,8 @@ DaliSupplyOutput DaliSupplyController::sample(const DaliSupplyInput& in) noexcep
             // opposite polarity fighting us. Drop the rail at once, let it
             // decay, then classify: high -> external supply present.
             enter(SupplyPhase::Decay, in.now_ms);
-        } else if (in.allow_probe && static_cast<std::int32_t>(in.now_ms - next_probe_ms_) >= 0) {
+        } else if (config_.probe_interval_ms != 0 && in.allow_probe &&
+                   static_cast<std::int32_t>(in.now_ms - next_probe_ms_) >= 0) {
             next_probe_ms_ = in.now_ms + config_.probe_interval_ms;
             enter(SupplyPhase::ProbeOff, in.now_ms);
         }
@@ -219,7 +247,7 @@ DaliSupplyOutput DaliSupplyController::sample(const DaliSupplyInput& in) noexcep
             if (in.bus_high) {
                 // The bus stayed up without us: an external supply of the same
                 // polarity was added. Stay off.
-                enter(SupplyPhase::External, in.now_ms);
+                enter_external(in.now_ms);
                 out.just_external = true;
             } else {
                 enter(SupplyPhase::Startup, in.now_ms);
@@ -236,7 +264,7 @@ DaliSupplyOutput DaliSupplyController::sample(const DaliSupplyInput& in) noexcep
 
     case SupplyPhase::Classify:
         if (in.bus_high) {
-            enter(SupplyPhase::External, in.now_ms);
+            enter_external(in.now_ms);
             out.just_external = true;
         } else if (bus_unpowered || (in.now_ms - entered_ms_) >= config_.observe_ms) {
             ++trip_count_;
@@ -270,6 +298,7 @@ DaliSupplyOutput DaliSupplyController::sample(const DaliSupplyInput& in) noexcep
     out.phase = phase_;
     out.resolved = resolved_;
     out.bus_powered = in.bus_high;
+    out.bus_usable = bus_usable();
     out.settle_until_ms = settle_until_ms_;
     if (phase_ == SupplyPhase::ShortBackoff) {
         out.led = DaliState::Short;

@@ -327,8 +327,7 @@ void startup(Wiring& wiring) {
     // generation instead - see the generation check in dali_task.
     constexpr std::uint32_t supply_ready_wait_ms = 10'000;
     const std::uint32_t deadline = now_ms() + supply_ready_wait_ms;
-    while (!wiring.supply_gate.ready(now_ms()) &&
-           static_cast<std::int32_t>(deadline - now_ms()) > 0) {
+    while (!wiring.supply_gate.ready(now_ms()) && static_cast<std::int32_t>(deadline - now_ms()) > 0) {
         bus_delay_ms(50);
     }
     if (wiring.supply_gate.ready(now_ms())) {
@@ -451,7 +450,8 @@ void dali_task(void* arg) {
 void knx_task(void* arg) {
     auto& wiring = *static_cast<Wiring*>(arg);
     KnxDevice device{wiring.commands,  wiring.statuses,        wiring.configuration,
-                     wiring.snapshots, wiring.input_snapshots, wiring.supply_gate, wiring.net};
+                     wiring.snapshots, wiring.input_snapshots, wiring.supply_gate,
+                     wiring.net};
     device.run();
 }
 
@@ -478,11 +478,12 @@ void run() {
     ESP_LOGI(log_tag, "%s %s: starting KNX-DALI gateway", description->project_name, description->version);
     espidf::NvsLevelStore targets{open_targets()};
     runtime_state().init_storage();
+    dali::bus::SupplyGate supply_gate;
     espidf::RmtDaliBus bus{{.tx_gpio = board::dali_tx,
                             .rx_gpio = board::dali_rx,
                             .invert_tx = board::dali_invert_tx,
                             .invert_rx = board::dali_invert_rx,
-                            .tx_active_trim_us = dali::bus::timing::tx_active_trim_us}};
+                            .supply_gate = supply_gate}};
     open_dali(bus);
     dali::BusTransport bus_transport{bus, &bus_delay_ms};
     dali::RetryingTransport retrying{bus_transport};
@@ -502,10 +503,19 @@ void run() {
     I2cOled oled{};
     (void)oled.init(runtime_state().network_config().oled_geometry);
     NetworkServices net{commands, oled};
-    dali::bus::SupplyGate supply_gate;
-    Wiring wiring{lighting,          traced,          commissioning,           inputs,
-                  commands,          statuses,        configuration,           snapshots,
-                  console_snapshots, input_snapshots, console_input_snapshots, supply_gate, &net};
+    Wiring wiring{lighting,
+                  traced,
+                  commissioning,
+                  inputs,
+                  commands,
+                  statuses,
+                  configuration,
+                  snapshots,
+                  console_snapshots,
+                  input_snapshots,
+                  console_input_snapshots,
+                  supply_gate,
+                  &net};
     xTaskCreate(dali_task, "dali", 6144, &wiring, 5, nullptr);
     xTaskCreate(knx_task, "knx", 12288, &wiring, 6, nullptr);
     net.start();

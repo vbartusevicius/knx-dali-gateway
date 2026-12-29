@@ -1,14 +1,10 @@
-"""Renders and assembly STEP of case, boards and semi-realistic 3D components (VTK, offscreen).
+"""Renders and assembly STEP of case, boards and fitted parts (VTK, offscreen).
 
     python3 mechanical/scripts/render_assembly3d.py
 
-Component volumes come from enclosure_features.part_boxes (the same boxes the
-collision tests check), rendered with realistic package geometry and materials
-(aluminium electrolytic cans, XIAO sockets + PCB + RF shield + USB-C, green
-KF142R push-in terminal with orange push-buttons, black WAGO 2086 push-in
-terminal, white SO-6L optocouplers with
-leads, DPAK with heatsink tab, ceramic caps with silver end caps, resistors,
-diodes with cathode bands, ZIF FFC connectors with latches, etc.).
+Boards are the KiCad STEP exports with their real part models and colours
+(board_model.py). Drawn here is only what no board file holds: the mated KNX
+plug and the OLED module.
 Writes mechanical/build/<variant>/assembly.step and renders/*.png.
 """
 
@@ -24,275 +20,71 @@ import build_enclosure as be
 import enclosure_features as ef
 import legend_color_model as lcm
 import oled_page1_bitmap as oled_bmp
+from board_model import BoardModel
 from build_enclosure import box, cylinder
 
 OUT = REPO / "mechanical/build" / ef.VARIANT
 RENDERS = OUT / "renders"
 
-CASE = (0.82, 0.82, 0.84)
-MAIN = (0.10, 0.48, 0.20)
-UI = (0.12, 0.30, 0.68)
-PART = (0.18, 0.18, 0.20)
-SUPPORT = (0.60, 0.20, 0.80)
-PLUG = (0.85, 0.15, 0.15)
-SILVER = (0.78, 0.80, 0.82)
-ALU = (0.82, 0.84, 0.87)
-GOLD = (0.85, 0.72, 0.25)
-COPPER = (0.78, 0.48, 0.25)
-CERAMIC = (0.72, 0.54, 0.32)
-IVORY = (0.92, 0.90, 0.84)
-GREEN_TERM = (0.12, 0.58, 0.28)
-ORANGE_BTN = (0.95, 0.45, 0.10)
-BLUE_CAP = (0.15, 0.38, 0.78)
+BOARDS = ef.SPEC["variants"][ef.VARIANT]["boards"]
+
+CASE = (0.80, 0.81, 0.83)
+CASE_DARK = (0.30, 0.32, 0.36)
+SILK = (0.10, 0.10, 0.12)
+SUPPORT = (0.45, 0.48, 0.53)
+KNX_RED = (0.80, 0.13, 0.13)
+KNX_BLACK = (0.15, 0.15, 0.17)
+OLED_GLASS = (0.04, 0.06, 0.10)
+OLED_BOARD = (0.15, 0.35, 0.22)
+LED_GREEN = (0.10, 0.88, 0.32)
+
+# How far each layer moves towards the front in the exploded view, mm
+LIFT = {"base": -55.0, "main": 0.0, "interface": 18.0, "ui": 40.0, "cover": 100.0}
 
 
 def board_plates():
     plates = []
-    for board in ef.SPEC["variants"][ef.VARIANT]["boards"]:
+    for board in BOARDS:
         slabs = ef.board_slabs(board)
         plate = box(slabs[0]["x0"], slabs[0]["x1"], slabs[0]["y0"], slabs[0]["y1"], slabs[0]["z0"], slabs[0]["z1"])
         for s in slabs[1:]:
             plate = plate.union(box(s["x0"], s["x1"], s["y0"], s["y1"], s["z0"], s["z1"]))
-        plates.append((plate, UI if board == "ui" else MAIN))
+        plates.append(plate)
     return plates
 
 
-def two_terminal_smd(x0, x1, y0, y1, z0, z1, body_rgb, band_rgb=None):
-    """SMD two-terminal passive or diode: silver end caps + coloured middle body
-    (plus an optional cathode band on one side)."""
-    dx, dy, dz = x1 - x0, y1 - y0, z1 - z0
-    items = []
-    # Long axis is whichever of y or z (on perpendicular main) or x or y (on parallel boards) is longest
-    if dy >= max(dx, dz):
-        cap = min(0.45, dy * 0.24)
-        items.append((box(x0, x1, y0, y0 + cap, z0, z1), SILVER))
-        items.append((box(x0, x1, y1 - cap, y1, z0, z1), SILVER))
-        items.append((box(x0, x1, y0 + cap, y1 - cap, z0, z1), body_rgb))
-        if band_rgb:
-            bw = (y1 - y0) * 0.14
-            items.append((box(x0 - 0.02, x1 + 0.02, y0 + cap + 0.15, y0 + cap + 0.15 + bw, z0 - 0.02, z1 + 0.02), band_rgb))
-    elif dz >= max(dx, dy):
-        cap = min(0.45, dz * 0.24)
-        items.append((box(x0, x1, y0, y1, z0, z0 + cap), SILVER))
-        items.append((box(x0, x1, y0, y1, z1 - cap, z1), SILVER))
-        items.append((box(x0, x1, y0, y1, z0 + cap, z1 - cap), body_rgb))
-        if band_rgb:
-            bw = (z1 - z0) * 0.14
-            items.append((box(x0 - 0.02, x1 + 0.02, y0 - 0.02, y1 + 0.02, z0 + cap + 0.15, z0 + cap + 0.15 + bw), band_rgb))
+def knx_plug_halves(plug):
+    """The mated red/black KNX plug with its coding tab."""
+    x0, x1, y0, y1, z0, z1 = (plug[k] for k in ("x0", "x1", "y0", "y1", "z0", "z1"))
+    if ef.vertical_main():
+        middle = (z0 + z1) / 2
+        red = box(x0, x1, y0, y1, z0, middle).union(
+            be.dovetail_zy(z0, y1 - 3.15, x0, x1, neck=2.4, flare=3.2, depth=0.95, sign=-1))
+        black = box(x0, x1, y0, y1, middle, z1)
     else:
-        cap = min(0.45, dx * 0.24)
-        items.append((box(x0, x0 + cap, y0, y1, z0, z1), SILVER))
-        items.append((box(x1 - cap, x1, y0, y1, z0, z1), SILVER))
-        items.append((box(x0 + cap, x1 - cap, y0, y1, z0, z1), body_rgb))
-        if band_rgb:
-            bw = (x1 - x0) * 0.14
-            items.append((box(x0 + cap + 0.15, x0 + cap + 0.15 + bw, y0 - 0.02, y1 + 0.02, z0 - 0.02, z1 + 0.02), band_rgb))
-    return items
+        middle = (x0 + x1) / 2
+        black = box(x0, middle, y0, y1, z0, z1)
+        red = box(middle, x1, y0, y1, z0, z1).union(
+            be.dovetail_xy(x1, y1 - 3.15, z0, z1, neck=2.4, flare=3.2, depth=0.95))
+    return [(red, KNX_RED, 1.0), (black, KNX_BLACK, 1.0)]
 
 
-def realistic_part(b, comp):
-    """Build semi-realistic multi-colour 3D solids for a component box `b`."""
-    board, ref = b["board"], b["ref"]
-    x0, x1, y0, y1, z0, z1 = b["x0"], b["x1"], b["y0"], b["y1"], b["z0"], b["z1"]
-    cx, cy, cz = (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2
-    fp = comp["footprint"] if comp else ""
-    perp = ef.SPEC["boards"][board].get("plane") == "perpendicular-to-rail"
-
-    if b.get("shape") == "horizontal_capacitor":
-        return [(be.capacitor_body(b), ALU)]
-    if ref == "OLED glass":
-        return [(box(x0, x1, y0, y1, z0, z1), (0.04, 0.06, 0.10))]
-    if ref == "OLED board":
-        return [(box(x0, x1, y0, y1, z0, z1), (0.15, 0.35, 0.22))]
-    if board == "ui" and ref in ("D1", "D2", "D3"):
-        # White PLCC-4 body + glowing green RGB lens
-        return [(box(x0 + 0.2, x1 - 0.2, y0 + 0.2, y1 - 0.2, z0, z0 + 0.55), IVORY),
-                (cylinder(cx, cy, z0 + 0.50, z0 + 0.68, 1.1), (0.10, 0.90, 0.25))]
-    if board == "ui" and ref in ("SW1", "SW2"):
-        base_h = 1.4 if ef.VARIANT in ("v3", "v4") else 3.5
-        cap_d = 2.2 if ef.VARIANT in ("v3", "v4") else 3.5
-        return [(box(x0 + 0.2, x1 - 0.2, y0 + 0.2, y1 - 0.2, z0, z0 + base_h * 0.75), PART),
-                (box(x0 + 0.3, x1 - 0.3, y0 + 0.3, y1 - 0.3, z0 + base_h * 0.75, z0 + base_h), SILVER),
-                (cylinder(cx, cy, z0 + base_h, be.STACK.prog_cap_z, cap_d), (0.10, 0.10, 0.12))]
-    if (board, ref) in ef.PLUG_REFS:
-        items = []
-        for px, py, _ in ef.components(board)[ref]["pads"]:
-            ex, ey, ez = ef.board_point(board, px, py)
-            pin = cq.Workplane("YZ", origin=(ex, 0, 0)).center(ey, ez).circle(0.5).extrude(9.9) if perp                 else cylinder(ex, ey, ez, ez + 9.9, 1.0)
-            items.append((pin, GOLD))
-        neg_col = (0.15, 0.15, 0.17) if ref == "J1" else (0.90, 0.90, 0.92)
-        pos_col = PLUG if ref == "J1" else (0.95, 0.80, 0.10)
-        if perp:
-            mz = (z0 + z1) / 2
-            pos_body = box(x0, x1, y0, y1, z0, mz).union(
-                be.dovetail_zy(z0, y1 - 3.15, x0, x1, neck=2.4, flare=3.2, depth=0.95, sign=-1))
-            neg_body = box(x0, x1, y0, y1, mz, z1)
-        else:
-            mx = (x0 + x1) / 2
-            neg_body = box(x0, mx, y0, y1, z0, z1)
-            pos_body = box(mx, x1, y0, y1, z0, z1).union(
-                be.dovetail_xy(x1, y1 - 3.15, z0, z1, neck=2.4, flare=3.2, depth=0.95))
-        return [*items, (neg_body, neg_col), (pos_body, pos_col)]
-
-    # KF142R-5.08-2P / MX126 terminal block
-    if "KF142R" in fp or "MX126" in fp:
-        if perp:
-            housing = box(x0, x1, y0, y1 - 0.8, z0 + 0.5, z1 - 0.5)
-            btns = [box(x0 + 1.5, x0 + 4.5, y1 - 1.8, y1, z - 0.9, z + 0.9) for z in (cz - 2.54, cz + 2.54)]
-            holes = [cq.Workplane("XZ").center((x0 + x1) / 2 + 1.5, z).circle(1.3).extrude(4.0).translate((0, y1, 0))
-                     for z in (cz - 2.54, cz + 2.54)]
-            for h in holes:
-                housing = housing.cut(h)
-            return [(housing, GREEN_TERM)] + [(bt, ORANGE_BTN) for bt in btns]
-        return [(box(x0, x1, y0, y1, z0, z1), GREEN_TERM)]
-
-    # Kefa KF127S-5.08-5P vertical THT screw terminal: green housing, five wire
-    # entries in the top face, five M2.5 screws on +X at 5.08 mm pitch
-    if "KF350" in fp or "KF127S" in fp:
-        housing = box(x0, x1, y0, y1, z0, z1)
-        if perp:
-            screws = []
-            for k in range(-2, 3):
-                z = cz + k * 5.08
-                housing = housing.cut(box(x0 + 1.2, x0 + 4.4, y1 - 2.0, y1 + 0.1, z - 1.0, z + 1.0))
-                screws.append(cq.Workplane("YZ", origin=(x1 - 0.1, cy, z)).circle(1.2).extrude(0.25))
-            return [(housing, GREEN_TERM)] + [(s, SILVER) for s in screws]
-        return [(housing, GREEN_TERM)]
-
-    # WAGO 2086 SMD push-in terminal: black housing, wire entries and push-buttons in the top face
-    if "WAGO_2086" in fp:
-        housing = box(x0, x1, y0, y1, z0, z1)
-        if perp:
-            for z in (cz - 1.75, cz + 1.75):
-                housing = housing.cut(box(x0 + 0.8, x0 + 3.2, y1 - 2.0, y1 + 0.1, z - 0.8, z + 0.8))
-                housing = housing.cut(box(x0 + 4.0, x1 - 0.8, y1 - 1.0, y1 + 0.1, z - 0.6, z + 0.6))
-        return [(housing, PART)]
-
-    # SMD 470 uF electrolytic capacitor (CP_Elec_10x10): black base + silver cylindrical can
-    if "CP_Elec" in fp:
-        if perp:
-            base_plate = box(x0, x0 + 1.8, y0 + 0.6, y1 - 0.6, z0 + 0.6, z1 - 0.6)
-            can = cq.Workplane("YZ", origin=(x0 + 1.8, 0, 0)).center(cy, cz).circle(4.9).extrude(x1 - x0 - 2.0)
-            mark = box(x1 - 0.3, x1 - 0.1, cy - 3.5, cy + 3.5, z0 + 1.2, cz - 1.5)
-            return [(base_plate, PART), (can, ALU), (mark, PART)]
-        base_plate = box(x0 + 0.6, x1 - 0.6, y0 + 0.6, y1 - 0.6, z0, z0 + 1.8)
-        can = cylinder(cx, cy, z0 + 1.8, z1 - 0.2, 9.8)
-        return [(base_plate, PART), (can, ALU)]
-
-    # XIAO ESP32-C6 on female sockets: black socket strips + green XIAO PCB + silver RF shield + USB-C
-    if "XIAO_ESP32C6" in fp:
-        if perp:
-            sock1 = box(x0, x0 + 7.5, y0 + 0.6, y0 + 3.1, z0 + 1.8, z1 - 1.8)
-            sock2 = box(x0, x0 + 7.5, y1 - 3.1, y1 - 0.6, z0 + 1.8, z1 - 1.8)
-            pcb = box(x0 + 7.5, x0 + 8.9, y0 + 0.4, y1 - 0.4, z0 + 0.8, z1 - 0.8)
-            shield = box(x0 + 8.9, x0 + 10.6, cy - 5.2, cy + 5.2, cz - 4.5, cz + 5.5)
-            usbc = box(x0 + 8.5, x1, cy - 4.5, cy + 4.5, z1 - 7.5, z1 - 0.2)
-            return [(sock1, PART), (sock2, PART), (pcb, (0.08, 0.32, 0.16)), (shield, SILVER), (usbc, ALU)]
-        pcb = box(x0 + 0.5, x1 - 0.5, y0 + 0.5, y1 - 0.5, z1 - 3.5, z1 - 2.1)
-        shield = box(cx - 5.2, cx + 5.2, cy - 5.2, cy + 5.2, z1 - 2.1, z1 - 0.3)
-        return [(box(x0 + 0.5, x0 + 3.0, y0 + 1.5, y1 - 1.5, z0, z1 - 3.5), PART),
-                (box(x1 - 3.0, x1 - 0.5, y0 + 1.5, y1 - 1.5, z0, z1 - 3.5), PART),
-                (pcb, (0.08, 0.32, 0.16)), (shield, SILVER)]
-
-    # REM3 DIP-24 isolated DC-DC converter: matte black module + silver pins + top label
-    if "REM3" in fp:
-        if perp:
-            body = box(x0 + 0.4, x1, y0 + 0.4, y1 - 0.4, z0 + 0.4, z1 - 0.4)
-            lbl = box(x1 - 0.05, x1 + 0.02, y0 + 3.0, y1 - 3.0, z0 + 3.0, z1 - 3.0)
-            return [(body, (0.12, 0.12, 0.14)), (lbl, (0.28, 0.28, 0.32))]
-        return [(box(x0 + 0.4, x1 - 0.4, y0 + 0.4, y1 - 0.4, z0, z1), (0.12, 0.12, 0.14))]
-
-    # 2x2 supply jumper JP1: black base + gold pins + blue jumper caps
-    if "PinHeader_2x02" in fp:
-        if perp:
-            base_h = box(x0, x0 + 2.5, y0 + 0.5, y1 - 0.5, z0 + 0.5, z1 - 0.5)
-            cap1 = box(x0 + 2.5, x1 - 0.5, cy + 0.2, y1 - 0.6, z0 + 0.6, z1 - 0.6)
-            cap2 = box(x0 + 2.5, x1 - 0.5, y0 + 0.6, cy - 0.2, z0 + 0.6, z1 - 0.6)
-            return [(base_h, PART), (cap1, BLUE_CAP), (cap2, BLUE_CAP)]
-        return [(box(x0 + 0.5, x1 - 0.5, y0 + 0.5, y1 - 0.5, z0, z0 + 2.5), PART),
-                (box(x0 + 0.6, x1 - 0.6, y0 + 0.6, cy - 0.2, z0 + 2.5, z1 - 0.5), BLUE_CAP),
-                (box(x0 + 0.6, x1 - 0.6, cy + 0.2, y1 - 0.6, z0 + 2.5, z1 - 0.5), BLUE_CAP)]
-
-    # SO-6L optocouplers (TLP383): ivory body + silver gull-wing leads
-    if "SO-6L" in fp:
-        if perp:
-            if y1 - y0 > z1 - z0:
-                leads = box(x0, x0 + 0.5, y0 + 0.4, y1 - 0.4, z0 + 0.3, z1 - 0.3)
-                body = box(x0 + 0.2, x1, y0 + 2.0, y1 - 2.0, z0 + 0.3, z1 - 0.3)
-            else:
-                leads = box(x0, x0 + 0.5, y0 + 0.3, y1 - 0.3, z0 + 0.4, z1 - 0.4)
-                body = box(x0 + 0.2, x1, y0 + 0.3, y1 - 0.3, z0 + 2.0, z1 - 2.0)
-            return [(leads, SILVER), (body, IVORY)]
-        return [(box(x0 + 0.4, x1 - 0.4, y0 + 0.4, y1 - 0.4, z0, z0 + 0.4), SILVER),
-                (box(x0 + 1.5, x1 - 1.5, y0 + 0.4, y1 - 0.4, z0 + 0.2, z1), IVORY)]
-
-    # TO-252 DPAK pass transistor (MJD45H11): copper heatsink tab + black body + silver leads
-    if "TO-252" in fp:
-        if perp:
-            tab = box(x0, x0 + 0.5, y0 + 0.5, y1 - 0.5, z0 + 0.5, cz + 1.5)
-            body = box(x0 + 0.3, x1, y0 + 0.7, y1 - 0.7, z0 + 1.5, cz + 2.5)
-            leads = box(x0, x0 + 0.6, y0 + 1.0, y1 - 1.0, cz + 2.5, z1 - 0.5)
-            return [(tab, COPPER), (body, PART), (leads, SILVER)]
-        return [(box(x0 + 0.4, x1 - 0.4, y0 + 0.4, y1 - 0.4, z0, z0 + 0.5), COPPER),
-                (box(x0 + 1.2, x1 - 1.2, y0 + 0.6, y1 - 0.6, z0 + 0.3, z1), PART)]
-
-    # Bare-copper OLED hotbar solder footprint (0.0 mm height): flat gold pad strip
-    if "Hotbar" in fp or (z1 - z0 < 0.05 and not perp):
-        return [(box(x0 + 0.2, x1 - 0.2, y0 + 0.2, y1 - 0.2, z0 - 0.05, z0), GOLD)]
-
-    # ZIF / FFC / JST connectors: ivory body + dark flip latch
-    if "FPC_" in fp or "JST_SH" in fp:
-        return [(box(x0 + 0.2, x1 - 0.2, y0 + 0.2, y1 - 0.2, z0, z1), IVORY),
-                (box(x0 + 0.3, x1 - 0.3, cy - 0.6, cy + 0.6, z0 - 0.05, z1 + 0.05), (0.28, 0.22, 0.18))]
-
-    # Shielded power inductors (L1, L2): dark ferrite core + silver base pads
-    if fp.startswith("L_"):
-        return [(box(x0 + 0.2, x1 - 0.2, y0 + 0.2, y1 - 0.2, z0 + 0.2, z1 - 0.2), (0.25, 0.26, 0.28)),
-                (box(x0 + 0.1, x1 - 0.1, y0 + 0.3, y1 - 0.3, z0, z0 + 0.3), SILVER)]
-
-    # Crystal (Y1, 3225): gold ceramic base + silver metal lid
-    if "Crystal" in fp:
-        return [(box(x0 + 0.1, x1 - 0.1, y0 + 0.2, y1 - 0.2, z0 + 0.2, z1 - 0.2), GOLD),
-                (box(x0, x1, y0 + 0.35, y1 - 0.35, z0 + 0.35, z1 - 0.35), SILVER)]
-
-    # QFN-40 (NCN5130) / SOT / TSOT / SC-70 / Bridge ICs
-    if any(k in fp for k in ("QFN", "SOT", "TSOT", "Diode_Bridge")):
-        return [(box(x0, x1, y0 + 0.15, y1 - 0.15, z0 + 0.15, z1 - 0.15), SILVER),
-                (box(x0, x1, y0 + 0.45, y1 - 0.45, z0 + 0.45, z1 - 0.45), (0.14, 0.14, 0.16))]
-
-    # PTC Fuse 1812 (F1): gold end caps + dark green body
-    if "Fuse_" in fp:
-        return two_terminal_smd(x0, x1, y0, y1, z0, z1, (0.12, 0.38, 0.22))
-
-    # SMD Diodes (SMA / SOD-123): black body + silver cathode band + silver terminals
-    if fp.startswith("D_"):
-        return two_terminal_smd(x0, x1, y0, y1, z0, z1, (0.14, 0.14, 0.16), band_rgb=SILVER)
-
-    # SMD Resistors: silver end caps + black resistive film
-    if fp.startswith("R_"):
-        return two_terminal_smd(x0, x1, y0, y1, z0, z1, (0.15, 0.15, 0.18))
-
-    # SMD Ceramic Capacitors: silver end caps + tan ceramic body
-    if fp.startswith("C_"):
-        return two_terminal_smd(x0, x1, y0, y1, z0, z1, CERAMIC)
-
-    return [(box(x0, x1, y0, y1, z0, z1), PART)]
-
-
-def part_solids():
-    by_board = {b: ef.components(b) for b in ef.SPEC["variants"][ef.VARIANT]["boards"]}
-    solids = []
+def fitted_parts():
+    """Parts added after the boards are assembled, by the board that carries them."""
+    parts = {board: [] for board in BOARDS}
     for b in ef.part_boxes():
-        comp = by_board.get(b["board"], {}).get(b["ref"])
-        for shape, rgb in realistic_part(b, comp):
-            solids.append((shape, rgb, b["board"], b["ref"]))
-    return solids
+        if (b["board"], b["ref"]) in ef.PLUG_REFS:
+            parts[b["board"]] += knx_plug_halves(b)
+        elif b["ref"] in ("OLED board", "OLED glass"):
+            rgb = OLED_GLASS if b["ref"] == "OLED glass" else OLED_BOARD
+            parts[b["board"]].append((box(b["x0"], b["x1"], b["y0"], b["y1"], b["z0"], b["z1"]), rgb, 1.0))
+    return parts
 
 
 def support_solids():
     bodies = (be.leg_bodies() + be.screw_tab_bodies() + be.peg_bodies() + be.standoff_bodies()
               + be.snap_bodies() + be.baffle_bodies() + be.capacitor_cradles())
-    return [(b, SUPPORT) for b in bodies]
+    return [(b, SUPPORT, 1.0) for b in bodies]
 
 
 def actor(shape, rgb, opacity):
@@ -382,7 +174,8 @@ def oled_pixels_actor(z_offset=0.0):
     return a
 
 
-def render(name, items, position, focal=(0, 40.5, 25), up=(0, 1, 0), zoom=1.0, labels=(), extra_actors=()):
+def render(name, items, position, focal=(0, 40.5, 25), up=(0, 1, 0), zoom=1.0, labels=(), extra_actors=(),
+           size=(1400, 1400)):
     renderer = vtk.vtkRenderer()
     renderer.SetBackground(1, 1, 1)
     renderer.SetUseDepthPeeling(1)
@@ -397,7 +190,7 @@ def render(name, items, position, focal=(0, 40.5, 25), up=(0, 1, 0), zoom=1.0, l
     window.SetOffScreenRendering(1)
     window.SetAlphaBitPlanes(1)
     window.SetMultiSamples(0)
-    window.SetSize(1400, 1400)
+    window.SetSize(*size)
     window.AddRenderer(renderer)
     camera = renderer.GetActiveCamera()
     camera.SetPosition(*position)
@@ -416,13 +209,11 @@ def render(name, items, position, focal=(0, 40.5, 25), up=(0, 1, 0), zoom=1.0, l
     print(f"{name}.png saved")
 
 
-def board_views(plates, full_parts):
-    """Top and bottom of each board with its realistic 3D parts, every part labelled."""
-    boards_list = ef.SPEC["variants"][ef.VARIANT]["boards"]
-    for board, plate in zip(boards_list, plates):
+def board_views(plates, models, fitted):
+    """Top and bottom of each board with its 3D parts, every part labelled."""
+    for board, plate in zip(BOARDS, plates):
         boxes = [b for b in ef.part_boxes() if b["board"] == board]
-        mine = [(s, c, 1.0) for s, c, b_name, _ in full_parts if b_name == board]
-        bb = plate[0].val().BoundingBox()
+        bb = plate.val().BoundingBox()
         cx, cy, cz = (bb.xmin + bb.xmax) / 2, (bb.ymin + bb.ymax) / 2, (bb.zmin + bb.zmax) / 2
         perp = ef.SPEC["boards"][board].get("plane") == "perpendicular-to-rail"
         for side, d in (("top", 1), ("bottom", -1)):
@@ -438,11 +229,22 @@ def board_views(plates, full_parts):
                                       b["z1"] + 0.5 if side == "top" else b["z0"] - 0.5)) for b in on_side]
                 cam = (cx, cy, (bb.zmax if side == "top" else bb.zmin) + d * 250)
                 foc = (cx, cy, bb.zmin)
-            render(f"{board}_{side}", [(plate[0], plate[1], 1.0)] + mine, cam, focal=foc, zoom=1.0, labels=labels)
+            render(f"{board}_{side}", fitted[board], cam, focal=foc, labels=labels,
+                   extra_actors=models[board].actors())
 
 
 def shifted(items, dz):
     return [(s.translate((0, 0, dz)), rgb, op) for s, rgb, op in items]
+
+
+def render_exploded(base, cover_items, models, fitted):
+    items = shifted([(base, CASE_DARK, 1.0)], LIFT["base"]) + shifted(cover_items, LIFT["cover"])
+    actors = [oled_pixels_actor(LIFT["ui"])]
+    for board in BOARDS:
+        items += shifted(fitted[board], LIFT[board])
+        actors += models[board].actors(LIFT[board])
+    render("exploded", items, (230, 120, 100), focal=(0, 40.5, 25), zoom=1.5, extra_actors=actors,
+           size=(2200, 1200))
 
 
 def main():
@@ -450,41 +252,36 @@ def main():
     base, cover = be.build_base(), be.build_cover()
     plates = board_plates()
     assembly = base.union(cover)
-    for plate, _ in plates:
+    for plate in plates:
         assembly = assembly.union(plate)
     cq.exporters.export(assembly, str(OUT / "assembly.step"), cq.exporters.ExportTypes.STEP)
     print("assembly.step saved")
 
-    full_parts = part_solids()
-    parts = [(s, c, 1.0) for s, c, _, _ in full_parts]
-    supports = [(s, c, 1.0) for s, c in support_solids()]
-    boards = [(s, c, 1.0) for s, c in plates]
+    models = {board: BoardModel(board) for board in BOARDS}
+    fitted = fitted_parts()
+    parts = [item for board in BOARDS for item in fitted[board]]
+    board_actors = [a for board in BOARDS for a in models[board].actors()]
+    display = oled_pixels_actor()
+    supports = support_solids()
     led_lenses = [
-        (cylinder(w["x"], w["y"], ef.TOTAL_D - 0.6, ef.TOTAL_D + 0.02, be.LED_WINDOW), (0.10, 0.88, 0.32), 1.0)
+        (cylinder(w["x"], w["y"], ef.TOTAL_D - 0.6, ef.TOTAL_D + 0.02, be.LED_WINDOW), LED_GREEN, 1.0)
         for w in ef.led_windows()
     ]
-    inside = boards + parts + supports
     legend = lcm.legend_bodies()
     cover_silk = cover if legend is None else cover.cut(legend)
-    SILK = (0.10, 0.10, 0.12)
-    silk = [] if legend is None else [(legend, SILK, 1.0)]
+    cover_items = [(cover_silk, CASE, 1.0)] + ([] if legend is None else [(legend, SILK, 1.0)])
+    closed = [(base, CASE, 1.0), *cover_items, *parts, *led_lenses]
     iso = (150, 150, 190)
-    oled_act = oled_pixels_actor(0.0)
-    render("front", [(base, CASE, 1.0), (cover_silk, CASE, 1.0)] + silk + inside + led_lenses,
-           (0, 40.5, 300), zoom=1.1, extra_actors=(oled_act,))
-    render("iso", [(base, CASE, 1.0), (cover_silk, CASE, 1.0)] + silk + inside + led_lenses,
-           iso, extra_actors=(oled_act,))
-    render("inside", [(base, CASE, 0.12), (cover, CASE, 0.12)] + inside, iso, extra_actors=(oled_act,))
+    render("front", closed, (0, 40.5, 300), zoom=1.1, extra_actors=[*board_actors, display])
+    render("iso", closed, iso, extra_actors=[*board_actors, display])
+    render("inside", [(base, CASE, 0.12), (cover, CASE, 0.12), *parts, *supports], iso,
+           extra_actors=[*board_actors, display])
     keep = box(-40, 0, -20, 100, -20, 80)
-    section = [(base.intersect(keep), CASE, 1.0), (cover.intersect(keep), CASE, 1.0)] + inside
-    render("section", section, (220, 40.5, 25))
+    section = [(base.intersect(keep), CASE_DARK, 1.0), (cover.intersect(keep), CASE, 1.0), *parts, *supports]
+    render("section", section, (220, 40.5, 25), extra_actors=board_actors)
     render("back", [(base, CASE, 1.0)], (60, -60, -200), focal=(0, 40.5, 0))
-    main_layer = [b for b in boards if b[1] == MAIN] + [p for p in parts if p[0].val().BoundingBox().zmax < 45]         + [s for s in supports if s[0].val().BoundingBox().zmax < 45]
-    ui_layer = [b for b in boards if b[1] == UI] + [p for p in parts if p[0].val().BoundingBox().zmax >= 45]         + [s for s in supports if s[0].val().BoundingBox().zmax >= 45]
-    exploded = (shifted([(base, CASE, 1.0)], -35) + main_layer + shifted(ui_layer, 25)
-                + shifted([(cover_silk, CASE, 0.35)] + [(b, c, 0.85) for b, c, _ in silk], 55))
-    render("exploded", exploded, (190, 140, 220), focal=(0, 40.5, 25), extra_actors=(oled_pixels_actor(25.0),))
-    board_views(plates, full_parts)
+    render_exploded(base, cover_items, models, fitted)
+    board_views(plates, models, fitted)
 
 
 if __name__ == "__main__":

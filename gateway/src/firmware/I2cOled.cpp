@@ -5,6 +5,7 @@
 
 #include <esp_log.h>
 
+#include "device/OledPanel.hpp"
 #include "firmware/Board.hpp"
 
 namespace gateway::firmware {
@@ -49,7 +50,7 @@ bool I2cOled::init(device::OledGeometry requested) noexcept {
         }
     }
     if (!present_) {
-        ESP_LOGI(log_tag, "No SSD1306 OLED detected on I2C (0x3C/0x3D)");
+        ESP_LOGI(log_tag, "No OLED detected on I2C (0x3C/0x3D)");
         return false;
     }
 
@@ -106,27 +107,9 @@ bool I2cOled::init_controller(device::OledGeometry geometry) noexcept {
         display_on_ = false;
         return send_commands(off_cmd.data(), off_cmd.size());
     }
-    const std::uint8_t mux = strategy.ssd1306_mux_ratio();
-    const std::uint8_t com_pins = strategy.ssd1306_com_pins();
-    const std::array<std::uint8_t, 25> init_seq{
-        0xAE,                        // Display OFF
-        0xD5, 0x80,                  // Set oscillator clock
-        0xA8, mux,                   // Multiplex ratio from OledLayoutStrategy
-        0xD3, 0x00,                  // Display offset 0
-        0x40,                        // Start line 0
-        0x8D, 0x14,                  // Enable internal charge pump
-        0x20, 0x00,                  // Horizontal addressing mode
-        0xA1,                        // Segment remap
-        0xC8,                        // COM scan direction remapped
-        0xDA, com_pins, 0x81, 0xCF,  // COM pins from OledLayoutStrategy + Contrast
-        0xD9, 0xF1,                  // Pre-charge period
-        0xDB, 0x40,                  // VCOMH deselect level
-        0xA4,                        // Entire display ON from RAM
-        0xA6,                        // Normal (non-inverted) display
-        0xAF                         // Display ON
-    };
+    const auto init_seq = device::oled_panel_init(strategy);
     display_on_ = send_commands(init_seq.data(), init_seq.size());
-    ESP_LOGI(log_tag, "Initialized SSD1306 at 0x%02X as 128x%u", addr_,
+    ESP_LOGI(log_tag, "Initialized OLED at 0x%02X as %ux%u", addr_, static_cast<unsigned>(strategy.width()),
              static_cast<unsigned>(strategy.height()));
     return display_on_;
 }
@@ -149,22 +132,18 @@ void I2cOled::flush(const device::OledDisplay& display, bool sleep) noexcept {
         display_on_ = true;
     }
 
-    const std::uint8_t pages = display.height() / 8U;
-    const std::size_t row_w = display.width();
-    const auto& fb = display.buffer();
-    for (std::uint8_t page = 0; page < pages; ++page) {
-        const std::array<std::uint8_t, 3> pos_cmd{
-            static_cast<std::uint8_t>(0xB0U | page),
-            0x00U,
-            0x10U,
-        };
-        if (!send_commands(pos_cmd.data(), pos_cmd.size())) {
+    for (std::uint8_t page = 0; page < device::oled_panel_pages; ++page) {
+        const auto address = device::oled_panel_page_address(page);
+        if (!send_commands(address.data(), address.size())) {
             return;
         }
-        std::array<std::uint8_t, 1 + device::oled_width> page_buf{};
+        std::array<std::uint8_t, 1 + device::oled_panel_columns> page_buf{};
         page_buf[0] = 0x40U;  // Co = 0, D/C# = 1 (GDDRAM data stream)
-        std::memcpy(page_buf.data() + 1, fb.data() + static_cast<std::size_t>(page) * row_w, row_w);
-        (void)i2c_master_transmit(dev_, page_buf.data(), row_w + 1, i2c_timeout_ms);
+        const auto bytes = device::oled_panel_page(display, page);
+        std::memcpy(page_buf.data() + 1, bytes.data(), bytes.size());
+        if (i2c_master_transmit(dev_, page_buf.data(), page_buf.size(), i2c_timeout_ms) != ESP_OK) {
+            return;
+        }
     }
 }
 

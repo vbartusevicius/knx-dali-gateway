@@ -254,9 +254,9 @@ def build(gnd, *, horizontal_storage=False, smd_storage=False, terminal=True, in
 
     # --- X1: 16 MHz crystal (Table 6, mandatory, ≤50 ppm) ---
     x1 = part("Device", "Crystal", "16MHz", XTAL5032,
-              src(mpn="TAXM16M2QLFCDT1T", mfr="TAITIEN", lcsc="C122519",
-                  source="NCN5130 Table 6 X1 16MHz ≤50ppm; TAITIEN TAXM16M2QLFCDT1T 5032-2P, CL 20pF, "
-                         "ESR 40 Ohm, ±20ppm (+±30ppm over temperature)"))
+              src(mpn="TAXM16M2QLFCDT1T", mfr="Yajingxin", lcsc="C122519",
+                  source="NCN5130 Table 6 X1 16MHz ≤50ppm; Yajingxin TAXM16M2QLFCDT1T 5032-2P, CL 20pF, "
+                         "ESR 40 Ohm, ±30ppm at 25C, ±20ppm over temperature, ageing ±5ppm/year"))
     x1.fields["Place"] = "ncn_top"
     x1[1] += xtal1
     xtal1 += u1["XTAL1"]
@@ -330,9 +330,9 @@ def buck_5v(gnd, vfilt, v5_buck, sw):
     c_bst[1] += u2["BST"]
     c_bst[2] += sw
     sw += u2["SW"]
-    # L3: 4.7uH shielded, I_sat >= 1.2A, 4x4mm (Sunna SMNR4012-4R7MT)
+    # L3: 4.7uH shielded, I_sat >= 1.2A, 4x4mm (SXN SMNR4012-4R7MT)
     l3 = part("Device", "L", "4.7uH", "Inductor_SMD:L_APV_ANR4012",
-              src(mpn="SMNR4012-4R7MT", mfr="Sunna", lcsc="C135248",
+              src(mpn="SMNR4012-4R7MT", mfr="SXN", lcsc="C135248",
                   source="SCT2400 datasheet; 4.7uH 1.15A sat shielded 4x4mm"))
     l3.fields["Place"] = "buck5v"
     l3[1] += sw

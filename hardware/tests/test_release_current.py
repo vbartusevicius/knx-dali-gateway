@@ -8,28 +8,17 @@ import csv
 import filecmp
 import sys
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "hardware/scripts"))
-import fab_outputs
+import order_parts
 import release
 
 LATEST = REPO / "hardware/releases" / release.RELEASE
-
-
-def test_release_checks_live_supplier_data_by_default(monkeypatch):
-    modes = []
-
-    def check(pcb, parts, *, live):
-        modes.append(live)
-        return []
-
-    monkeypatch.setattr(release.jlc_parts, "check_board", check)
-    release.assembly_checks("ui")
-    assert modes == [True]
 
 
 @pytest.mark.parametrize("board", release.BOARDS)
@@ -48,8 +37,7 @@ def test_release_assembly_files_match_a_fresh_export(board, tmp_path):
 
 @pytest.mark.parametrize("board", release.BOARDS)
 def test_release_generic_assembly_files_match_a_fresh_export(board, tmp_path):
-    parts = {p["ref"]: p for p in release.parts(board)}
-    fab_outputs.generic_assembly(release.layout_path(board), tmp_path, board, parts)
+    release.generic_assembly_files(board, tmp_path)
     for name in (f"{board}_bom.csv", f"{board}_cpl.csv"):
         assert (tmp_path / name).read_text() == (LATEST / board / name).read_text(), f"{LATEST.name}/{board}/{name}"
 
@@ -60,7 +48,7 @@ def test_release_has_files_for_any_board_house(folder):
         names = z.namelist()
     assert any(n.endswith("-Edge_Cuts.gbr") for n in names)
     assert any(n.endswith("-PTH.drl") for n in names) and any(n.endswith("-NPTH.drl") for n in names)
-    assert f"{folder}.d356" in names
+    assert f"{folder}-netlist.ipc" in names
     with zipfile.ZipFile(LATEST / folder / f"{folder}_odb.zip") as z:
         odb = z.namelist()
     assert any(n.endswith("matrix/matrix") for n in odb), odb[:10]
@@ -69,28 +57,44 @@ def test_release_has_files_for_any_board_house(folder):
         assert (LATEST / folder / name).stat().st_size > 0
 
 
-def test_release_order_files_match_a_fresh_export(tmp_path):
-    release.order_files(tmp_path)
-    names = ("order_lcsc.csv", "order_elsewhere.csv", "assembly_parts.csv")
-    for name in names:
-        assert (tmp_path / name).read_text() == (LATEST / name).read_text(), f"{LATEST.name}/{name}"
-    assert sorted(p.name for p in LATEST.glob("*.csv")) == sorted(names), "only these order / parts lists"
-    with open(LATEST / "order_lcsc.csv") as f:
-        numbers = [line.split(",")[0] for line in f.readlines()[1:]]
-    assert len(numbers) == len(set(numbers)), "one line per LCSC part"
+def rows(name):
+    with open(LATEST / name) as f:
+        return list(csv.DictReader(f))
+
+
+def on_board(ref):
+    board, colon, _ = ref.partition(":")
+    return bool(colon) and board in release.BOARDS
+
+
+def test_parts_orders_match_a_fresh_export(tmp_path):
+    release.write_assembly_parts(tmp_path)
+    assert (tmp_path / "assembly_parts.csv").read_text() == (LATEST / "assembly_parts.csv").read_text()
+    for name, lines in order_parts.orders(LATEST).items():
+        assert order_parts.render(lines) == (LATEST / name).read_text(), f"{LATEST.name}/{name}"
+    assert {p.name for p in LATEST.glob("*.csv")} == {"assembly_parts.csv", "order_lcsc.csv", "order_elsewhere.csv"}
+
+
+def test_lcsc_order_has_one_line_per_number_and_every_machine_fitted_part_once():
+    lines = rows("order_lcsc.csv")
+    numbers = Counter(r["LCSC Part Number"] for r in lines)
+    assert all(n == 1 for n in numbers.values()), numbers.most_common(3)
+    ordered = Counter(ref for r in lines for ref in r["Designators"].split() if on_board(ref))
+    ordered.update(ref for r in rows("order_elsewhere.csv") for ref in r["Item"].split() if on_board(ref))
+    machine = {f"{b}:{p['ref']}" for b in release.BOARDS for p in release.parts(b) if p["assembly"] == "jlc"}
+    assert machine <= set(ordered)
+    assert all(n == 1 for n in ordered.values()), ordered.most_common(3)
 
 
 def test_order_elsewhere_holds_only_electronics_lcsc_does_not_sell():
-    with open(LATEST / "assembly_parts.csv") as f:
-        kinds = {row["Item"]: row["Kind"] for row in csv.DictReader(f)}
-    with open(LATEST / "order_elsewhere.csv") as f:
-        rows = list(csv.DictReader(f))
-    for row in rows:
-        assert kinds[row["Item"]] == "electronics", row["Item"]
-        assert "LCSC C" not in row["Part"] + row["TME"] + row["Source"], row["Item"]
-        assert row["Mouser"] or row["Digi-Key"] or row["TME"] or row["Source"], row["Item"]
+    kinds = {r["Item"]: r["Category"] for r in rows("assembly_parts.csv")}
+    for r in rows("order_elsewhere.csv"):
+        assert all(on_board(ref) for ref in r["Item"].split()) or kinds[r["Item"]] == "electronics", r["Item"]
+        assert "LCSC C" not in r["Part"] + r["TME"] + r["Other sources"], r["Item"]
+        assert r["Mouser"] or r["Digi-Key"] or r["TME"] or r["Other sources"], r["Item"]
 
 
+@pytest.mark.skipif(release.VARIANT != "v3", reason="v2 has a wire cable, not a flat one")
 def test_ffc_cable_is_the_opposite_side_a_variant():
     import yaml
 

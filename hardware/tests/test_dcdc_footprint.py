@@ -7,7 +7,7 @@ Reads the .kicad_mod file directly (no KiCad needed) and checks:
 - Courtyard dimensions match body + 0.25mm
 """
 
-import math
+import itertools
 import re
 from pathlib import Path
 
@@ -177,7 +177,7 @@ def test_ta7788_land_pattern_doc1320():
     # pitch 2.00 mm down each column
     for col in ([1, 2, 3, 4], [5, 6, 7, 8]):
         ys = sorted(pads[p][1] for p in col)
-        for a, b in zip(ys, ys[1:]):
+        for a, b in itertools.pairwise(ys):
             assert abs(b - a - 2.00) < 0.02, f"pitch {b - a} != 2.00 mm"
 
 
@@ -301,17 +301,8 @@ def test_ws2812b_mini_land_pattern():
                   text, re.DOTALL)
     assert m, "F.Fab fp_poly not found"
     pts = [(float(x), float(y)) for x, y in re.findall(r'\(xy ([\d.\-]+) ([\d.\-]+)\)', m.group(1))]
-    # The chamfer corner is the one with both |x|<1.75 and |y|<1.75 (the cut vertex)
-    cut_pts = [(x, y) for x, y in pts if abs(x) < 1.75 and abs(y) < 1.75]
-    assert cut_pts, f"F.Fab has no chamfer vertex (cut corner): {pts}"
-    cx, cy = cut_pts[0]
-    # Chamfer at pin 3 corner: cut vertex near (0.95, 1.75), closest to pad 3
-    pad3 = expected["3"]
-    dist_to_3 = ((cx - pad3[0]) ** 2 + (cy - pad3[1]) ** 2) ** 0.5
-    pad4 = expected["4"]
-    dist_to_4 = ((cx - pad4[0]) ** 2 + (cy - pad4[1]) ** 2) ** 0.5
-    assert dist_to_3 < dist_to_4, \
-        f"F.Fab chamfer nearest pad 4, not pad 3: cut={cut_pts[0]}, d3={dist_to_3:.2f}, d4={dist_to_4:.2f}"
+    assert set(itertools.product((-1.75, 1.75), repeat=2)) - set(pts) == {(1.75, 1.75)}, \
+        f"F.Fab must be cut at pin 3's corner only: {pts}"
 
 
 def test_oled_fpc_hotbar():
@@ -320,7 +311,7 @@ def test_oled_fpc_hotbar():
     pads = _fp_pads("OLED_FPC_14P_P0.62mm_Hotbar.kicad_mod")
     xs = sorted(pads[str(i)][0] for i in range(1, 15))
     assert abs((xs[-1] - xs[0]) - 8.06) < 0.02, f"span {xs[-1]-xs[0]}"
-    for a, b in zip(xs, xs[1:]):
+    for a, b in itertools.pairwise(xs):
         assert abs(b - a - 0.62) < 0.02, f"pitch {b-a}"
 
 

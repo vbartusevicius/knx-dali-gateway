@@ -42,7 +42,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import lm5180_cycle as cyc  # noqa: E402
+import lm5180_cycle as cyc
 
 
 def test_engine_constants_match_circuit():
@@ -83,8 +83,8 @@ def test_engine_vs_ti_reference_design():
     NPS 3:1 (Coilcraft YA8779-BL / Wuerth 750317605), rated 1 A at 24 V,
     DCM waveform at 48 V / 1 A (Fig 4).  The engine must reproduce the
     1 A capability and the regulated 5.0 V within 10 %."""
-    ti = dict(lp=30e-6, nps=3.0, plateau_tgt=3.0 * 5.5, vout_set=5.0,
-              vd=0.5, eta=0.86, r_pre=-1, isat=2.0, t_end=8e-3)
+    ti = {"lp": 30e-6, "nps": 3.0, "plateau_tgt": 3.0 * 5.5, "vout_set": 5.0,
+              "vd": 0.5, "eta": 0.86, "r_pre": -1, "isat": 2.0, "t_end": 8e-3}
     # point 1: 24 V, rated 1 A -> regulated 5 V
     r = cyc.run(cyc.Corner(vin=24.0, rload=5.0 / 1.0, **ti))
     assert abs(r.viso_avg - 5.0) / 5.0 < 0.10, \
@@ -120,7 +120,7 @@ def test_bcm_regulation(vin, rload, label):
         f"Ipk {r.ipk_max:.2f} A exceeds the typ 1.5 A limit"
     if rload:
         iout = 17.0 / rload
-        ipk_ss, f_ss = cyc.steady_ipk(vin, iout)
+        ipk_ss, _f_ss = cyc.steady_ipk(vin, iout)
         assert ipk_ss < 1.4, \
             f"VIN {vin} {label}: steady Ipk {ipk_ss:.2f} A vs T1 Isat 1.4 A"
 

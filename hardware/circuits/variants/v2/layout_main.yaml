@@ -76,6 +76,10 @@ heights:
   L1: 4.5
   Q1: 2.4
 
+placement:   # part height the case leaves room for, mm
+  front_max_height: 10.5   # 11.0 mm to the interface board; terminals and KNX plug reach their openings
+  back_max_height: 12.8    # 14.8 mm to the floor
+
 parts:
   J1:  { x: 20.5,  y: 7.25,  rot: 0,   block: knx_in, locked: true }
   J2:  { x: 12.0,  y: 74.75, rot: 180, block: aux_in, locked: true }
@@ -130,9 +134,9 @@ parts:
   R13: { x: 23.5, y: 64.7, rot: 0,  side: back, block: dali_limit }
   C17: { x: 23.5, y: 67.15, rot: 0,  side: back, block: dali_tx }
   # 3 W AUX-to-core converter (TRN 3-2411, 7.7 mm thick) on the back, standing
-  # between the interface socket tails (y 28.4) and the REC3 body (y 38.2):
+  # between the interface socket tails (y 28.4) and the REM3 body (y 38.2):
   # pins 1/2 in the AUX island, pins 3/5 in SELV-KNX, 2.8 mm apart, so the AUX
-  # tracks leave upwards and the KNX tracks downwards; TPS2121 mux on the front
+  # tracks leave upwards and the KNX tracks downwards; AUX/KNX switch-over on the front
   U9:  { x: 2.6,   y: 33.6,  rot: 0,   side: back, block: aux_core, locked: true }
   C20: { x: 4.25, y: 36.4, rot: 90,   block: aux_core }
   C21: { x: 27.3, y: 16.3, rot: 270,   block: aux_core }

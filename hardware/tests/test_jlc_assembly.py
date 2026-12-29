@@ -197,7 +197,7 @@ def test_pinout_check_catches_a_wrong_net():
 def test_diode_pins_named_by_polarity_sign_match_k_and_a():
     """EasyEDA symbols name some diode pins '-' (cathode) and '+' (anode), e.g. B5819W C8598."""
     assert jp.canonical_pin("D11", "-") == "K" and jp.canonical_pin("D11", "+") == "A"
-    assert jp.canonical_pin("U1", "+") == "+"
+    assert jp.canonical_pin("U1", "+") == "IN+"
 
 
 def test_no_bom_part_needs_a_board_cutout_our_footprint_lacks():

@@ -58,7 +58,7 @@ PAD_DOMAIN_MARGIN_MM = 0.10
 PLANE_NETS = {"GND", "GNDA", "GNDD"}
 SUPPLY_RAILS = {"+3V3", "+3V3_1", "+3V3_TRX", "+5V", "+5V_BUCK", "+5V_AUX",
                 "VFILT", "AUX_P", "DALI_ISO15V", "DA_P"}
-CRITICAL_NETS = {"KNX_P_PROT", "CCP", "CAV", "CEQ1", "CEQ2", "VSW1", "VDD1M", "XTAL1", "XTAL2",
+CRITICAL_NETS = {"KNX_P_PROT", "CCP", "CAV", "CEQ1", "CEQ2", "VSW1", "DC1_MON", "XTAL1", "XTAL2",
                  "SW", "BUCK5_SW", "+5V_XIAO", "CORE_PFET_G", "CORE_AUX_GOOD",
                  "DALI_GATE", "DALI_GATE_SW", "DALI_SENSE", "RX_LIM_IN", "TX0"}
 

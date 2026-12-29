@@ -47,13 +47,13 @@ def load_bom(board: str) -> dict[str, dict[str, str]]:
     by_ref: dict[str, dict[str, str]] = {}
     with open(bom_path, newline="") as f:
         for row in csv.DictReader(f):
-            for ref in (r.strip() for r in row["Designator"].split(",") if r.strip()):
+            for ref in (r.strip() for r in row["Designators"].split(",") if r.strip()):
                 by_ref[ref] = {
                     "value": row["Value"].strip(),
-                    "footprint": row["Footprint"].strip(),
-                    "mpn": row["Manufacturer Part Number"].strip(),
-                    "lcsc": row["LCSC Part #"].strip(),
-                    "mount": row["Mount"].strip(),
+                    "footprint": row["Package"].strip(),
+                    "mpn": row["MPN"].strip(),
+                    "lcsc": row["LCSC"].strip(),
+                    "mount": row["Type"].strip(),
                 }
     return by_ref
 
@@ -384,7 +384,13 @@ def test_independent_mpn_pin_roles(assembly):
                     assert any("5V6" in v and o == "DA_P" for _, v, o in two_pin_other(two_pins, nets["1"], "D"))
                 elif nets["6"] == "KNX_SAVEB":  # NCN SAVEB -> SYS opto (U4)
                     assert nets["3"] == "NCN_SAVEB" and nets["4"] == "GND"
-                    assert any(v.startswith("330R") and o == "+3V3_TRX" for _, v, o in two_pin_other(two_pins, nets["1"], "R"))
+                    # NCN5130 SAVEB sinks at most 4 mA: (3.3 V - 1.2 V) / 680R = 3.1 mA
+                    assert any(v.startswith("680R") and o == "+3V3_TRX" for _, v, o in two_pin_other(two_pins, nets["1"], "R"))
+                elif VARIANT == "v2":  # DALI supply-off CTRL opto
+                    assert nets["3"] == "GND"
+                    assert any(v.startswith("330R") and o == "DALI_SUPPLY_OFF" for _, v, o in two_pin_other(two_pins, nets["1"], "R"))
+                    assert any(v.startswith("10k") and o == "AUX_P" for _, v, o in two_pin_other(two_pins, nets["6"], "R"))
+                    assert any("5V6" in v and o == "GNDA" for _, v, o in two_pin_other(two_pins, nets["4"], "D"))
                 else:  # v3 SRC/hiccup opto: A via 4k7 to DALI_ISO16V, K to
                     # DALI_TRIP_K (ATL431 trip), E=GND, C discharges DALI_EN
                     assert nets["3"] == "DALI_TRIP_K"
@@ -645,9 +651,8 @@ def test_diode_and_cap_dc_bias_and_silkscreen_cathode_marks(assembly):
                 # Unidirectional TVS & Zeners: Cathode (pad 1) at positive clamped rail, Anode (pad 2) at return/LED
                 k_net, a_net = nets["1"], nets["2"]
                 if mpn == "SMAJ33A":
-                    # v3: unidirectional TVS clamps the mandatory +24 V field
-                    # input to SYS GND (v2 clamped AUX_P/GNDA)
-                    assert (k_net, a_net) == ("+24V", "GND")
+                    # clamps the 24 V field input to its own ground
+                    assert (k_net, a_net) == (("+24V", "GND") if VARIANT == "v3" else ("AUX_P", "GNDA"))
                 elif mpn == "SMAJ24A":
                     assert (k_net, a_net) == ("DA_P", "GNDD")
                 elif mpn == "MMSZ12T1G":
@@ -742,5 +747,5 @@ def test_released_ws2812b_chirality_and_nets(variant, board, pcb_path):
     by_ref = {fp.GetReference(): pad_nets_of(fp) for fp in leds}
     refs = sorted(by_ref, key=lambda ref: int(ref[1:]))
     assert len(refs) == 3, f"{variant}/{board}: {refs}"
-    for source, sink in zip(refs, refs[1:]):
+    for source, sink in itertools.pairwise(refs):
         assert by_ref[source]["2"] and by_ref[source]["2"] == by_ref[sink]["4"], f"{variant}/{board}: {source}.2 -> {sink}.4 broken"

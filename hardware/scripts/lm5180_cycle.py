@@ -190,7 +190,7 @@ def run(c: Corner) -> Result:
 
         # ---- demag: charge delivered to output ----
         l = l_eff(ipk)
-        is2_pk = ipk * nps
+        ipk * nps
         toff = l * ipk / (nps * (vo + vd))           # BCM demagnetisation
         e_in = 0.5 * l * ipk * ipk * eta             # magnetising energy out
         q_out = e_in / max(vo + vd, 1.0)

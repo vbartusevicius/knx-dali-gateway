@@ -50,7 +50,8 @@
   part: Cixi Kefa KF127S-5.08-5P (LCSC C2974927)
   description: '5-pole 5.08 mm vertical THT screw terminal (300 V / 15 A class): seen
     from the front = +24V, 0V, NC spare, DA1, DA2 (pad 5=+24V, 4=0V, 3=NC, 2=DA1,
-    1=DA2); solder onto main J3 and trim leads to <= 1.5 mm'
+    1=DA2); solder onto main J3 with the square wire openings towards the board edge
+    and the round screw openings towards T1, and trim leads to <= 1.5 mm'
   mouser: '-'
   digikey: '-'
   tme: '-'
@@ -72,7 +73,7 @@
     (main J1)
   mouser: 651-1574300
   digikey: 277-1574300-ND
-  tme: WAGO 243-211
+  tme: ''
   source: Phoenix Contact / Digi-Key / Mouser / WAGO
 - item: OLED display (14-pin 0.62 mm solder FPC)
   qty: 1
@@ -85,7 +86,7 @@
   mouser: '-'
   digikey: '-'
   tme: '-'
-  source: AliExpress (1005003749452625) / Panelook / JLX
+  source: AliExpress (1005003749452625 option OLED Bare or 1005012822182995 option White 14Pin Solder; flex marked NFP1312-34A or NFP1312-15AY) / Panelook / JLX
 - item: OLED backing foam
   qty: 1
   kind: utility
@@ -112,11 +113,12 @@
 - item: Main-to-UI FFC cable
   qty: 1
   kind: electronics
-  part: "Wuerth WR-FFC 687708050002 (8-pin 0.5 mm Type 2 opposite-side, 50 mm; exact\
-    \ order part) \u2014 alts: DEALON FC-0.5A-8P-50mm / Molex 15166-0076 / GCT 05-08-D-0050-A\
+  part: "DEALON FC-0.5A-8P-50mm (LCSC C5242661; 8-pin 0.5 mm opposite-side, 50 mm)\
+    \ \u2014 alts: Wuerth WR-FFC 687708050002 (Type 2) / Molex 15166-0076 / GCT 05-08-D-0050-A\
     \ / SHOU HAN FFC-0.5-8P-50mm-B"
   description: 8-pin 0.5 mm opposite-side-contact (1:1 pin-to-pin between these dual-contact
-    connectors) FFC, 50 mm (0.3 mm insert thickness); main J4 <-> ui J1
+    connectors) FFC, 50 mm (0.3 mm insert thickness), fitted without a twist; measure
+    pin 1 to pin 1 before power-on; main J4 <-> ui J1
   mouser: 710-687708050002 (or 538-15166-0076)
   digikey: '732-3577-ND (stocked alt: GCT 2073-05-08-D-0050-A-4-06-4-T-ND)'
   tme: 05-08-D-0050-A (LCSC C5242661 / alt C42416274)

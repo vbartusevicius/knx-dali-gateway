@@ -175,3 +175,15 @@ derived:
       SELV-KNX:
       - '*'
 # --- END GENERATED ---
+tooling:
+  panel:   # interface above ui, beside main: the panel fits JLCPCB's 100 x 100 mm price tier and main is held on two sides
+    frame: [79.0, 90.5]
+    positions: { main: [7.0, 7.0], interface: [40.5, 7.0], ui: [40.5, 36.5] }
+    tabs:
+      - { board: main, side: left, to: frame, between: [7.0, 83.5], count: 3 }
+      - { board: main, side: right, to: ui, between: [38.5, 57.5], count: 1 }
+      - { board: main, side: right, to: ui, between: [62.5, 77.0], count: 1 }
+      - { board: interface, side: top, to: frame, between: [40.5, 52.5], count: 1 }
+      - { board: interface, side: right, to: frame, between: [16.0, 34.5], count: 1 }
+      - { board: interface, side: bottom, to: ui, between: [56.5, 72.0], count: 1 }
+      - { board: ui, side: right, to: frame, between: [36.5, 77.0], count: 2 }

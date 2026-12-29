@@ -70,13 +70,21 @@ def test_shoulder_openings_clear(solids):
     assert not blocked
 
 
-def test_dali_screwdriver_holes_clear_right_wall(solids):
-    if ef.VARIANT not in ("v3", "v4"):
-        return
-    j3 = next(b for b in ef.part_boxes("body") if (b["board"], b["ref"]) == ("main", "J3"))
-    for h in ef.terminal_holes()["FIELD"]:
-        xs = [j3["x1"] + 0.1 + (ef.WIDTH / 2 + 1 - (j3["x1"] + 0.1)) * i / 30 for i in range(31)]
-        assert not any(solid_at(solids, x, h["y"], h["z"]) for x in xs), h
+SCREWDRIVER_SHAFT = 3.0
+WIRE_WITH_INSULATION = 3.0
+
+
+@pytest.mark.skipif(ef.VARIANT not in ("v3", "v4"), reason="only v3/v4 have the angled field terminal")
+@pytest.mark.parametrize(("kind", "diameter"), [("screw", SCREWDRIVER_SHAFT), ("wire", WIRE_WITH_INSULATION)])
+@pytest.mark.parametrize("deviation", [-1, 0, 1])
+def test_field_terminal_is_reached_straight_along_its_own_axis(solids, kind, diameter, deviation):
+    height = ef.FIELD_TERMINAL["nominal_height"] + deviation * ef.FIELD_TERMINAL["height_tolerance"]
+    for axis in ef.field_axes(kind, height):
+        (x, y), (dx, dy) = axis.start, axis.direction
+        tool = cq.Solid.makeCylinder(diameter / 2, 25, cq.Vector(x + 0.5 * dx, y + 0.5 * dy, axis.z),
+                                     cq.Vector(dx, dy, 0))
+        blocked = sum(tool.intersect(s).Volume() for s in solids)
+        assert blocked < 1e-3, f"J3 pin {axis.pin}: {blocked:.2f} mm3 of the case is in the way"
 
 
 def test_terminal_faces_open_in_the_top_wall(solids):
@@ -90,7 +98,7 @@ def test_terminal_faces_open_in_the_top_wall(solids):
 @pytest.mark.skipif(ef.VARIANT in ("v3", "v4"), reason="v3 has no JP1 service jumper")
 def test_jp1_stays_covered(solids):
     jp1 = ef.components("main")["JP1"]
-    x, y, z = ef.board_point("main", jp1["x"], jp1["y"])
+    x, y, _z = ef.board_point("main", jp1["x"], jp1["y"])
     assert not clear_line(solids, x, y, be.MAIN_Z, be.TOTAL_D + 1, steps=200)
 
 
@@ -287,7 +295,8 @@ def test_field_terminal_has_four_holes_and_solid_wall_at_nc_pole(solids):
     assert pins == ["1", "2", "4", "5"], pins
     nc = ef.nc_pole_pos()
     assert nc is not None, "NC pole position not found"
-    _nx, ny, nz = nc
+    _nx, _ny, nz = nc
+    screw = ef.field_axes("screw")[0]
     # probe through the right-wall thickness (INNER_W/2 .. WIDTH/2);
     # every point within the wall material must be solid (no hole cut)
     x_inner = ef.WIDTH / 2 - be.WALL + 0.1
@@ -295,4 +304,4 @@ def test_field_terminal_has_four_holes_and_solid_wall_at_nc_pole(solids):
     steps = 8
     for i in range(steps + 1):
         x = x_inner + (x_outer - x_inner) * i / steps
-        assert solid_at(solids, x, ny, nz), (x, ny, nz)
+        assert solid_at(solids, x, screw.at_x(x), nz), (x, screw.at_x(x), nz)

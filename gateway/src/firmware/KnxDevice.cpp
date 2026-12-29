@@ -23,7 +23,7 @@ std::uint32_t now_ms() {
     return static_cast<std::uint32_t>(esp_timer_get_time() / 1000);
 }
 
-// 3-pixel SK6805-EC15 chain on D0/GPIO0: pixel 0 = D1 (STATUS), pixel 1 = D2
+// 3-pixel WS2812B-MINI-V6 chain on D0/GPIO0: pixel 0 = D1 (STATUS), pixel 1 = D2
 // (KNX), pixel 2 = D3 (DALI).
 led_strip_handle_t status_strip = nullptr;
 
@@ -265,7 +265,9 @@ device::KnxBusActions KnxDevice::poll_bus_supervisor(std::uint32_t now, bool all
     const bool saveb_high = gpio_get_level(board::ncn_saveb) != 0;
     const bool rx_pin_high = gpio_get_level(board::dali_rx) != 0;
     const bool bus_idle_high = board::dali_invert_rx ? !rx_pin_high : rx_pin_high;
-    const auto actions = bus_supervisor_.sample({.saveb_high = saveb_high}, now);
+    auto* const link = bau_.getDataLinkLayer();
+    const auto actions = bus_supervisor_.sample(
+        {.saveb_high = saveb_high, .link_connected = link != nullptr && link->isConnected()}, now);
 
     if (actions.flush_power_loss) {
         runtime_state().on_power_fail_saveb(now);
@@ -276,29 +278,25 @@ device::KnxBusActions KnxDevice::poll_bus_supervisor(std::uint32_t now, bool all
     } else if (actions.restore_uart) {
         ESP_LOGI(log_tag, "SAVEB restored: re-enabling KNX UART");
         platform_.set_isolated(false);
-        if (allow_link_reset) {
-            if (auto* link = bau_.getDataLinkLayer()) {
-                link->reset();
-            }
+        if (allow_link_reset && link != nullptr) {
+            link->reset();
         }
     }
 
     const auto net_cfg = runtime_state().network_config();
-    const auto supply = supply_ctl_.sample(
-        {
-            .bus_high = bus_idle_high,
-            .variant = static_cast<device::SupplyVariant>(net_cfg.hardware_variant),
-            .mode = net_cfg.internal_dali_psu_enabled ? device::SupplyMode::Auto
-                                                     : device::SupplyMode::ForceOff,
-            .allow_probe = supply_gate_.probe_allowed(now),
-            .reset_request = runtime_state().consume_psu_reset_request(),
-            .now_ms = now,
-        });
+    const auto supply = supply_ctl_.sample({
+        .bus_high = bus_idle_high,
+        .variant = static_cast<device::SupplyVariant>(net_cfg.hardware_variant),
+        .mode = net_cfg.internal_dali_psu_enabled ? device::SupplyMode::Auto : device::SupplyMode::ForceOff,
+        .allow_probe = supply_gate_.probe_allowed(now),
+        .reset_request = runtime_state().consume_psu_reset_request(),
+        .now_ms = now,
+    });
     apply_supply_pin(supply.pin);
     // ProbeOff must report "off": the rail is down for <=probe_off_ms and no
     // frame may start inside that window. Starting the probe itself is already
     // serialized by SupplyGate::probe_allowed() (busy count + ready).
-    supply_gate_.set_supply_on(supply.phase == device::SupplyPhase::Internal,
+    supply_gate_.set_supply_on(supply.bus_usable, supply.phase == device::SupplyPhase::Internal,
                                supply.settle_until_ms);
     dali_led_state_ = supply.led;
     runtime_state().set_dali_supply_state(static_cast<std::uint8_t>(supply.phase), supply.bus_powered,

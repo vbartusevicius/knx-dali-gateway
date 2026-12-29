@@ -13,12 +13,12 @@ from board_variant import BOARDS, layout_path, layout_plan
 
 
 def free_spot(pcb, fine_pitch=(), length=2.0, margin=0.8):
-    """Start of a horizontal segment inside the board that no pad or fine-pitch
-    neck-down courtyard comes near."""
+    """Start of a horizontal segment inside the board that no pad, track, via or
+    fine-pitch neck-down courtyard comes near."""
     box = pcb.GetBoardEdgesBoundingBox()
     for fp in pcb.Footprints():
         fp.BuildCourtyardCaches()
-    pads = [p.GetBoundingBox() for p in pcb.GetPads()] + [
+    obstacles = [item.GetBoundingBox() for item in (*pcb.GetPads(), *pcb.GetTracks())] + [
         fp.GetCourtyard(pcbnew.B_CrtYd if fp.IsFlipped() else pcbnew.F_CrtYd).BBox()
         for fp in pcb.Footprints() if fp.GetReference() in fine_pitch]
     step = pcbnew.FromMM(0.5)
@@ -27,9 +27,9 @@ def free_spot(pcb, fine_pitch=(), length=2.0, margin=0.8):
         for x in range(box.GetX() + grow, box.GetRight() - grow - pcbnew.FromMM(length), step):
             seg = pcbnew.BOX2I(pcbnew.VECTOR2I(x, y), pcbnew.VECTOR2L(pcbnew.FromMM(length), 0))
             seg.Inflate(grow)
-            if not any(seg.Intersects(p) for p in pads):
+            if not any(seg.Intersects(o) for o in obstacles):
                 return x, y
-    pytest.fail("no pad-free spot for the probe track")
+    pytest.fail("no free spot for the probe track")
 
 
 @pytest.mark.parametrize("board", BOARDS)

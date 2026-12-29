@@ -33,6 +33,7 @@ from enclosure_features import (
     HIDDEN_H,
     MIN_SKIN,
     PART_AIR,
+    PLUG_REFS_V3,
     SHOULDER_Z,
     SPEC,
     TOTAL_D,
@@ -42,6 +43,7 @@ from enclosure_features import (
     board_slab,
     button_holes,
     components,
+    field_axes,
     front_posts,
     horizontal_capacitor,
     knx_plug,
@@ -57,6 +59,7 @@ from enclosure_features import (
     screw_tabs,
     shoulder_of,
     standoffs,
+    tall_front_parts,
     terminal_holes,
     vertical_main,
     wire_entries,
@@ -82,7 +85,7 @@ STANDOFF_DIAMETER = 3.0
 LED_WINDOW = 2.2 if VARIANT == "v3" else 3.0
 BAFFLE_WALL = 0.6 if VARIANT == "v3" else 0.8   # >= 0.6 mm for a powder print; v3 tubes 3.4 mm OD at 4.1 mm pitch
 BUTTON_HOLE = 2.6 if VARIANT == "v3" else 4.0
-SCREW_HOLE = 2.8 if VARIANT == "v3" else 4.0
+SCREW_HOLE = 4.0   # v3: a 3.0 mm screwdriver or wire, plus the terminal's height tolerance
 CASE_SCREW = {"pilot": 2.2, "clearance": 2.8, "depth": 8.5, "z": BASE_TOP_Z - 2.0}
 SCREW_TAB = {"width": 4.0 if VARIANT == "v3" else 5.0, "depth": 8.5,
              "z0": 39.85 if VARIANT == "v3" else MAIN_Z + 2.0 + SPEC["checks"]["component_air_gap"]}
@@ -321,9 +324,6 @@ def knx_pin_centres(board="main", ref="J1"):
 PLUG_CLEARANCE = 0.3
 PLUG_KEY = {"depth": 1.4, "from_back": (1.0, 7.0)}
 BOARD_SUPPORT_GAP = 0.1
-# v3 has one mated plug: J1 (KNX red/black). The 5-pole field terminal J3 is a
-# fixed KF127S block, not a plug: its wires enter the top face directly.
-PLUG_REFS_V3 = ("J1",)
 
 
 def plug_pocket(ref):
@@ -456,25 +456,6 @@ def back_part_reliefs():
     return reliefs
 
 
-def tall_front_parts():
-    """Front-side parts of the vertical main board that reach closer than
-    PART_AIR to the right wall (the TMR converter, 11.2 +/- 0.5 mm), with
-    the outer x of the recess they need."""
-    if not vertical_main():
-        return []
-    wall_in = INNER_W / 2
-    found = []
-    for b in part_boxes():
-        comp = components(b["board"]).get(b["ref"]) if b["board"] == "main" else None
-        if comp is None or comp["side"] != "front" or b["x1"] <= wall_in - PART_AIR or b["ref"] in PLUG_REFS_V3:
-            continue
-        x1 = b["x1"] + PART_AIR
-        if x1 > WIDTH / 2 - MIN_SKIN:
-            raise ValueError(f"main {b['ref']} would leave less than {MIN_SKIN} mm of the right wall")
-        found.append((b, x1))
-    return found
-
-
 def front_part_reliefs():
     """Recesses in the base's right wall over tall front-side parts; the board
     slides in along +x, so a local recess suffices."""
@@ -556,6 +537,19 @@ def button_tab(ref, hole):
     return [slot, thin], [plunger, bump]
 
 
+def field_bore(axis):
+    """Way through the case for a screwdriver or a wire into one pole of J3."""
+    return cq.Solid.makeCylinder(SCREW_HOLE / 2, 2 * WIDTH, cq.Vector(*axis.start, axis.z),
+                                 cq.Vector(*axis.direction, 0))
+
+
+def field_screw_holes_y():
+    """(lowest, highest) y of the J3 screwdriver holes on the outer right face."""
+    axis = field_axes("screw")[0]
+    half = SCREW_HOLE / 2 / axis.direction[0]
+    return axis.at_x(WIDTH / 2) - half, axis.at_x(WIDTH / 2) + half
+
+
 def build_base():
     shell = box(-WIDTH / 2, WIDTH / 2, 0, HIDDEN_H, 0, BASE_TOP_Z).cut(
         box(-INNER_W / 2, INNER_W / 2, WALL, HIDDEN_H - WALL, WALL, BASE_TOP_Z + 1))
@@ -581,14 +575,8 @@ def build_base():
         for vx in (-2.2, 0.0, 2.2):
             base = base.cut(box(vx - 0.45, vx + 0.45, -0.1, WALL + 0.1, 7.5, 12.5))
             base = base.cut(box(vx - 0.45, vx + 0.45, HIDDEN_H - WALL - 0.1, HIDDEN_H + 0.1, 7.5, 12.5))
-        # Right-wall (+X) screwdriver-access holes for J3 (Kefa KF127S-5.08-5P,
-        # M2.5 screws, 5.08 mm pitch; wire entry is the top face)
-        for hole in terminal_holes()["FIELD"]:
-            base = base.cut(
-                cq.Workplane("YZ", origin=(INNER_W / 2 - 1, hole["y"], hole["z"]))
-                .circle(SCREW_HOLE / 2).extrude(WALL + 2)
-            )
-
+        for axis in field_axes("screw") + field_axes("wire"):
+            base = base.cut(field_bore(axis))
     else:
         x0, x1, _ = knx_pocket_walls()
         base = base.cut(box(x0 - 0.05, min(x1 + 0.05, INNER_W / 2), -1, WALL + 1, MAIN_Z + 2.8, BASE_TOP_Z + 1))
@@ -731,7 +719,10 @@ def build_cover():
         cover = cover.union(body)
     for slot, tongue in snap_geometry():
         cover = cover.cut(slot).union(tongue)
-    if VARIANT != "v3":
+    if VARIANT == "v3":
+        for axis in field_axes("screw"):
+            cover = cover.cut(field_bore(axis))
+    else:
         # Pocket hanging from the bottom shoulder around the KNX plug, which
         # sits on its PST strip (no floor in between); open to the front and
         # the bottom, with a slot for the butterfly key on the +x wall.

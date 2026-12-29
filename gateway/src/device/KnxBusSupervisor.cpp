@@ -31,12 +31,16 @@ KnxBusActions KnxBusSupervisor::sample(const KnxBusInputs& inputs, std::uint32_t
             isolated_ = false;
             restore_tracking_ = false;
             out.restore_uart = true;
-            out.power_restored = true;
         }
     }
 
+    if (link_was_connected_ && !inputs.link_connected && !isolated_) {
+        out.flush_power_loss = true;
+    }
+    link_was_connected_ = inputs.link_connected;
+
     out.uart_isolated = isolated_;
-    out.knx_bus_ok = !isolated_;
+    out.knx_bus_ok = !isolated_ && inputs.link_connected;
     return out;
 }
 

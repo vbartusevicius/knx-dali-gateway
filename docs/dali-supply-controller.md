@@ -14,8 +14,8 @@ level that is *off* on the candidate variant — a wrong guess can never energis
 supply into an already-powered bus.
 
 - Boot, pin released, bus **low** ≥ 32 ms: only possible on v3 (v2's REM3 defaults
-  ON with an open CTRL). Probe HIGH (v3-on / v2-off) then LOW (v2-on / v3-off),
-  150 ms each; the level that raises the bus resolves the variant. Neither → SHORT
+  ON with an open CTRL). Drive HIGH for 3 s (v3-on / v2-off), then LOW for 150 ms
+  (v2-on / v3-off); the level that raises the bus resolves the variant. Neither → SHORT
   (resolved v3: `DriveHigh`, which is OFF on a misdetected v2 — retries stay safe).
 - Boot, pin released, bus **high**: v2 default-on rail *or* an external supply —
   indistinguishable and both same-polarity powered → `External`, pin stays released.
@@ -29,29 +29,32 @@ supply into an already-powered bus.
         ┌───────────────────────────────────────────────┐
         │                                               ▼
    OBSERVE ──low>32ms──► RESOLVE-H → RESOLVE-L ──► STARTUP ──bus high──► INTERNAL
-        ▲                    │(auto, 150 ms each)      │              │   │
+        ▲                    │(auto)                   │              │   │
         │                    └──── neither rises ──────┴── no high in │   │
-        │                                                   150 ms  │   │ bus low >80 ms
+        │                                          3 s / v2 150 ms  │   │ bus low >80 ms
         │                                                           ▼   ▼
         │                       EXTERNAL ◄── bus high ──── DECAY(100ms)► CLASSIFY
         │                          ▲                          │
         └── bus low >500ms ────────┴───────────────────── low ┴─► SHORT-BACKOFF
         (external lost)                                              │ 1/2/5/10/30 s
-        INTERNAL ──probe (≤10 ms off, only while bus quiet)──► high→EXTERNAL
-                                                                     low→STARTUP
 ```
 
 - `traffic_low_ms = 32 ms`: longer than any legal low (24-bit device frame
   ~10.4 ms + collision break ≥ 22·Te = 9.17 ms, IEC 62386-101) and far below
   the 80 ms short-trip.
-- `startup_ms = 150 ms` **(est.)**: the hardware doc gives no LM5180 start-up
-  figure; conservative for SS = 100 nF.
-- `probe_off_ms = 10 ms`: bound by `hardware/docs/v3-power-redesign.md` §6c
-  (C_ISO droop). Conservative vs the IEC 62386-101 bus power-down tolerance —
-  the exact IEC limit was not available to quote, so the probe is kept an
-  order of magnitude below any gear reset threshold.
+- `startup_v3_ms = 3000 ms`: C_EN (22 µF) charges through 180 kΩ for 1.3–1.9 s before
+  the LM5180 starts, then the bus ramps for up to 0.7 s under load.
+  `hardware/tests/test_circuit_physics.py` checks this against the fitted parts.
+- `startup_v2_ms = 150 ms` **(est.)**: REM3 released to bus high.
+- `probe_interval_ms = 0`: the periodic switch-off that looks for an external supply
+  added while ours runs is **off**. With few gear on the line the 100 µF output
+  capacitor holds the bus up longer than the 10 ms window, so the probe reports an
+  external supply that is not there; and on v3 every probe costs 1.5–2 s of bus power,
+  long enough for gear to go to its system failure level. An external supply is
+  therefore detected at start-up, or while running when its polarity is opposite.
+  **Switch the gateway off before connecting another DALI supply.**
 - `external_loss_ms = 500 ms`, `decay_ms = 100 ms` **(est.)**,
-  `gear_settle_ms = 600 ms` **(est.)**, probe period default 30 s.
+  `gear_settle_ms = 600 ms` **(est.)**.
 - Short retry back-off: 1, 2, 5, 10, 30 s then pinned at 30 s. **v2 keeps its
   legacy latch**: a resolved-v2 short stays OFF until an explicit reset.
 - No oscillation: every low-condition must persist past its threshold
@@ -61,7 +64,8 @@ supply into an already-powered bus.
 ## Coordination & reporting
 
 - `dali::bus::SupplyGate` (shared atomics) tells the DALI worker when frames
-  are allowed (`ready`: rail on + `gear_settle_ms` elapsed) and tells the
+  are allowed (`ready`: the bus is powered, by our rail or an external supply,
+  also with the internal supply forced off, + `gear_settle_ms` elapsed) and tells the
   controller when a probe is legal (no transaction, reply window or
   commissioning job in flight — `SupplyGate::Activity` wraps each job).
   Commands arriving while the bus is unpowered are answered `Timeout`;
@@ -78,9 +82,12 @@ supply into an already-powered bus.
 ## KNX bus at run time (v3)
 
 The NCN5130 sits behind ISO7721 (UART) + TLP383 (SAVEB), powered by the bus
-alone. A missing KNX bus drops SAVEB: `KnxBusSupervisor` isolates UART1 and
-flushes state; on return it debounces 50 ms, re-runs `setupUart` and resets
-the TP-UART link layer — no reboot, DALI and Wi-Fi keep running. Nothing in
+alone. While the bus voltage decays SAVEB pulses low: `KnxBusSupervisor`
+isolates UART1 and flushes state. Without power the NCN5130 cannot light the
+SAVEB optocoupler, so the line then reads high again; after 50 ms the
+supervisor re-runs `setupUart` and resets the TP-UART link layer. The bus
+counts as present only while the NCN5130 answers the stack's one-second state
+request (5 s timeout) — no reboot, DALI and Wi-Fi keep running. Nothing in
 firmware limits Wi-Fi when KNX is absent (v2's KNX-power Wi-Fi constraint was
 only a documented power budget, not code).
 

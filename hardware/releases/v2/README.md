@@ -1,12 +1,12 @@
 # KNX-DALI gateway hardware v2 (2 DIN, three boards)
 
-**Revision C (2026-10-22).** Changes against rev B (`59eea1f`): AUX-powered core (TRACO TMR 1-2411 U9 on the back of main, hand-fitted, plus TI TPS2121 U10 priority mux with the KNX buck as fallback; U4 and C4 moved); XIAO LM66100 U7 (UI) CE on VOUT (no USB back-feed); DALI TX clamp 2R, gate divider 4k7/10k, RX pull-up 4k7 (interface), buck EN 100k (main); cover screw tab centred between the terminals and lips notched at the terminal bodies. Rev B boards and prints: follow [`hardware/docs/rework-rev-c.md`](../../docs/rework-rev-c.md).
+**Revision C (2026-10-22).** Changes against rev B (`59eea1f`): AUX-powered core (TRACO TRN 3-2411 U9 on the back of main, hand-fitted, with the KNX buck as fallback; U4 and C4 moved); XIAO LM66100 U7 (UI) CE on VOUT (no USB back-feed); DALI TX clamp 2R, gate divider 4k7/10k, RX pull-up 4k7 (interface), buck EN 100k (main); cover screw tab centred between the terminals and lips notched at the terminal bodies. Rev B boards and prints: follow [`hardware/docs/rework-rev-c.md`](../../docs/rework-rev-c.md).
 
 **Hand-assembly revision (2026-11-11).** Every part is chosen for soldering with an iron:
 - **Passives:** all 0805 or larger. The one exception is v3's three NCN5130 bus caps (C1 47 nF, C2 100 nF, C3 220 nF), which are 0603 so the chip's left side stays routable.
-- **LEDs:** WS2812B-MINI-V3J with gull-wing legs (LCSC C22371519).
+- **LEDs:** WS2812B-MINI-V6, leads bent under the body (LCSC C52941386).
 - **Crystal:** 2-pad 5032.
-- **Core power path:** leaded parts (TLV803M U10, 2N7002 Q10, AO3401A Q9, B5819W D11) replace the VQFN TPS2121.
+- **Core power path:** leaded parts (TLV803M U10, 2N7002 Q10, AO3401A Q9, B5819W D11) select AUX or KNX power.
 - **Still fine-pitch:** the NCN5130 (QFN-40; no leaded KNX transceiver exists: hot plate or hot air) and the LM66100 (SC-70-6, leaded).
 - **Isolation:** DALI isolation is 5.5 mm (reinforced, IEC 60664-1 230 V OVC III PD2); SELV-AUX to SELV-KNX is 1 mm (functional).
 - **Buttons:** left = SCROLL (plain bump), right = RESET (X bump).
@@ -45,7 +45,7 @@ JST-SH jumper.
    every part. Glance at the placement preview for the bottom-side parts
    (main: C3, L1, R1-R3; interface: C1, D1, D2, J1, J2, R4, R5, R7; UI: C5,
    C7, J1); their rotation follows JLCPCB's documented bottom convention.
-   Pin 1 / polarity: optocouplers, transistors, the bridge's + corner, WS2812B-MINI-V3J
+   Pin 1 / polarity: optocouplers, transistors, the bridge's + corner, WS2812B-MINI-V6
    corner marks, diode bands.
 
 
@@ -56,7 +56,7 @@ Each board folder and `panel/` also holds fab-independent files:
 - `<board>_odb.zip`: ODB++ (copper, drills, outline, netlist, component
   placement). Aisler's preferred upload; PCBWay and Eurocircuits accept it.
 - `<board>_gerbers.zip`: Gerber X2 per layer, Excellon drills (plated and
-  non-plated) and `<board>.d356`, the IPC-D-356 netlist for the electrical test.
+  non-plated) and `<board>-netlist.ipc`, the IPC-D-356 netlist for the electrical test.
 - `<board>_bom.csv`: every part with value, footprint, manufacturer part number
   (LCSC number for reference), SMD/THT, and whether the assembler or you fit it.
 - `<board>_cpl.csv`: placement of the assembled parts in KiCad's coordinates
@@ -77,7 +77,7 @@ For one complete gateway (all boards and hand-fit parts), in this folder:
 - `order_elsewhere.csv`: the electronics LCSC does not sell (XIAO, REM3, converters, Phoenix pin
   strips and plugs, OLED, cable), with every Mouser / Digi-Key / TME number. A cell may list
   alternatives, e.g. `713-102010636 (or 713-113991254)`; buy one of them.
-- `assembly_parts.csv`: everything not placed by the assembler, with a **Kind** column:
+- `assembly_parts.csv`: everything not placed by the assembler, with a **Category** column:
   `electronics` (the hand-fit parts above), `utility` (screws, foam pad, lead trimming) and
   `printed` (case parts). Utility and printed items are not in the order files; get them locally.
 
@@ -165,7 +165,7 @@ pin map is unchanged, so the same firmware applies.
 - Every part on all three boards, hand-fitted ones included, checked against
   a supplier or manufacturer reference: JLCPCB's EasyEDA footprint must land
   pin for pin on ours and our symbol's pin names must match JLCPCB's symbol
-  (XIAO via Seeed's JLCPCB entry C9900124963, C4 via C165500); the REC3
+  (XIAO via Seeed's JLCPCB entry C9900124963, C4 via C165500); the REM3
   converter, Phoenix KNX pin strip and Winstar OLED are checked against the
   pinouts cited from their datasheets (`hardware/product/pinouts.yaml`).
   JLC-assembled parts also for manufacturer part, value, rating and live stock.

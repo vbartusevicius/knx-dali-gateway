@@ -110,9 +110,9 @@ flowchart LR
 
 <br>
 
-- **KNX side:** An onsemi `NCN5130` transceiver (TP1, 9-bit UART) charges a `470 µF` store; an `SCT2400` buck produces `5 V` with UVLO above the NCN5130 reset level.
+- **KNX side:** An onsemi `NCN5130` transceiver (TP1, 9-bit UART) charges a `470 µF` store; on v2 an `SGM61410` buck produces `5 V` with UVLO above the NCN5130 reset level.
 - **Core supply (v2):** AUX feeds an isolated TRACO converter (`SELV-AUX` -> `SELV-KNX`). A priority switch (`TLV803` + `2N7002` + `AO3401A`) prefers AUX and falls back cleanly through a `B5819W` Schottky to the KNX buck; a TI `LM66100` blocks USB backfeed. **(v3):** the mandatory `24 V` input (`J3` pin 5, via PTC + reverse-blocking diode + `SMAJ33A` TVS) feeds an `SCT2601` buck to `5 V`; there is no AUX input or `JP1` jumper.
-- **DALI supply:** v3: 24 V input feeds an LM5180 PSR flyback (Coilcraft TA7788-ALD, reinforced 8 mm) giving an isolated ~17 V rail with a `~166 mA` hardware limiter + hiccup — rated **max 160 mA for gear and input devices** (the 64-gear line is 128 mA). v2: AUX (PTC, TVS, reverse diode) feeds `REM3-2415S/A/CTRL`/`REC3-2415SRW/H2/A/CTRL` + `MJD45H11` linear limiter. Both firmware-switchable via `DALI_PSU_EN` (active-high on v3, legacy active-low `CTRL` opto on v2). The [`DaliSupplyController`](docs/dali-supply-controller.md) auto-detects the board variant and external supplies, trips shorts with back-off, and never enables the internal supply into a live bus.
+- **DALI supply:** v3: 24 V input feeds an LM5180 PSR flyback (Coilcraft TA7788-ALD, reinforced 8 mm) giving an isolated ~17 V rail with a `~166 mA` hardware limiter + hiccup — rated **max 160 mA for gear and input devices** (the 64-gear line is 128 mA). v2: AUX (PTC, TVS, reverse diode) feeds `REM3-2415S/A/CTRL` + `MJD45H11` linear limiter. Both firmware-switchable via `DALI_PSU_EN` (active-high on v3, legacy active-low `CTRL` opto on v2). The [`DaliSupplyController`](docs/dali-supply-controller.md) auto-detects the board variant and external supplies, trips shorts with back-off, and never enables the internal supply into a live bus.
 - **DALI transceiver:** MOSFET TX sink with bootstrap gate drive and `275–350 mA` fault clamp + zener/constant-current RX detector crossing a `5.5 mm` reinforced (IEC 60664-1 230 V OVC III) milled barrier through `TLP383` optocouplers.
 
 </details>

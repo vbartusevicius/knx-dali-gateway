@@ -279,7 +279,7 @@ void RuntimeState::update_knx_state(std::uint16_t ia, bool configured, bool prog
         power_loss_latched_ = false;
         log_.record(diagnostics::LogSource::Knx, diagnostics::LogSeverity::Info,
                     diagnostics::ErrorCode::KnxBusPowerRestored, diagnostics::no_address,
-                    "NCN5130 SAVEB released", now_ms);
+                    "KNX bus voltage and TP-UART link are back", now_ms);
     }
 
     device::DeviceStatus dev_st{};
@@ -316,7 +316,7 @@ void RuntimeState::on_power_fail_saveb(std::uint32_t now_ms) noexcept {
         power_loss_latched_ = true;
         log_.record(diagnostics::LogSource::Knx, diagnostics::LogSeverity::Critical,
                     diagnostics::ErrorCode::KnxBusPowerLoss, diagnostics::no_address,
-                    "NCN5130 SAVEB low (VFILT < 14V)", now_ms);
+                    "KNX bus lost (NCN5130 SAVEB low or no reply)", now_ms);
         (void)log_.flush_to_storage();
     }
     unlock();

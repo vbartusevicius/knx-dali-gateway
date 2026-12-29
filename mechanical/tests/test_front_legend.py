@@ -198,7 +198,9 @@ def base():
 def ink_points(label, n=12):
     mask = raster(label.path())
     ext = label.path().get_extents()
-    ys, xs = np.nonzero(opened(mask, fl.MIN_STROKE / 2))
+    ink = opened(mask, fl.MIN_STROKE / 2)
+    ink[1:-1, 1:-1] &= ink[:-2, 1:-1] & ink[2:, 1:-1] & ink[1:-1, :-2] & ink[1:-1, 2:]   # off the outline
+    ys, xs = np.nonzero(ink)
     pick = np.linspace(0, len(xs) - 1, n).astype(int)
     return [(ext.x0 - 0.5 + xs[i] * PIXEL, ext.y0 - 0.5 + ys[i] * PIXEL) for i in pick]
 
@@ -215,7 +217,7 @@ def test_connector_names_sit_on_the_right_side_next_to_their_connectors(side):
     assert by_text["KNX"].box()[1] > pocket["y1"], "KNX above its pocket"
     j3 = next(b for b in ef.part_boxes("body") if (b["board"], b["ref"]) == ("main", "J3"))
     by_pin = {h["pin"]: h["z"] for h in ef.terminal_holes()["FIELD"]}
-    hole_y_min = min(h["y"] for h in ef.terminal_holes()["FIELD"]) - be.SCREW_HOLE / 2
+    hole_y_min = be.field_screw_holes_y()[0]
     # J3 pin order mirrored 2026-12-26: 24V poles are pins 4-5, DALI pins 1-2.
     for text, pins in (("24V", ("4", "5")), ("DALI", ("1", "2"))):
         z, _ = fl.side_to_enc(by_text[text].x, by_text[text].y)

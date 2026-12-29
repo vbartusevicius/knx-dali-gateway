@@ -17,10 +17,64 @@ using gateway::device::SupplyPhase;
 using gateway::device::SupplyPin;
 using gateway::device::SupplyVariant;
 
-DaliSupplyInput in(bool bus_high, std::uint32_t now,
-                   SupplyVariant variant = SupplyVariant::V3,
+constexpr std::uint32_t v2_startup_ms = DaliSupplyConfig{}.startup_v2_ms;
+constexpr std::uint32_t v3_startup_ms = DaliSupplyConfig{}.startup_v3_ms;
+
+DaliSupplyInput in(bool bus_high, std::uint32_t now, SupplyVariant variant = SupplyVariant::V3,
                    SupplyMode mode = SupplyMode::Auto, bool allow_probe = false) {
     return {bus_high, variant, mode, allow_probe, false, now};
+}
+
+// The real v3 board: C_EN has to charge through 180k before the converter starts (1.3-1.9 s), any low level
+// empties it at once, and with only a few gear on the bus the 100 uF output capacitor holds the bus up after
+// switch-off.
+class LightlyLoadedV3Board {
+public:
+    bool bus_high(SupplyPin pin, std::uint32_t now_ms) noexcept {
+        if (pin != SupplyPin::DriveHigh) {
+            enabled_ = false;
+        } else if (!enabled_) {
+            enabled_ = true;
+            enabled_since_ms_ = now_ms;
+        }
+        if (enabled_ && now_ms - enabled_since_ms_ >= start_ms) {
+            running_ = true;
+            last_running_ms_ = now_ms;
+        } else {
+            running_ = false;
+        }
+        return running_ || (last_running_ms_ != 0 && now_ms - last_running_ms_ < hold_up_ms);
+    }
+
+private:
+    static constexpr std::uint32_t start_ms = 1'900;
+    static constexpr std::uint32_t hold_up_ms = 100;
+    bool enabled_ = false;
+    bool running_ = false;
+    std::uint32_t enabled_since_ms_ = 0;
+    std::uint32_t last_running_ms_ = 0;
+};
+
+void check_v3_board_starts_and_stays_on(SupplyVariant variant) {
+    DaliSupplyController ctl;
+    LightlyLoadedV3Board board;
+    SupplyPin pin = SupplyPin::Release;
+    for (std::uint32_t t = 0; t <= 120'000; t += 10) {
+        const auto out = ctl.sample(in(board.bus_high(pin, t), t, variant, SupplyMode::Auto, true));
+        pin = out.pin;
+        if (t >= 3'000) {
+            TEST_ASSERT_EQUAL(static_cast<int>(SupplyPhase::Internal), static_cast<int>(out.phase));
+        }
+    }
+    TEST_ASSERT_EQUAL_UINT32(0, ctl.short_trip_count());
+}
+
+void test_v3_board_starts_and_stays_on() {
+    check_v3_board_starts_and_stays_on(SupplyVariant::V3);
+}
+
+void test_v3_board_starts_and_stays_on_with_auto_variant() {
+    check_v3_board_starts_and_stays_on(SupplyVariant::Auto);
 }
 
 // v3: DriveHigh enables the LM5180. "Bus" models the rail behind the RX opto.
@@ -70,7 +124,7 @@ void test_v3_startup_timeout_goes_short_and_retries_with_backoff() {
     TEST_ASSERT_EQUAL(static_cast<int>(SupplyPhase::Startup), static_cast<int>(out.phase));
 
     // Bus never rises within startup_ms -> short, off, first retry in 1 s.
-    out = ctl.sample(in(false, 100 + 150));
+    out = ctl.sample(in(false, 100 + v3_startup_ms));
     TEST_ASSERT_EQUAL(static_cast<int>(SupplyPhase::ShortBackoff), static_cast<int>(out.phase));
     TEST_ASSERT_TRUE(out.just_short);
     TEST_ASSERT_EQUAL(static_cast<int>(SupplyPin::DriveLow), static_cast<int>(out.pin));
@@ -78,13 +132,13 @@ void test_v3_startup_timeout_goes_short_and_retries_with_backoff() {
     TEST_ASSERT_EQUAL_UINT32(1, ctl.short_trip_count());
 
     // Backoff steps 1,2,5 s: still waiting before each deadline.
-    out = ctl.sample(in(false, 100 + 150 + 999));
+    out = ctl.sample(in(false, 100 + v3_startup_ms + 999));
     TEST_ASSERT_EQUAL(static_cast<int>(SupplyPhase::ShortBackoff), static_cast<int>(out.phase));
     // Retry deadline met: Observe, then Startup on the next sample because
     // the bus has been continuously low.
-    out = ctl.sample(in(false, 100 + 150 + 1000));
+    out = ctl.sample(in(false, 100 + v3_startup_ms + 1000));
     TEST_ASSERT_EQUAL(static_cast<int>(SupplyPhase::Observe), static_cast<int>(out.phase));
-    out = ctl.sample(in(false, 100 + 150 + 1001));
+    out = ctl.sample(in(false, 100 + v3_startup_ms + 1001));
     TEST_ASSERT_EQUAL(static_cast<int>(SupplyPhase::Startup), static_cast<int>(out.phase));
 }
 
@@ -124,7 +178,9 @@ void test_v3_opposite_polarity_external_looks_like_short() {
 }
 
 void test_v3_same_polarity_external_added_is_found_by_probe() {
-    DaliSupplyController ctl;
+    DaliSupplyConfig cfg;
+    cfg.probe_interval_ms = 30'000;
+    DaliSupplyController ctl{cfg};
     ctl.sample(in(false, 0));
     ctl.sample(in(false, 60));
     auto out = ctl.sample(in(true, 120));  // Internal at t=120
@@ -149,7 +205,9 @@ void test_v3_same_polarity_external_added_is_found_by_probe() {
 }
 
 void test_v3_probe_without_external_returns_to_internal() {
-    DaliSupplyController ctl;
+    DaliSupplyConfig cfg;
+    cfg.probe_interval_ms = 30'000;
+    DaliSupplyController ctl{cfg};
     ctl.sample(in(false, 0));
     ctl.sample(in(false, 60));
     ctl.sample(in(true, 120));
@@ -217,10 +275,10 @@ void test_auto_resolves_v2() {
     TEST_ASSERT_EQUAL(static_cast<int>(SupplyPhase::ResolveHigh), static_cast<int>(out.phase));
 
     // v2 board: HIGH keeps the supply off; LOW turns the REM3 on.
-    out = ctl.sample(in(false, 60 + 150, SupplyVariant::Auto));
+    out = ctl.sample(in(false, 60 + v3_startup_ms, SupplyVariant::Auto));
     TEST_ASSERT_EQUAL(static_cast<int>(SupplyPhase::ResolveLow), static_cast<int>(out.phase));
     TEST_ASSERT_EQUAL(static_cast<int>(SupplyPin::DriveLow), static_cast<int>(out.pin));
-    out = ctl.sample(in(true, 60 + 170, SupplyVariant::Auto));
+    out = ctl.sample(in(true, 60 + v3_startup_ms + 20, SupplyVariant::Auto));
     TEST_ASSERT_EQUAL(static_cast<int>(SupplyPhase::Internal), static_cast<int>(out.phase));
     TEST_ASSERT_EQUAL(static_cast<int>(SupplyVariant::V2), static_cast<int>(out.resolved));
 }
@@ -242,9 +300,9 @@ void test_auto_neither_level_powers_bus_is_safe_short() {
     // Bus stays low no matter what we drive (open supply / hard short).
     DaliSupplyController ctl;
     ctl.sample(in(false, 0, SupplyVariant::Auto));
-    ctl.sample(in(false, 60, SupplyVariant::Auto));          // ResolveHigh
-    ctl.sample(in(false, 210, SupplyVariant::Auto));         // ResolveLow
-    const auto out = ctl.sample(in(false, 400, SupplyVariant::Auto));
+    ctl.sample(in(false, 60, SupplyVariant::Auto));                  // ResolveHigh
+    ctl.sample(in(false, 60 + v3_startup_ms, SupplyVariant::Auto));  // ResolveLow
+    const auto out = ctl.sample(in(false, 60 + v3_startup_ms + v2_startup_ms, SupplyVariant::Auto));
     TEST_ASSERT_EQUAL(static_cast<int>(SupplyPhase::ShortBackoff), static_cast<int>(out.phase));
     // Resolved to v3 polarity: DriveHigh - which is OFF on a misdetected v2,
     // so the retry can never energise a v2 rail by mistake.
@@ -256,11 +314,11 @@ void test_v2_latch_mode_stays_off_until_reset() {
     cfg.latch_short = true;  // v2 semantics
     DaliSupplyController ctl{cfg};
     ctl.sample(in(false, 0, SupplyVariant::V2));
-    ctl.sample(in(false, 60, SupplyVariant::V2));            // Startup
-    ctl.sample(in(true, 120, SupplyVariant::V2));            // Internal
+    ctl.sample(in(false, 60, SupplyVariant::V2));  // Startup
+    ctl.sample(in(true, 120, SupplyVariant::V2));  // Internal
     ctl.sample(in(false, 200, SupplyVariant::V2));
-    ctl.sample(in(false, 300, SupplyVariant::V2));           // Decay (low since 200: >80 ms)
-    ctl.sample(in(false, 450, SupplyVariant::V2));           // Classify
+    ctl.sample(in(false, 300, SupplyVariant::V2));  // Decay (low since 200: >80 ms)
+    ctl.sample(in(false, 450, SupplyVariant::V2));  // Classify
     auto out = ctl.sample(in(false, 460, SupplyVariant::V2));
     TEST_ASSERT_EQUAL(static_cast<int>(SupplyPhase::ShortBackoff), static_cast<int>(out.phase));
     // Latched: no back-off retry even long after.
@@ -334,7 +392,7 @@ void test_backoff_sequence_1_2_5_10_30() {
     const std::uint32_t expected[] = {1'000, 2'000, 5'000, 10'000, 30'000, 30'000};
     for (const std::uint32_t backoff : expected) {
         // Fail to raise the bus within startup_ms -> ShortBackoff.
-        t += 150;
+        t += v3_startup_ms;
         out = ctl.sample(in(false, t));
         TEST_ASSERT_EQUAL(static_cast<int>(SupplyPhase::ShortBackoff), static_cast<int>(out.phase));
         out = ctl.sample(in(false, t + backoff - 1));
@@ -349,10 +407,37 @@ void test_backoff_sequence_1_2_5_10_30() {
     }
 }
 
+void test_external_supply_allows_frames_after_gear_settles() {
+    DaliSupplyController ctl;
+    auto out = ctl.sample(in(true, 0));
+    TEST_ASSERT_FALSE(out.bus_usable);
+    out = ctl.sample(in(true, 200));
+    TEST_ASSERT_EQUAL(static_cast<int>(SupplyPhase::External), static_cast<int>(out.phase));
+    TEST_ASSERT_TRUE(out.bus_usable);
+    TEST_ASSERT_EQUAL_UINT32(200 + DaliSupplyConfig{}.gear_settle_ms, out.settle_until_ms);
+    out = ctl.sample(in(false, 210));  // a DALI frame pulls the bus low
+    TEST_ASSERT_TRUE(out.bus_usable);
+}
+
+void test_external_supply_works_with_internal_supply_disabled() {
+    DaliSupplyController ctl;
+    auto out = ctl.sample(in(false, 0, SupplyVariant::V3, SupplyMode::ForceOff));
+    TEST_ASSERT_FALSE(out.bus_usable);
+    out = ctl.sample(in(true, 1'000, SupplyVariant::V3, SupplyMode::ForceOff));
+    TEST_ASSERT_TRUE(out.bus_usable);
+    TEST_ASSERT_EQUAL(static_cast<int>(SupplyPin::DriveLow), static_cast<int>(out.pin));
+    ctl.sample(in(false, 1'100, SupplyVariant::V3, SupplyMode::ForceOff));
+    out = ctl.sample(
+        in(false, 1'101 + DaliSupplyConfig{}.external_loss_ms, SupplyVariant::V3, SupplyMode::ForceOff));
+    TEST_ASSERT_FALSE(out.bus_usable);
+}
+
 }  // namespace
 
 void run_dali_supply_controller_tests() {
     UnitySetTestFile(__FILE__);
+    RUN_TEST(test_v3_board_starts_and_stays_on);
+    RUN_TEST(test_v3_board_starts_and_stays_on_with_auto_variant);
     RUN_TEST(test_v3_boot_with_external_supply_stays_off);
     RUN_TEST(test_v3_boot_low_enables_and_reaches_internal);
     RUN_TEST(test_v3_startup_timeout_goes_short_and_retries_with_backoff);
@@ -371,4 +456,6 @@ void run_dali_supply_controller_tests() {
     RUN_TEST(test_tick_wrap_is_safe);
     RUN_TEST(test_v3_internal_bus_loss_brownout_recovers);
     RUN_TEST(test_backoff_sequence_1_2_5_10_30);
+    RUN_TEST(test_external_supply_allows_frames_after_gear_settles);
+    RUN_TEST(test_external_supply_works_with_internal_supply_disabled);
 }

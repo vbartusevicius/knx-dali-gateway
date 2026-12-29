@@ -17,9 +17,11 @@ C_LABEL = cq.Color(0.22, 0.22, 0.25)
 C_BLACK = cq.Color(0.06, 0.06, 0.08)
 C_SILVER = cq.Color(0.46, 0.48, 0.52)
 C_ALU = cq.Color(0.56, 0.58, 0.62)
+C_SHIELD = cq.Color(0.50, 0.51, 0.54)
 C_GOLD = cq.Color(0.75, 0.60, 0.18)
-C_GREEN_PCB = cq.Color(0.08, 0.30, 0.15)
+C_BLACK_PCB = cq.Color(0.025, 0.025, 0.03)
 C_GREEN_TERM = cq.Color(0.08, 0.46, 0.20)
+C_GREEN_FUSE = cq.Color(0.08, 0.30, 0.15)
 C_ORANGE = cq.Color(0.88, 0.36, 0.06)
 C_IVORY = cq.Color(0.76, 0.74, 0.68)
 C_WHITE = cq.Color(0.82, 0.82, 0.84)
@@ -36,22 +38,59 @@ def _export_asm(name: str, parts: list[tuple[cq.Workplane, cq.Color]]) -> Path:
     return step_path
 
 
-def make_xiao():
-    # Main board solid keeps exact (17.8, 22.0, 3.5) dimensions for test_step_geometry.py
-    w, d, h = 17.8, 22.0, 3.5
-    board = cq.Workplane("XY").box(w, d, h, centered=(True, True, False))
-    shield = cq.Workplane("XY").box(10.5, 11.5, 1.8, centered=(True, True, False)).translate((0, -2.0, h))
-    usbc = cq.Workplane("XY").box(8.9, 6.8, 3.1, centered=(True, True, False)).translate((0, d / 2 - 2.6, h))
-    # Pair of 1x7 female socket headers descending from the XIAO board (z=0 down to z=-11)
-    hdr_l = cq.Workplane("XY").box(2.5, 17.8, 10.8, centered=(True, True, False)).translate((-7.62, 0, -10.8))
-    hdr_r = cq.Workplane("XY").box(2.5, 17.8, 10.8, centered=(True, True, False)).translate((7.62, 0, -10.8))
-    _export_asm("XIAO_ESP32C6", [
-        (board, C_GREEN_PCB),
-        (shield, C_SILVER),
-        (usbc, C_ALU),
-        (hdr_l, C_BLACK),
-        (hdr_r, C_BLACK),
-    ])
+def make_xiao(socket_height: float):
+    """XIAO ESP32C6 on its pin header and sockets; z = 0 is the underside of its board.
+
+    Board 1.2 thick, shield 2.1 and 4.5 overall are caliper measurements
+    (github.com/saudadez21/seeed-xiao-esp32c6-cad); the USB-C receptacle is the
+    8.9 x 7.3 x 3.2 MTCONN UBF31-0171 of Seeed's own KiCad project."""
+    header = 2.5
+    pcb, overall, overhang = 1.2, 4.5, 1.37
+    w, d = 17.8, 21.0
+    shield_w, shield_d, shield_h, shield_y = 10.5, 12.65, 2.1, -3.0
+    pin_y = [2.54 * k for k in range(-3, 4)]
+
+    def block(x, y, z, cx, cy, z0):
+        return cq.Workplane("XY").box(x, y, z, centered=(True, True, False)).translate((cx, cy, z0))
+
+    def merged(solids):
+        return cq.Workplane("XY").newObject([cq.Compound.makeCompound([s.val() for s in solids])])
+
+    board = block(w, d, pcb, 0, 0, 0).edges("|Z").fillet(1.8)
+    pads = [block(2.0, 1.7, 0.04, side * (w / 2 - 1.0), y, z)
+            for side in (-1, 1) for y in pin_y for z in (-0.04, pcb)]
+    edges = [block(0.04, 1.7, pcb, side * (w / 2 + 0.02), y, 0) for side in (-1, 1) for y in pin_y]
+    shield = block(shield_w, shield_d, shield_h, 0, shield_y, pcb).faces(">Z").edges().fillet(0.3)
+
+    shell_w, shell_d, shell_h = 8.9, 7.3, overall - pcb
+    front = d / 2 + overhang
+    usb = (block(shell_w, shell_d, shell_h, 0, front - shell_d / 2, pcb).edges("|Y").fillet(1.2)
+           .cut(block(shell_w - 0.6, 6.2, shell_h - 0.6, 0, front - 3.1, pcb + 0.3).edges("|Y").fillet(0.9)))
+    tongue = block(6.7, 4.5, 0.7, 0, front - 0.8 - 2.25 - 0.6, pcb + shell_h / 2 - 0.35)
+    buttons = [block(2.0, 2.6, 0.6, x, 7.6, pcb) for x in (-6.0, 6.0)]
+    plungers = [block(0.9, 1.2, 0.25, x, 7.6, pcb + 0.6) for x in (-6.0, 6.0)]
+    antenna = block(7.0, 1.6, 0.03, 0, -d / 2 + 0.7 + 0.1, pcb)
+
+    strip = header + socket_height
+    plastic = [block(2.5, 17.8, z, x, 0, z0) for x in (-7.62, 7.62)
+               for z, z0 in ((header - 0.05, -header + 0.05), (socket_height, -strip))]
+    pins = [block(0.64, 0.64, pcb + 0.8, x, y, 0) for x in (-7.62, 7.62) for y in pin_y]
+    parts = [(board, C_BLACK_PCB), (merged([*pads, *edges, *pins, antenna]), C_GOLD),
+             (merged([shield, *plungers]), C_SHIELD), (usb, C_ALU),
+             (merged([tongue, *plastic, *buttons]), C_BLACK)]
+    _export_asm(f"XIAO_ESP32C6_H{socket_height}", parts)
+
+
+def make_oled_header():
+    """The v2 OLED module's own 1x4 header: plastic under the module, pins back through the UI board.
+    z = 0 is the board's front face; lengths as front_ui.oled in product/spec.yaml."""
+    module_back, module_board, plastic, tail, solder = 3.13, 1.0, 2.5, 6.0, 0.5
+    bottom = module_back - plastic
+    pin = bottom - tail, module_back + module_board + solder
+    body = cq.Workplane("XY").box(2.54, 10.16, plastic, centered=(True, True, False)).translate((0, 0, bottom))
+    pins = (cq.Workplane("XY", origin=(0, 0, pin[0])).pushPoints([(0, 2.54 * k - 3.81) for k in range(4)])
+            .rect(0.64, 0.64).extrude(pin[1] - pin[0]))
+    _export_asm("OLED_WEA012864D_Header_1x04", [(body.cut(pins), C_BLACK), (pins, C_GOLD)])
 
 
 def make_rem3():
@@ -101,16 +140,15 @@ def make_wago_2086():
 
 
 def make_kf127s():
-    # Kefa KF127S-5.08-5P (LCSC C2974927) drawing: body 26.4 x 12.0 x 11.5 mm,
-    # five M2.5 screw heads over the poles at 5.08 mm pitch from pad 1.
-    w, d, h = 26.4, 12.0, 11.5
-    # Model origin = body/courtyard centre (layout.py model_offset adds the
-    # footprint-local courtyard offset, so the STEP must be centred here).
-    body = cq.Workplane("XY").box(w, d, h, centered=(True, True, False))
-    screws = [cq.Workplane("XY").box(2.6, 3.8, 1.4, centered=(True, True, False))
-              .translate(((i - 2) * 5.08, 1.2, h)) for i in range(5)]
-    _export_asm("TerminalBlock_Kefa_KF127S-5.08-5P",
-                [(body, C_GREEN_TERM)] + [(sc, C_ORANGE) for sc in screws])
+    # Kefa KF127S-5.08 drawing (LCSC C2974927): P x 5.08 + 1.0 long, 12.0 deep,
+    # 10.9 +/-0.5 high (drawn at the maximum). Wire entries in the 4.1 mm wide
+    # flank (-y), recessed screws in the steeper 2.8 mm one, both 4.2 mm high.
+    # Origin = body centre (layout.py model_offset).
+    length, half, height = 26.4, 12.0 / 2, 11.4
+    body = (cq.Workplane("YZ", origin=(-length / 2, 0, 0))
+            .polyline([(-half, 0), (half, 0), (half, height - 4.2), (half - 2.8, height),
+                       (-half + 4.1, height), (-half, height - 4.2)]).close().extrude(length))
+    _export_asm("TerminalBlock_Kefa_KF127S-5.08-5P", [(body, C_GREEN_TERM)])
 
 
 def make_ta7788():
@@ -132,7 +170,7 @@ def make_fuse_1812():
     body = cq.Workplane("XY").box(w, d, h, centered=(True, True, False))
     c1 = cq.Workplane("XY").box(0.8, d + 0.04, h + 0.04, centered=(True, True, False)).translate((-w / 2 + 0.4, 0, 0))
     c2 = cq.Workplane("XY").box(0.8, d + 0.04, h + 0.04, centered=(True, True, False)).translate((w / 2 - 0.4, 0, 0))
-    _export_asm("Fuse_1812_4532Metric", [(body, C_GREEN_PCB), (c1, C_SILVER), (c2, C_SILVER)])
+    _export_asm("Fuse_1812_4532Metric", [(body, C_GREEN_FUSE), (c1, C_SILVER), (c2, C_SILVER)])
 
 
 def make_ws2812b_v6():
@@ -174,7 +212,9 @@ def make_bent_capacitor(name="CP_Radial_D10.0mm_P5.00mm_Horizontal_Bent", diamet
 
 def main():
     print("Generating coloured 3D STEP models:")
-    make_xiao()
+    for socket_height in (5.0, 8.5):   # v3, v2
+        make_xiao(socket_height)
+    make_oled_header()
     make_rem3()
     make_traco_sip("TMR2_SIP8", 21.8, 9.1, 11.2)
     make_traco_sip("TRN3_SIP5", 11.9, 7.7, 11.0)

@@ -1,53 +1,55 @@
 {
   "main": {
-    "tabs": 3,
+    "tabs": 5,
     "sides": [
-      "left"
+      "left",
+      "right"
     ],
-    "max_point_to_tab_mm": 45.44,
+    "max_point_to_tab_mm": 35.019,
     "farthest_point": [
-      31.5,
-      0.0
+      38.5,
+      7.0
     ],
     "tab_centroid": [
-      0.0,
-      -44.083
+      19.6,
+      47.25
     ],
-    "centroid_offset_mm": 16.796
+    "centroid_offset_mm": 3.731
   },
   "interface": {
     "tabs": 3,
     "sides": [
+      "bottom",
       "right",
       "top"
     ],
-    "max_point_to_tab_mm": 28.571,
+    "max_point_to_tab_mm": 24.128,
     "farthest_point": [
-      33.5,
-      -49.0
+      40.5,
+      30.536
     ],
     "tab_centroid": [
-      57.083,
-      -67.417
+      60.95,
+      22.267
     ],
-    "centroid_offset_mm": 9.118
+    "centroid_offset_mm": 4.939
   },
   "ui": {
-    "tabs": 6,
+    "tabs": 5,
     "sides": [
       "left",
       "right",
       "top"
     ],
-    "max_point_to_tab_mm": 20.0,
+    "max_point_to_tab_mm": 18.042,
     "farthest_point": [
-      67.0,
-      -36.0
+      57.118,
+      77.0
     ],
     "tab_centroid": [
-      82.708,
-      -65.25
+      57.86,
+      53.54
     ],
-    "centroid_offset_mm": 9.0
+    "centroid_offset_mm": 3.591
   }
 }

@@ -6,6 +6,7 @@
 #include "dali/Commands.hpp"
 #include "dali/TracingTransport.hpp"
 #include "device/OledDisplay.hpp"
+#include "device/OledPanel.hpp"
 #include "diagnostics/DaliDebugTrace.hpp"
 #include "diagnostics/DiagnosticLog.hpp"
 #include "diagnostics/ErrorCode.hpp"
@@ -393,12 +394,14 @@ void test_oled_strategy_supplies_ssd1306_registers_and_dimensions() {
     TEST_ASSERT_EQUAL_UINT8(64, s64.height());
     TEST_ASSERT_EQUAL_UINT8(0x3F, s64.ssd1306_mux_ratio());
     TEST_ASSERT_EQUAL_UINT8(0x12, s64.ssd1306_com_pins());
+    TEST_ASSERT_EQUAL_UINT8(0x14, s64.charge_pump_setting());
 
     const auto& s64p = device::select_oled_strategy(device::OledGeometry::Oled64x128);
     TEST_ASSERT_EQUAL_UINT8(64, s64p.width());
     TEST_ASSERT_EQUAL_UINT8(128, s64p.height());
-    TEST_ASSERT_EQUAL_UINT8(0x7F, s64p.ssd1306_mux_ratio());
+    TEST_ASSERT_EQUAL_UINT8(0x3F, s64p.ssd1306_mux_ratio());
     TEST_ASSERT_EQUAL_UINT8(0x12, s64p.ssd1306_com_pins());
+    TEST_ASSERT_EQUAL_UINT8(0x12, s64p.charge_pump_setting());
 
     device::OledSystemState state{};
     state.knx_individual_address = 0x1114;
@@ -410,6 +413,78 @@ void test_oled_strategy_supplies_ssd1306_registers_and_dimensions() {
         disp_portrait.render(state, 100 + p * 10);
         TEST_ASSERT_TRUE(disp_portrait.pixel(1, 0));
         disp_portrait.next_page(100 + p * 10);
+    }
+}
+
+void test_oled_commands_stay_inside_the_controller_command_set() {
+    // SSD1312 rev 1.0 table 1-1: 20h knows no mode 0, multiplex has 6 bits, pages are B0h..B7h.
+    const auto init = device::oled_panel_init(device::select_oled_strategy(device::OledGeometry::Oled64x128));
+    TEST_ASSERT_EQUAL_HEX8(0xA8, init[3]);
+    TEST_ASSERT_EQUAL_HEX8(0x3F, init[4]);
+    TEST_ASSERT_EQUAL_HEX8(0x8D, init[8]);
+    TEST_ASSERT_EQUAL_HEX8(0x12, init[9]);
+    TEST_ASSERT_EQUAL_HEX8(0x20, init[10]);
+    TEST_ASSERT_EQUAL_HEX8(0x02, init[11]);
+    TEST_ASSERT_EQUAL_HEX8(0xA1, init[12]);
+    TEST_ASSERT_EQUAL_HEX8(0xB0, device::oled_panel_page_address(0)[0]);
+    TEST_ASSERT_EQUAL_HEX8(0xB7, device::oled_panel_page_address(device::oled_panel_pages - 1)[0]);
+}
+
+void test_oled_scan_direction_does_not_mirror_the_picture() {
+    // QG-6428TSWCG01 example code and U8g2's SSD1312 driver reverse one axis only; the SSD1306 needs both.
+    const auto portrait =
+        device::oled_panel_init(device::select_oled_strategy(device::OledGeometry::Oled64x128));
+    const auto landscape =
+        device::oled_panel_init(device::select_oled_strategy(device::OledGeometry::Oled128x64));
+    TEST_ASSERT_EQUAL_HEX8(0xC0, portrait[13]);
+    TEST_ASSERT_EQUAL_HEX8(0xC8, landscape[13]);
+}
+
+void test_oled_reacts_to_knx_loss_once_and_then_stays_usable() {
+    device::OledSystemState state{};
+    device::OledDisplay display{device::OledGeometry::Oled64x128};
+    display.render(state, 100);
+    display.set_page(device::OledPage::DaliMatrix, 200);
+
+    state.knx_bus_ok = false;
+    display.render(state, 70'000);
+    TEST_ASSERT_FALSE(display.sleeping(70'000));
+    TEST_ASSERT_EQUAL(static_cast<int>(device::OledPage::Overview), static_cast<int>(display.page()));
+
+    display.set_page(device::OledPage::DaliMatrix, 71'000);
+    display.render(state, 72'000);
+    TEST_ASSERT_EQUAL(static_cast<int>(device::OledPage::DaliMatrix), static_cast<int>(display.page()));
+    display.render(state, 140'000);
+    TEST_ASSERT_TRUE(display.sleeping(140'000));
+}
+
+void test_oled_portrait_canvas_is_turned_into_the_controller_pages() {
+    const device::OledSystemState state{};
+    device::OledDisplay display{device::OledGeometry::Oled64x128};
+    display.render(state, 100);
+    unsigned lit = 0;
+    for (std::uint8_t page = 0; page < device::oled_panel_pages; ++page) {
+        const auto bytes = device::oled_panel_page(display, page);
+        for (unsigned column = 0; column < device::oled_panel_columns; ++column) {
+            for (unsigned bit = 0; bit < 8; ++bit) {
+                const bool on = display.pixel(static_cast<std::uint8_t>(page * 8U + bit),
+                                              static_cast<std::uint8_t>(127U - column));
+                TEST_ASSERT_EQUAL(on, ((bytes[column] >> bit) & 1U) != 0U);
+                lit += on ? 1U : 0U;
+            }
+        }
+    }
+    TEST_ASSERT_GREATER_THAN_UINT32(0, lit);
+}
+
+void test_oled_landscape_canvas_is_sent_unchanged() {
+    const device::OledSystemState state{};
+    device::OledDisplay display{device::OledGeometry::Oled128x64};
+    display.render(state, 100);
+    for (std::uint8_t page = 0; page < device::oled_panel_pages; ++page) {
+        const auto bytes = device::oled_panel_page(display, page);
+        TEST_ASSERT_EQUAL_UINT8_ARRAY(display.buffer().data() + page * bytes.size(), bytes.data(),
+                                      bytes.size());
     }
 }
 
@@ -446,5 +521,10 @@ void run_diagnostics_and_network_tests() {
     RUN_TEST(test_api_codec_and_reconnect_backoff);
     RUN_TEST(test_lighting_service_queries_and_configures_gear_details);
     RUN_TEST(test_lamp_finder_blinks_pulses_and_restores_previous_level);
+    RUN_TEST(test_oled_commands_stay_inside_the_controller_command_set);
+    RUN_TEST(test_oled_scan_direction_does_not_mirror_the_picture);
+    RUN_TEST(test_oled_reacts_to_knx_loss_once_and_then_stays_usable);
+    RUN_TEST(test_oled_portrait_canvas_is_turned_into_the_controller_pages);
+    RUN_TEST(test_oled_landscape_canvas_is_sent_unchanged);
     RUN_TEST(test_oled_strategy_supplies_ssd1306_registers_and_dimensions);
 }

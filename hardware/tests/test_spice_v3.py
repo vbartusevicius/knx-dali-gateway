@@ -27,17 +27,19 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from spice_emit import emit_board, load_board  # noqa: E402
+from board_variant import VARIANT
+from spice_emit import emit_board, load_board
 
 NGSPICE = shutil.which("ngspice")
-pytestmark = pytest.mark.skipif(NGSPICE is None, reason="ngspice not installed")
+pytestmark = [pytest.mark.skipif(NGSPICE is None, reason="ngspice not installed"),
+              pytest.mark.skipif(VARIANT != "v3", reason="v3 supply topology")]
 
 # nets of interest (sanitized names from spice_emit._san)
 VISO, RTN, GNDD = "DALI_ISO16V", "DALI_VISO_RTN", "GNDD"
 EN = "DALI_EN"
 TRIP = "DALI_TRIP"
 
-STIM = dict(vin=24.0, psu_en="DC 0", tx="DC 0", knx=None)
+STIM = {"vin": 24.0, "psu_en": "DC 0", "tx": "DC 0", "knx": None}
 
 
 def stim(vin=24.0, psu_en=0.0, tx=0.0, tx_node="DALI_TX"):
@@ -126,17 +128,15 @@ def _mutate(deck, kind):
         elif kind == "opto_led_reversed":
             # hiccup TLP383: swap LED anode/cathode pins (instance pin order
             # a nc2 k e nc5 c) on the part tied to DALI_TRIP_K
-            if toks and toks[0].startswith("X_") and "SUB_TLP383" in l \
-                    and "DALI_TRIP_K" in toks:
+            if toks and toks[0].startswith("X_") and "SUB_TLP383" in l and "DALI_TRIP_K" in toks:
                 toks[1], toks[3] = toks[3], toks[1]
                 out.append(" ".join(toks)); continue
-        elif kind == "ctrip_x10":
+        elif (kind == "ctrip_x10" and toks[0].startswith("C_") and "DALI_VISO_RTN" in toks
+              and toks[-1].startswith("4.7e-06")):
             # hiccup timing cap 4.7u -> 47u.  Caps emit through an internal
             # ESR node (ci_<ref>), so match the value + RTN node, not the TRIP net.
-            if toks[0].startswith("C_") and "DALI_VISO_RTN" in toks \
-                    and toks[-1].startswith("4.7e-06"):
-                toks[-1] = "47e-6"
-                out.append(" ".join(toks)); continue
+            toks[-1] = "47e-6"
+            out.append(" ".join(toks)); continue
         out.append(l)
     return "\n".join(out)
 
@@ -164,7 +164,7 @@ def run_case(lines, tran=".tran 5u 0.5", meas=None, variants=None, tper="16u",
     if probes:
         deck = _probe_source(deck, probes)
     p = subprocess.run([NGSPICE, "-b", "-o", "/dev/stdout"], input=deck,
-                       capture_output=True, text=True, timeout=900)
+                       capture_output=True, text=True, timeout=900, check=False)
     out = p.stdout + p.stderr
     assert "ERROR: fatal" not in out, f"ngspice fatal:\n{out[-2500:]}"
     assert re.search(r"No\. of Data Rows|Measurements|Operating Point", out), \
@@ -181,7 +181,7 @@ def num(m, k):
 def test_deck_covers_netlist():
     """Every part in the BOM must appear in the emitted deck (or be a stimulus
     boundary connector)."""
-    parts, pin_net = load_board("main")
+    parts, _pin_net = load_board("main")
     deck = emit_board("main", extra_lines=[".op", ".end0"])
     for ref in parts:
         assert re.search(rf"\* PART {ref}\b", deck), f"{ref} missing from deck"
@@ -347,9 +347,9 @@ def test_external_supply_off_leakage():
             meas, _ = run_case(
                 _ext_case(v_bus, pol, ours_on=False),
                 tran=".tran 50u 0.15 uic", tper="64u",
-                meas=[f".meas tran ileak FIND par('i(v_ext)') AT=0.14",
-                      f".meas tran viso FIND par('v(DALI_ISO16V)-v(DALI_VISO_RTN)') AT=0.14",
-                      f".meas tran vgndd FIND par('v(GNDD)-v(DA2)') AT=0.14"])
+                meas=[".meas tran ileak FIND par('i(v_ext)') AT=0.14",
+                      ".meas tran viso FIND par('v(DALI_ISO16V)-v(DALI_VISO_RTN)') AT=0.14",
+                      ".meas tran vgndd FIND par('v(GNDD)-v(DA2)') AT=0.14"])
             # ext source feeds declared 0.25 A load + our internal draw
             internal = abs(abs(num(meas, "ileak")) - 0.25)
             assert internal <= 2.5e-3, f"{v_bus}V {pol}: internal draw {internal}"
@@ -524,8 +524,8 @@ SHORT_STIM = stim(psu_en=3.3) + [
     SETTLED,
     "V_sh shc GND PWL 0 0 0.05 0 0.055 1 1.40 1 1.405 0 999 0",
     "C_sh shc GND 100n",
-    "B_sh DA1 DA2 I = {V(DA1, DA2) * 20.0 * "
-    "(0.5 + 0.5 * stanh((V(shc, GND) - 0.5) / 0.1))}"]
+    ("B_sh DA1 DA2 I = {V(DA1, DA2) * 20.0 * "
+    "(0.5 + 0.5 * stanh((V(shc, GND) - 0.5) / 0.1))}")]
 
 SHORT_MEAS = [
     ".meas tran t_lim WHEN par('v(GNDD)-v(DALI_VISO_RTN)')=8.0 RISE=1",
@@ -543,8 +543,8 @@ def test_mutation_fets_reversed():
     """Q5/Q6 D<->S swapped: with the channel reversed the body diode carries
     the return current regardless of gate state -> the ATL431 pinch cannot
     hold REF at 2.5 V; LIM_REF runs away far above the regulation point."""
-    meas, _ = _short([".meas tran limref MAX "
-                      "par('v(DALI_LIM_REF)-v(DALI_VISO_RTN)') FROM=0.05 TO=1.9"],
+    meas, _ = _short([(".meas tran limref MAX "
+                      "par('v(DALI_LIM_REF)-v(DALI_VISO_RTN)') FROM=0.05 TO=1.9")],
                      mutate="fet_reversed")
     assert num(meas, "limref") > 3.2, \
         f"reversed FETs still regulate at {num(meas, 'limref'):.2f} V"
@@ -571,8 +571,8 @@ def test_mutation_limiter_ref_halved():
         stim(psu_en=3.3) + [SETTLED,
                             "B_sh DA1 DA2 I = {V(DA1, DA2) * 20.0}"],
         tran=".tran 5u 0.02 uic", tper="64u", mutate="lim_ref_half",
-        meas=[".meas tran limref FIND "
-              "par('v(DALI_LIM_REF)-v(DALI_VISO_RTN)') AT=0.019"],
+        meas=[(".meas tran limref FIND "
+              "par('v(DALI_LIM_REF)-v(DALI_VISO_RTN)') AT=0.019")],
         absmax=False)
     assert num(meas, "limref") < 1.9, \
         f"halved reference still limits at {num(meas, 'limref'):.2f} V"
@@ -591,8 +591,8 @@ def test_mutation_hiccup_cap_x10():
     """C_T 4.7u -> 47u: trip latency ~3.7 s >> 0.45 s bound -> t_trip must
     fall outside the required window (detection = bound check fires)."""
     meas, _ = _short(
-        [".meas tran t_trip_mut WHEN "
-         "par('v(DALI_TRIP_REF)-v(DALI_VISO_RTN)')=2.45 RISE=1"],
+        [(".meas tran t_trip_mut WHEN "
+         "par('v(DALI_TRIP_REF)-v(DALI_VISO_RTN)')=2.45 RISE=1")],
         mutate="ctrip_x10")
     if "t_trip_mut" in meas:
         latency = num(meas, "t_trip_mut") - num(meas, "t_lim")

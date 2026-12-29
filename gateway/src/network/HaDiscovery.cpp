@@ -151,7 +151,8 @@ std::size_t format_ha_gateway_fault_discovery_payload(const HaDeviceMeta& meta, 
 
 std::size_t format_mqtt_gateway_state(std::uint16_t total_power_deciwatts, std::uint32_t total_energy_wh,
                                       std::uint8_t active_lamps, std::uint8_t faulty_lamps, bool bus_fault,
-                                      const char* dali_supply_state, char* out, std::size_t out_size) noexcept {
+                                      const char* dali_supply_state, char* out,
+                                      std::size_t out_size) noexcept {
     if (!out || out_size == 0) {
         return 0;
     }

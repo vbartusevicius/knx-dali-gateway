@@ -11,13 +11,14 @@ is the barrier there.
 """
 
 import json
+import re
 
 import pcbnew
 import pytest
 import yaml
 from board_variant import BOARDS, REPO, SPEC, VARIANT, layout_path
-from shapely.affinity import translate
-from shapely.geometry import Polygon
+from shapely.affinity import rotate, translate
+from shapely.geometry import Point, Polygon, box
 from shapely.ops import nearest_points, unary_union
 
 
@@ -128,6 +129,67 @@ def test_domain_spacing(copper, pair):
     gap = min_gap(*copper[:2], pair)
     print(f"\n  {pair[0]} <-> {pair[1]}: {gap:.2f} mm (required {REQUIRED[pair]} mm)")
     assert gap >= REQUIRED[pair]
+
+
+CAN_DIAMETER = re.compile(r"CP_Elec_([\d.]+)x")
+
+
+def metal_cans(board, domains):
+    """(reference, domain, outline) of every electrolytic capacitor: its aluminium can sits on the negative pin."""
+    for fp in board.Footprints():
+        if match := CAN_DIAMETER.match(fp.GetFPID().GetLibItemName().c_str()):
+            centre = fp.GetPosition()
+            negative = domains[fp.FindPadByNumber("2").GetNetname()]
+            yield (fp.GetReference(), negative,
+                   Point(pcbnew.ToMM(centre.x), pcbnew.ToMM(centre.y)).buffer(float(match[1]) / 2))
+
+
+@pytest.mark.parametrize("name", ISOLATED_BOARDS)
+def test_metal_cans_keep_the_domain_spacing(name):
+    board = pcbnew.LoadBoard(str(layout_path(name)))
+    domains = net_domains(name)
+    shared, isolator_pads = collect_copper(board, domains, set(frame(name)["isolators"]))
+    for ref, domain, can in metal_cans(board, domains):
+        for pair in (p for p in REQUIRED if domain in p):
+            other = pair[0] if pair[1] == domain else pair[1]
+            copper_items = [shared[other], *(shape for _, _, d, shape in isolator_pads if d == other)]
+            gap = min(can.distance(item) for item in copper_items)
+            assert gap >= REQUIRED[pair], f"{ref}: can is {gap:.2f} mm from {other} copper"
+
+
+# Exposed, floating ferrite core (Coilcraft TA7788, Doc 1320 top view): full body length, 5.48 mm between the pin rows.
+EXPOSED_CORES = {"Transformer_Coilcraft_TA7788": (5.48, 10.0)}
+
+
+def exposed_cores(board):
+    """(reference, outline) of every transformer whose bare core lies between two domains."""
+    for fp in board.Footprints():
+        if size := EXPOSED_CORES.get(fp.GetFPID().GetLibItemName().c_str()):
+            x, y = (pcbnew.ToMM(v) for v in fp.GetPosition())
+            core = box(x - size[0] / 2, y - size[1] / 2, x + size[0] / 2, y + size[1] / 2)
+            yield fp.GetReference(), rotate(core, -fp.GetOrientationDegrees(), origin=(x, y))
+
+
+def gap_across(core, shared, isolator_pads, pair):
+    """The core counts as a conductor: the insulation is copper to core plus core to copper."""
+    return sum(min(core.distance(item) for item in
+                   (shared[domain], *(shape for _, _, d, shape in isolator_pads if d == domain)))
+               for domain in pair)
+
+
+@pytest.mark.parametrize("name", ISOLATED_BOARDS)
+def test_transformer_cores_do_not_bridge_the_domain_spacing(name):
+    board = pcbnew.LoadBoard(str(layout_path(name)))
+    shared, isolator_pads = collect_copper(board, net_domains(name), set(frame(name)["isolators"]))
+    pair = ("DALI", "SYS")
+    for ref, core in exposed_cores(board):
+        gap = gap_across(core, shared, isolator_pads, pair)
+        assert gap >= REQUIRED[pair], f"{ref}: {gap:.2f} mm from DALI to SYS copper across the core"
+
+
+@pytest.mark.skipif(VARIANT != "v3", reason="only v3 has a bare-core transformer")
+def test_the_flyback_transformer_is_checked_for_its_core():
+    assert [ref for ref, _ in exposed_cores(pcbnew.LoadBoard(str(layout_path("main"))))] == ["T1"]
 
 
 def test_spacing_check_catches_dali_copper_moved_towards_knx(copper):

@@ -55,11 +55,13 @@ def main_part_limits(comp, height):
 
 def main_height_violations(comps, height_of):
     bad = []
-    gap = MIN_GAP if SPEC["boards"]["main"].get("plane") == "perpendicular-to-rail" else AIR
+    default_gap = MIN_GAP if ef.vertical_main() else AIR
+    recessed = {b["ref"]: x1 for b, x1 in ef.tall_front_parts()}
     for ref, comp in comps.items():
         if ref in REACH_OPENINGS and ef.VARIANT not in ("v3", "v4"):
             continue
         top, limit = main_part_limits(comp, height_of(ref))
+        limit, gap = (recessed[ref], ef.PART_AIR) if ref in recessed else (limit, default_gap)
         if comp["side"] == "back" and limit < top + gap - 1e-6:
             bad.append((ref, round(limit, 2), top))
         if comp["side"] == "front" and top > limit - gap + 1e-6:
@@ -96,6 +98,22 @@ def test_main_height_check_catches_a_tall_part():
     comps = ef.components("main")
     target = "C4"
     assert main_height_violations(comps, lambda r: 30.0 if r == target else part_height("main", r))
+
+
+@pytest.mark.skipif(not ef.vertical_main(), reason="only v3's main board faces the case's side wall")
+def test_the_xiao_usb_connector_gets_a_wall_recess():
+    """5.0 sockets + 2.5 header plastic + 4.5 XIAO reach past the inner wall face."""
+    assert ef.SPEC["boards"]["main"]["x"] + part_height("main", "U12") > ef.WIDTH / 2 - WALL
+    assert "U12" in {b["ref"] for b, _ in ef.tall_front_parts()}
+
+
+@pytest.mark.skipif(not ef.vertical_main(), reason="only v3's XIAO faces the rail-side wall")
+def test_the_xiao_usb_shell_is_part_of_its_box():
+    """The shell ends 1.37 mm past the module's board edge, towards the rail."""
+    xiao = next(b for b in ef.part_boxes() if (b["board"], b["ref"]) == ("main", "U12"))
+    centre_x = ef.components("main")["U12"]["x"]
+    shell_z = ef.board_point("main", centre_x + ef.XIAO_BOARD_LENGTH / 2 + ef.XIAO_USB_OVERHANG, 0)[2]
+    assert xiao["z0"] == pytest.approx(shell_z)
 
 
 def test_ui_front_parts_stay_behind_front_wall():

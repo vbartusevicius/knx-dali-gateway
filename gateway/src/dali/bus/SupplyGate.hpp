@@ -3,6 +3,8 @@
 #include <atomic>
 #include <cstdint>
 
+#include "dali/bus/Timing.hpp"
+
 namespace gateway::dali::bus {
 
 // Shared supply/activity gate between the KNX task (which owns the
@@ -13,7 +15,8 @@ namespace gateway::dali::bus {
 class SupplyGate final {
 public:
     // Called by the supply side whenever the rail changes.
-    void set_supply_on(bool on, std::uint32_t settle_until_ms) noexcept {
+    void set_supply_on(bool on, bool internal, std::uint32_t settle_until_ms) noexcept {
+        internal_.store(internal, std::memory_order_release);
         settle_until_ms_.store(settle_until_ms, std::memory_order_release);
         const bool was_on = on_.exchange(on, std::memory_order_acq_rel);
         if (on && !was_on) {
@@ -25,6 +28,12 @@ public:
     [[nodiscard]] bool ready(std::uint32_t now_ms) const noexcept {
         return on_.load(std::memory_order_acquire) &&
                static_cast<std::int32_t>(now_ms - settle_until_ms_.load(std::memory_order_acquire)) >= 0;
+    }
+
+    // The rise of the released bus, and so the transmitter's trim, depends on which supply feeds it.
+    [[nodiscard]] std::uint32_t tx_active_trim_us() const noexcept {
+        return internal_.load(std::memory_order_acquire) ? timing::tx_active_trim_internal_us
+                                                         : timing::tx_active_trim_us;
     }
 
     // Bumped each time the supply transitions to on; the worker re-queries
@@ -55,6 +64,7 @@ public:
 
 private:
     std::atomic<bool> on_{false};
+    std::atomic<bool> internal_{false};
     std::atomic<std::uint32_t> settle_until_ms_{0};
     std::atomic<std::uint32_t> generation_{0};
     std::atomic<unsigned> busy_{0};

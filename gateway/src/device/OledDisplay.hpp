@@ -45,7 +45,7 @@ struct OledSystemState {
     bool dali_bus_ok = true;
     bool dali_psu_enabled = true;
     bool dali_psu_short_tripped = false;
-    bool dali_supply_external = false;  // bus powered by an external supply (not ours)
+    bool dali_supply_external = false;   // bus powered by an external supply (not ours)
     std::uint8_t dali_supply_phase = 0;  // device::SupplyPhase as integer
     bool lamp_finder_active = false;
     std::uint8_t lamp_finder_channel = 0;
@@ -114,6 +114,8 @@ public:
     [[nodiscard]] virtual std::uint8_t height() const noexcept = 0;
     [[nodiscard]] virtual std::uint8_t ssd1306_mux_ratio() const noexcept = 0;
     [[nodiscard]] virtual std::uint8_t ssd1306_com_pins() const noexcept = 0;
+    [[nodiscard]] virtual std::uint8_t charge_pump_setting() const noexcept { return 0x14U; }
+    [[nodiscard]] virtual std::uint8_t com_scan_direction() const noexcept { return 0xC8U; }
     virtual void render_modal(OledCanvas& canvas, const OledSystemState& state) const noexcept = 0;
     virtual void render_page(OledCanvas& canvas, OledPage page, const OledSystemState& state,
                              std::uint32_t now_ms) const noexcept = 0;
@@ -158,6 +160,7 @@ private:
     std::uint32_t sleep_timeout_ms_ = default_sleep_timeout_ms;
     std::bitset<64> prev_faulty_;
     diagnostics::ErrorCode prev_error_code_ = diagnostics::ErrorCode::None;
+    bool prev_knx_bus_ok_ = true;
     OledCanvas canvas_{};
 };
 

@@ -56,7 +56,7 @@ def build(gnd):
     power_flag(v24)
 
     d_tvs = part("Device", "D_Zener", "SMAJ33A", SMA,
-                 src(mpn="SMAJ33A", mfr="Littelfuse", lcsc="C113966",
+                 src(mpn="SMAJ33A", mfr="MDD", lcsc="C113966",
                      source="24 V TVS: V_RWM 33 V, V_C 53.3 V < 60 V SS36 / 65 V SCT2601 / 65 V LM5180"),
                  ref="D1")
     d_tvs["A"] += gnd
