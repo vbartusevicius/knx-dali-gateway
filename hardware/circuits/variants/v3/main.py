@@ -6,16 +6,13 @@ Three power domains:
   KNX  (GNDK):  NCN5130 + bus parts + isolator side 1, powered ONLY by the
                 KNX bus. UART crosses ISO7721; SAVEB crosses a TLP383.
   DALI (GNDD):  isolated flyback secondary (~16.8 V) -> SS110 -> DA1;
-                DA2 <- AOD444 limiter/switch; bridge + TX/RX optos unchanged.
+                DA2 <- AOD444 limiter/switch; bridge + TX/RX optos.
 
-Removed vs previous v3: U9 TMR2411, U2 KNX buck, D11, Q9/Q10, U10, J2 AUX
-terminal, JP1, REM3 U3 + its CTRL opto. J3 is now a single 5-pole 5.08 mm
-screw terminal: 1=DA2 2=DA1 3=NC(copper-free) 4=0V 5=+24V — mirrored in the
+J3 is a single 5-pole 5.08 mm screw terminal: 1=DA2 2=DA1 3=NC(copper-free) 4=0V 5=+24V — mirrored in the
 2026-12-26 placement so the front reads +24V 0V - DA1 DA2 left to right;
 pin 2 to pin 4 pad centres 10.16 mm, copper gap ~7.8 mm >= 5.5 mm reinforced.
 
-DALI_PSU_EN (GPIO1): active-HIGH enable; hi-Z/unprogrammed = supply OFF
-(opposite polarity of the old DALI_SUPPLY_OFF; firmware doc updated).
+DALI_PSU_EN (GPIO1): active-HIGH enable; hi-Z/unprogrammed = supply OFF.
 """
 
 from builtins import NC
@@ -52,7 +49,7 @@ def build():
     v24, v5 = sys_nets["v24"], sys_nets["v5"]
 
     # --- KNX domain + UART/SAVEB isolation ---
-    iso = knx_iso.build(gndk, gnd, v3, smd_storage=True)
+    iso = knx_iso.build(gndk, gnd, v3)
 
     # --- Single 5-pole terminal J3: DA, DA, NC(copper-free), 0V, +24V ---
     block("terminal")
@@ -78,7 +75,7 @@ def build():
 
     # --- MCU (5 V from SYS buck; DALI_PSU_EN on GPIO1, active high) ---
     ui = mcu_xiao.build(gnd, v3, v5, iso["knx_txd_sys"], iso["knx_rxd_sys"],
-                        dali_tx, dali_rx, iso["saveb_sys"], dali_supply_off=psu_en)
+                        dali_tx, dali_rx, iso["saveb_sys"], dali_psu_en=psu_en)
 
     nets = {"BTN_LADDER": ui["btn_ladder"], "LED_DATA": ui["led_prog"], "I2C_SDA": ui["sda"], "I2C_SCL": ui["scl"],
             "+5V": v5, "+3V3": v3, "GND": gnd}

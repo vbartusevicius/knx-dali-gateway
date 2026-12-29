@@ -14,8 +14,8 @@ namespace gateway::device {
 
 enum class OledGeometry : std::uint8_t {
     Auto = 0,
-    Oled128x64 = 1,  // V2: Winstar WEA012864D (0.96" 128x64 landscape SSD1306)
-    Oled64x128 = 2,  // V3: 0.96" 64x128 portrait (14.0x28.0mm SSD1312)
+    // 1 is a stored value of older firmware (landscape panel): do not reuse it.
+    Oled64x128 = 2,  // 0.96" 64x128 portrait (14.0x28.0mm SSD1312)
     Disabled = 3
 };
 
@@ -104,18 +104,13 @@ private:
     std::array<std::uint8_t, oled_buffer_size> buffer_{};
 };
 
-// Strategy interface for different OLED panel geometries (128x64 V2
-// landscape, 64x128 V3 portrait, or Disabled).
+// Strategy interface for the panel (64x128 portrait) or none (Disabled).
 class OledLayoutStrategy {
 public:
     virtual ~OledLayoutStrategy() = default;
     [[nodiscard]] virtual OledGeometry geometry() const noexcept = 0;
     [[nodiscard]] virtual std::uint8_t width() const noexcept { return 128; }
     [[nodiscard]] virtual std::uint8_t height() const noexcept = 0;
-    [[nodiscard]] virtual std::uint8_t ssd1306_mux_ratio() const noexcept = 0;
-    [[nodiscard]] virtual std::uint8_t ssd1306_com_pins() const noexcept = 0;
-    [[nodiscard]] virtual std::uint8_t charge_pump_setting() const noexcept { return 0x14U; }
-    [[nodiscard]] virtual std::uint8_t com_scan_direction() const noexcept { return 0xC8U; }
     virtual void render_modal(OledCanvas& canvas, const OledSystemState& state) const noexcept = 0;
     virtual void render_page(OledCanvas& canvas, OledPage page, const OledSystemState& state,
                              std::uint32_t now_ms) const noexcept = 0;

@@ -380,9 +380,6 @@ bool apply_network_config_json(NetworkConfig& cfg, const char* json, std::size_t
     if (const auto v = read_bool(buf, "internal_dali_psu_enabled")) {
         cfg.internal_dali_psu_enabled = *v;
     }
-    if (const auto v = read_int(buf, "hardware_variant"); v && (*v == 0 || *v == 2 || *v == 3)) {
-        cfg.hardware_variant = static_cast<std::uint8_t>(*v);
-    }
     if (const auto v = read_int(buf, "oled_geometry"); v && *v >= 0 && *v <= 3) {
         cfg.oled_geometry = static_cast<device::OledGeometry>(*v);
     }
@@ -433,8 +430,7 @@ std::size_t format_network_config_json(const NetworkConfig& cfg, char* out, std:
         "\"mqtt_enabled\":%s,\"mqtt_host\":\"%s\",\"mqtt_port\":%u,"
         "\"mqtt_username\":\"%s\",\"mqtt_password\":\"%s\",\"mqtt_base_topic\":\"%s\","
         "\"ha_discovery_enabled\":%s,\"ha_discovery_prefix\":\"%s\","
-        "\"oled_geometry\":%u,\"oled_sleep_seconds\":%u,\"internal_dali_psu_enabled\":%s,"
-        "\"hardware_variant\":%u}",
+        "\"oled_geometry\":%u,\"oled_sleep_seconds\":%u,\"internal_dali_psu_enabled\":%s}",
         cfg.wifi_enabled ? "true" : "false", cfg.ap_fallback_enabled ? "true" : "false",
         cfg.wifi_power_save ? "true" : "false", cfg.wifi_ssid.data(),
         cfg.wifi_password[0] != '\0' ? "********" : "", cfg.hostname.data(),
@@ -442,7 +438,7 @@ std::size_t format_network_config_json(const NetworkConfig& cfg, char* out, std:
         cfg.mqtt_username.data(), cfg.mqtt_password[0] != '\0' ? "********" : "", cfg.mqtt_base_topic.data(),
         cfg.ha_discovery_enabled ? "true" : "false", cfg.ha_discovery_prefix.data(),
         static_cast<unsigned>(cfg.oled_geometry), static_cast<unsigned>(cfg.oled_sleep_seconds),
-        cfg.internal_dali_psu_enabled ? "true" : "false", static_cast<unsigned>(cfg.hardware_variant));
+        cfg.internal_dali_psu_enabled ? "true" : "false");
     return (n > 0 && static_cast<std::size_t>(n) < out_size) ? static_cast<std::size_t>(n) : 0;
 }
 

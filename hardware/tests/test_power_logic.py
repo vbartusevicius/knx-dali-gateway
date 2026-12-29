@@ -44,9 +44,8 @@ NCN5130_PINS = {
     "TRIG": "22",
 }
 
-# SCT2400 pin numbers (from gateway.kicad_sym custom symbol)
-# SCT2400 datasheet "PIN FUNCTIONS" table (TSOT-23-6)
-SCT2400_PINS = {"BST": "1", "GND": "2", "FB": "3", "EN": "4", "VIN": "5", "SW": "6"}
+# SCT2601 pin numbers (TSOT-23-6, from gateway.kicad_sym custom symbol)
+BUCK_PINS = {"BST": "1", "GND": "2", "FB": "3", "EN": "4", "VIN": "5", "SW": "6"}
 
 # XIAO ESP32C6 counter-clockwise pin map (Seeed wiki v1.0)
 XIAO_PIN_MAP = {
@@ -66,26 +65,18 @@ def _ref_containing(*subs):
     return None
 
 
-XIAO_REF = _ref_containing("102010636") or _ref_containing("XIAO") or ("U2" if VARIANT == "v2" else "U8")
+XIAO_REF = _ref_containing("102010636") or _ref_containing("XIAO") or "U8"
 NCN_REF = _ref_containing("NCN5130") or "U1"
-BUCK_REF = _ref_containing("SCT2601") or _ref_containing("SGM61410")
+BUCK_REF = _ref_containing("SCT2601")
 FLY_REF = _ref_containing("LM5180")
 ISO_REF = _ref_containing("ISO7721") or _ref_containing("ADuM1201") or _ref_containing("pi122", "122U31")
-KGND = "GNDK" if VARIANT == "v3" else "GND"
+KGND = "GNDK"
 KV3 = "+3V3_TRX"
-KNX_TXD_SYS_NET = "KNX_TXD_SYS" if VARIANT == "v3" else "KNX_TXD"
-KNX_RXD_SYS_NET = "KNX_RXD_SYS" if VARIANT == "v3" else "KNX_RXD"
-SAVEB_SYS_NET = "KNX_SAVEB" if VARIANT == "v3" else "NCN_SAVEB"
-DALI_PSU_NET = "DALI_PSU_EN" if VARIANT == "v3" else "DALI_SUPPLY_OFF"
-
-
-only_v2 = pytest.mark.skipif(VARIANT != "v2", reason="v2 circuit")
-only_v3 = pytest.mark.skipif(VARIANT != "v3", reason="v3 circuit")
 
 
 def _opto_on(net):
     """TLP383 ref whose transistor output pin 6 sits on the given net. Looked up
-    per board: v2's boards reuse the same designators."""
+    per board: main and ui reuse the same designators."""
     for board in bv.BOARDS:
         parts = bv.parse_parts(board)
         for ref, pin in _parse_netlist(board).get(net, []):
@@ -230,15 +221,12 @@ def test_ncn5130_uart_straps():
 
 
 def test_ncn5130_saveb():
-    """SAVEB (pin 36) -> opto -> XIAO D9 (v3: opto-isolated, same polarity)."""
+    """SAVEB (pin 36) -> opto -> XIAO D9 (opto-isolated, same polarity)."""
     saveb_members = _net_members("NCN_SAVEB")
     assert (NCN_REF, NCN5130_PINS["SAVEB"]) in saveb_members
-    if VARIANT == "v3":
-        sys_members = _net_members("KNX_SAVEB")
-        assert (XIAO_REF, XIAO_PIN_MAP["D9"]) in sys_members, "XIAO D9 not on KNX_SAVEB"
-        assert _opto_on("KNX_SAVEB"), "No TLP383 pulling KNX_SAVEB"
-    else:
-        assert (XIAO_REF, XIAO_PIN_MAP["D9"]) in saveb_members, "XIAO D9 not on NCN_SAVEB"
+    sys_members = _net_members("KNX_SAVEB")
+    assert (XIAO_REF, XIAO_PIN_MAP["D9"]) in sys_members, "XIAO D9 not on KNX_SAVEB"
+    assert _opto_on("KNX_SAVEB"), "No TLP383 pulling KNX_SAVEB"
 
 
 def test_ncn5130_xclkc_gnd():
@@ -247,22 +235,20 @@ def test_ncn5130_xclkc_gnd():
 
 
 # ---------------------------------------------------------------------------
-# 2. 5V buck (SCT2400 from VFILT)
+# 2. 5V buck (SCT2601 from +24V)
 # ---------------------------------------------------------------------------
 
-@only_v3
 def test_buck5v_power_pins():
     """v3: SCT2601 buck VIN=+24V, EN through divider, SW=BUCK5_SW."""
-    assert (BUCK_REF, SCT2400_PINS["VIN"]) in _net_members("+24V")
-    assert (BUCK_REF, SCT2400_PINS["EN"]) not in _net_members("+24V"), \
+    assert (BUCK_REF, BUCK_PINS["VIN"]) in _net_members("+24V")
+    assert (BUCK_REF, BUCK_PINS["EN"]) not in _net_members("+24V"), \
         "SCT2601 EN directly on +24V (should be through divider for UVLO)"
-    assert (BUCK_REF, SCT2400_PINS["SW"]) in _net_members("BUCK5_SW")
-    assert (BUCK_REF, SCT2400_PINS["GND"]) in _net_members("GND")
+    assert (BUCK_REF, BUCK_PINS["SW"]) in _net_members("BUCK5_SW")
+    assert (BUCK_REF, BUCK_PINS["GND"]) in _net_members("GND")
 
 
 
 
-@only_v3
 def test_buck5v_fb_divider():
     """v3 SCT2601 FB divider: 150k/27k → VOUT = 0.765*(1+150/27) = 5.015 V."""
     r_top, r_bot, vref = 150.0, 27.0, 0.765
@@ -277,7 +263,6 @@ LM5180_INPUT_V = (4.5, 65.0)
 FIELD_INPUT_V = (18.0, 32.0)
 
 
-@only_v3
 def test_v3_input_ratings():
     """SCT2601 input max 65V >= 24 V input TVS clamp 53.3 V (SMAJ33A) and SS36 60 V."""
     assert V24_BUCK_MAX_V >= SMAJ33A_CLAMP_V + 5.0, "SCT2601 VIN abs max margin to SMAJ33A clamp"
@@ -300,16 +285,15 @@ def test_xiao_pin_map():
     v3_nets = _net_members("+3V3") or _net_members("+3V3_1")
     assert (XIAO_REF, XIAO_PIN_MAP["3V3"]) in v3_nets, \
         "XIAO 3V3 not on +3V3 or +3V3_1"
-    # D0=LED_DATA (RGB LED chain), D1 spare and unconnected, D3=LED_DALI (spare wire)
+    # D0=LED_DATA (RGB LED chain), D1=DALI_PSU_EN, D3 unconnected
     assert (XIAO_REF, XIAO_PIN_MAP["D0"]) in _net_members("LED_DATA")
-    assert (XIAO_REF, XIAO_PIN_MAP["D1"]) in _net_members(DALI_PSU_NET)
-    mcu_board = "ui" if VARIANT == "v2" else "main"
-    assert not any((XIAO_REF, XIAO_PIN_MAP["D3"]) in members for members in _parse_netlist(mcu_board).values())
+    assert (XIAO_REF, XIAO_PIN_MAP["D1"]) in _net_members("DALI_PSU_EN")
+    assert not any((XIAO_REF, XIAO_PIN_MAP["D3"]) in members for members in _parse_netlist("main").values())
     # D2=BTN_LADDER (ADC)
     assert (XIAO_REF, XIAO_PIN_MAP["D2"]) in _net_members("BTN_LADDER")
     # D6=KNX_RXD (MCU TX), D7=KNX_TXD (MCU RX)
-    assert (XIAO_REF, XIAO_PIN_MAP["D6"]) in _net_members(KNX_RXD_SYS_NET)
-    assert (XIAO_REF, XIAO_PIN_MAP["D7"]) in _net_members(KNX_TXD_SYS_NET)
+    assert (XIAO_REF, XIAO_PIN_MAP["D6"]) in _net_members("KNX_RXD_SYS")
+    assert (XIAO_REF, XIAO_PIN_MAP["D7"]) in _net_members("KNX_TXD_SYS")
     # D8=DALI_RX, D9=NCN_SAVEB (tested above), D10=DALI_TX
     assert (XIAO_REF, XIAO_PIN_MAP["D8"]) in _net_members("DALI_RX")
     assert (XIAO_REF, XIAO_PIN_MAP["D10"]) in _net_members("DALI_TX")
@@ -423,7 +407,6 @@ def _refs_containing(*subs):
     return [r for r in PARTS if all(s.lower() in (str(PARTS[r].get("mpn",""))+" "+str(PARTS[r].get("value",""))).lower() for s in subs)]
 
 
-@only_v3
 def test_dali_feed_and_limiter():
     """A1 topology: +VISO -> SS110 -> DA1. Limiter sits in the transformer
     RETURN: T1.8 -> VISO_RTN -> Q_LIM AOD444 (drain) -> R_S 30R -> RTN, so the
@@ -468,7 +451,6 @@ def test_dali_feed_and_limiter():
     assert gate_d, "no BZT52C12 gate clamp"
 
 
-@only_v3
 def test_dali_supply_default_off():
     """Unprogrammed MCU must leave the DALI supply off: DALI_PSU_EN pull-down,
     NPN level shift, BSS84 feeds +5V to EN only when GPIO1 is driven high;
@@ -513,7 +495,6 @@ def gndd_r_helper():
     return {r for r, _ in _net_members("GNDD") if r.startswith("R")}
 
 
-@only_v3
 def test_flyback_wiring():
     """LM5180 + Coilcraft TA7788-ALD: VIN=+24V -> T1.2 (pri dot),
     T1.3->SW, T1.8->VISO_RTN (Sec1 dot, via limiter to GNDD), T1.6->SS110->+VISO;
@@ -543,7 +524,6 @@ def test_flyback_wiring():
     assert 1.0 <= diode_mv_per_c <= 2.0, f"R_TC {r_tc} k compensates {diode_mv_per_c:.1f} mV/C, a Schottky has 1-2"
 
 
-@only_v3
 def test_isolator_wiring_and_failsafe():
     """pi122U31: side1=VDD1/GND1 on KNX domain, side2 on SYS; B fwd ch carries
     NCN TXD -> KNX_TXD_SYS; A rev ch carries KNX_RXD_SYS -> NCN RXD (1k)."""
@@ -558,7 +538,6 @@ def test_isolator_wiring_and_failsafe():
     assert (ISO_REF, "2") in _net_members("KNX_RXD")
 
 
-@only_v3
 def test_terminal_j3():
     """5-pole terminal: 1=DA2, 2=DA1, 3=NC (copper-free), 4=GND, 5=+24V raw.
 
@@ -572,13 +551,12 @@ def test_terminal_j3():
         assert ("J3", "3") not in members, f"J3 pin 3 must be unconnected, found on {net}"
 
 
-@only_v3
 def test_buck_pins_follow_the_sct2601_datasheet():
-    """SCT2601 pinout (same TSOT-23-6 as SCT2400): 1 BST,2 GND,3 FB,4 EN,5 VIN,6 SW."""
+    """SCT2601 pinout (TSOT-23-6): 1 BST,2 GND,3 FB,4 EN,5 VIN,6 SW."""
     main_nets = _parse_netlist("main")
-    assert (BUCK_REF, SCT2400_PINS["VIN"]) in main_nets.get("+24V", [])
-    assert (BUCK_REF, SCT2400_PINS["SW"]) in main_nets.get("BUCK5_SW", [])
-    assert (BUCK_REF, SCT2400_PINS["GND"]) in main_nets.get("GND", [])
+    assert (BUCK_REF, BUCK_PINS["VIN"]) in main_nets.get("+24V", [])
+    assert (BUCK_REF, BUCK_PINS["SW"]) in main_nets.get("BUCK5_SW", [])
+    assert (BUCK_REF, BUCK_PINS["GND"]) in main_nets.get("GND", [])
     # BST -> 100nF -> SW (bootstrap cap spans BST and BUCK5_SW)
     bst = next(n for n, m in main_nets.items() if (BUCK_REF, "1") in m)
     bst_caps = {r for r, _ in main_nets[bst] if r.startswith("C")}
@@ -639,7 +617,6 @@ def test_dali_ptc_1812():
     pytest.fail("No fuse found")
 
 
-@only_v3
 def test_dcdc_output_cap_voltage():
     """Every capacitor on DALI_ISO16V is rated >= 25 V."""
     members = _net_members("DALI_ISO16V")
@@ -702,14 +679,13 @@ def test_knx_rxd_series_resistor():
 # ---------------------------------------------------------------------------
 
 def test_no_domain_bridge_except_isolators():
-    """No single net connects parts in both SELV-KNX and DALI/AUX domains
+    """No single net connects parts in more than one of the KNX, SYS and DALI domains
     except through the isolators listed in the main board's layout plan
     (DC-DC converters and optocouplers)."""
     import yaml
     plan = yaml.safe_load((REPO / f"hardware/circuits/variants/{VARIANT}/layout_main.yaml").read_text())
     main_nets = _parse_netlist("main")
-    domains = {"GND", "GNDD"}
-    domains.add("GNDK" if VARIANT == "v3" else "GNDA")
+    domains = {"GND", "GNDD", "GNDK"}
     iso = set(plan["frame"]["isolators"])
     refs = {d: {r for r, _ in main_nets.get(d, [])} - iso for d in domains}
     for a in domains:
@@ -723,7 +699,6 @@ def test_no_domain_bridge_except_isolators():
 # 7. Component ratings
 # ---------------------------------------------------------------------------
 
-@only_v3
 def test_dcdc_input_range():
     """LM5180 4.5-65 V input vs 18-32 V input envelope and SMAJ33A clamp
     (<= 53.3 V); integrated switch 100 V vs worst-case flyback spike."""
@@ -775,7 +750,6 @@ def test_wifi_tx_burst_energy():
 # 9. Logic checks
 # ---------------------------------------------------------------------------
 
-@only_v3
 def test_knx_uart_crossing():
     """KNX UART: XIAO D6→R series→NCN SDI/RXD, NCN SDO/TXD→XIAO D7.
     The 1k series R in KNX_RXD prevents USB-powered XIAO from back-powering NCN."""
@@ -816,7 +790,7 @@ def test_led_chain_is_buffered_to_5v_with_series_resistor():
     LED through a series resistor; each LED feeds the next one. Pin numbers of
     the WS2812B-MINI-V6 (EasyEDA C52941386): 1 VDD, 2 DOUT, 3 GND, 4 DIN."""
     ui = _parse_netlist("ui")
-    buf = "U3" if VARIANT == "v2" else "U1"
+    buf = "U1"
     assert (buf, "2") in ui["LED_DATA"]
     assert (buf, "5") in ui["+5V"]
     buffered = next(n for n, m in ui.items() if (buf, "4") in m)
@@ -836,12 +810,11 @@ def _ui_capacitance_uf(net):
 
 
 def test_display_supply_has_the_datasheet_capacitance():
-    """v2: Winstar WEA012864D section 3.1, 1 uF at VCC. v3: SSD1312 rev 1.0 figure 10-2, 1 uF each for VDD and VBAT,
+    """SSD1312 rev 1.0 figure 10-2, 1 uF each for VDD and VBAT,
     which share +3V3 here."""
-    assert _ui_capacitance_uf("+3V3") >= (2.0 if VARIANT == "v3" else 1.0)
+    assert _ui_capacitance_uf("+3V3") >= 2.0
 
 
-@only_v3
 def test_display_panel_voltages_have_the_datasheet_capacitance():
     """SSD1312 rev 1.0 figure 10-2: 2.2 uF at VCOMH and VCC."""
     assert _ui_capacitance_uf("OLED_VCOMH") >= 2.2
@@ -861,7 +834,7 @@ def test_xiao_pin_map_matches_spec():
     mcu_pins = SPEC.get("derived", {}).get("mcu_pins", {})
     pin_map = {
         "led_data": XIAO_PIN_MAP["D0"],
-        "dali_supply_off": XIAO_PIN_MAP["D1"],
+        "dali_psu_en": XIAO_PIN_MAP["D1"],
         "button_ladder": XIAO_PIN_MAP["D2"],
         "i2c_sda": XIAO_PIN_MAP["D4"],
         "i2c_scl": XIAO_PIN_MAP["D5"],
@@ -876,142 +849,3 @@ def test_xiao_pin_map_matches_spec():
         if spec_net and spec_net in NETS:
             assert (XIAO_REF, pin_num) in _net_members(spec_net), \
                 f"XIAO pin {pin_num} ({func}) not on {spec_net}"
-
-
-# ---------------------------------------------------------------------------
-# v2 power stages: KNX-fed buck, isolated AUX input, REM3 DALI supply
-# ---------------------------------------------------------------------------
-
-@only_v2
-def test_v2_buck5v_power_pins():
-    """SCT2400 (U2) VIN=VFILT, EN through divider (not directly VFILT), GND=GND."""
-    assert (BUCK_REF, SCT2400_PINS["VIN"]) in _net_members("VFILT"), \
-        "U2 VIN not on VFILT"
-    # EN should NOT be directly on VFILT — it goes through a divider
-    assert (BUCK_REF, SCT2400_PINS["EN"]) not in _net_members("VFILT"), \
-        "U2 EN directly on VFILT (should be through divider for UVLO)"
-    sw_members = _net_members("SW")
-    if not sw_members:
-        pytest.skip("SW net not found")
-    assert (BUCK_REF, SCT2400_PINS["SW"]) in sw_members
-
-
-@only_v2
-def test_v2_buck5v_fb_divider():
-    """FB divider: 51k/10k → VOUT = 0.81*(1+51/10) = 4.94V."""
-    r_top = 51.0
-    r_bot = 10.0
-    vref = 0.81
-    vout = vref * (1 + r_top / r_bot)
-    assert 4.9 <= vout <= 5.2, f"Buck VOUT {vout:.2f}V outside 4.9-5.2V"
-
-
-@only_v2
-def test_v2_sct2400_input_rating():
-    """SCT2400 input max 40V >= VFILT max (~30V)."""
-    sct2400_vin_max = 40.0
-    vfilt_max = 30.0
-    assert sct2400_vin_max >= vfilt_max, \
-        f"SCT2400 VIN max {sct2400_vin_max}V < VFILT max {vfilt_max}V"
-
-
-@only_v2
-def test_v2_buck_pins_follow_the_sct2400_datasheet():
-    main_nets = _parse_netlist("main")
-    sw = "BUCK5_SW" if "BUCK5_SW" in main_nets else "SW"
-    expected = {"BST": "N$2", "GND": "GND", "FB": "N$3", "EN": "N$1", "VIN": "VFILT", "SW": sw}
-    for name, net in expected.items():
-        assert (BUCK_REF, SCT2400_PINS[name]) in main_nets.get(net, []), (name, net)
-
-
-@only_v2
-def test_v2_dali_limiter_pnp_sense():
-    """Limiter sense transistor is PNP (BC857): E=iso15, B=Q_pass.E, C=Q_pass.B.
-    An NPN sense transistor would be reverse-biased and never limit."""
-    iso15_members = _net_members("DALI_ISO15V")
-    sw_in_members = _net_members("DALI_SUPPLY_SW")
-    # Q_pass should be on both iso15 (via R_sense) and sw_in
-    q_pass_on_iso15 = any(ref.startswith("Q") for ref, _ in iso15_members)
-    q_pass_on_sw = any(ref.startswith("Q") for ref, _ in sw_in_members)
-    assert q_pass_on_iso15, "No Q_pass transistor on DALI_ISO15V"
-    assert q_pass_on_sw, "No Q_pass transistor on DALI_SUPPLY_SW"
-    # Check Q_pass value is MJD45H11 (not MJD117 Darlington)
-    for ref, info in PARTS.items():
-        if ref.startswith("Q") and "MJD45H11" in str(info.get("value", "")):
-            break
-    else:
-        pytest.fail("No Q_pass with MJD45H11 value found in parts")
-
-
-@only_v2
-def test_v2_dali_pass_not_darlington():
-    """Q_pass is MJD45H11 (normal PNP), not MJD117 (Darlington).
-    MJD117 V_CE(sat) ~2V → bus idles ~12.5V; MJD45H11 V_ECsat ~0.5V → ~14.5V."""
-    for info in PARTS.values():
-        val = str(info.get("value", ""))
-        if "MJD45H11" in val:
-            assert "MJD117" not in val, "MJD117 Darlington still present"
-            return
-    pytest.fail("MJD45H11 pass transistor not found")
-
-
-@only_v2
-def test_v2_supply_jumpers_switch_both_dali_lines():
-    """JP1 connects the limiter output to DA1 and GNDD to DA2; with both
-    jumpers removed the terminals only see the bridge rectifier."""
-    pairs = {("DALI_SUPPLY_SW", "DA1"), ("GNDD", "DA2")}
-    pins = {net: {pin for ref, pin in _net_members(net) if ref == "JP1"}
-            for net in ("DALI_SUPPLY_SW", "DA1", "GNDD", "DA2")}
-    assert pins == {"DALI_SUPPLY_SW": {"1"}, "DA1": {"2"}, "GNDD": {"3"}, "DA2": {"4"}}, pins
-    assert all(len(pair) == 2 for pair in pairs)
-
-
-@only_v2
-def test_v2_dcdc_output_cap_voltage():
-    """DC-DC output cap is 10µF 25V (not just 10µF with no voltage spec)."""
-    for info in PARTS.values():
-        val = str(info.get("value", ""))
-        if "10u" in val and "25V" in val:
-            return
-    # Not critical if exact value not found — just check a cap exists on iso15
-    iso15_members = _net_members("DALI_ISO15V")
-    c_found = any(ref.startswith("C") for ref, _ in iso15_members)
-    assert c_found, "No output cap on DALI_ISO15V"
-
-
-@only_v2
-def test_v2_dcdc_input_range():
-    """REC3-2415SRW input 18-36V vs 24V/30V aux."""
-    dcdc_vin_min = 18.0
-    dcdc_vin_max = 36.0
-    aux_nominal = 24.0
-    aux_max = 30.0
-    assert dcdc_vin_min <= aux_nominal
-    assert dcdc_vin_max >= aux_max
-
-
-@only_v2
-def test_v2_knx_uart_crossing():
-    """KNX UART: XIAO D6→R series→NCN SDI/RXD, NCN SDO/TXD→XIAO D7.
-    The 1k series R in KNX_RXD prevents USB-powered XIAO from back-powering NCN."""
-    # XIAO D6 on KNX_RXD (MCU side of series R)
-    assert (XIAO_REF, XIAO_PIN_MAP["D6"]) in _net_members("KNX_RXD")
-    # Series resistor on KNX_RXD
-    knx_rxd_members = _net_members("KNX_RXD")
-    r_refs = {ref for ref, _ in knx_rxd_members if ref.startswith("R")}
-    assert r_refs, "No series resistor on KNX_RXD"
-    # NCN SDI/RXD on the other side of the series R (auto-named net)
-    # Find the net that has U1 SDI/RXD pin
-    sdi_pin = NCN5130_PINS["SDI/RXD"]
-    for net_name, members in NETS.items():
-        if (NCN_REF, sdi_pin) in members:
-            # This net should also have the same series R
-            net_r_refs = {ref for ref, _ in members if ref.startswith("R")}
-            assert r_refs & net_r_refs, \
-                f"NCN SDI/RXD net {net_name} doesn't share series R with KNX_RXD"
-            break
-    else:
-        pytest.fail("NCN SDI/RXD pin not found on any net")
-    # NCN SDO/TXD → XIAO D7 (no series R on TXD)
-    assert (XIAO_REF, XIAO_PIN_MAP["D7"]) in _net_members("KNX_TXD")
-    assert (NCN_REF, NCN5130_PINS["SDO/TXD"]) in _net_members("KNX_TXD")

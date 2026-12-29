@@ -1,6 +1,6 @@
 # KNX-DALI Gateway: agent instructions
 
-DIN-rail gateway between a wired KNX TP line and one DALI / DALI-2 line, commissioned through ETS. The repository holds the ESP32-C6 firmware, the ETS product, a Docker KNX/DALI lab, SKiDL/KiCad boards for two hardware variants and CadQuery enclosures. User-facing overview: `README.md`. Background research and the original plan: `docs/research-notes.md` (history, not instructions).
+DIN-rail gateway between a wired KNX TP line and one DALI / DALI-2 line, commissioned through ETS. The repository holds the ESP32-C6 firmware, the ETS product, a Docker KNX/DALI lab, SKiDL/KiCad boards and a CadQuery enclosure. User-facing overview: `README.md`. Background research and the original plan: `docs/research-notes.md` (history, not instructions).
 
 Nothing has run on physical hardware yet. Never claim bench, ETS-import, electrical, EMC or certification validation from host, container or DRC results; say what was actually verified.
 
@@ -33,20 +33,20 @@ All tools run in Docker through `compose.yaml` profiles; never install KiCad, .N
 | ETS package | `ETS_CV_DIR=knxprod/ETS knxprod/scripts/package.sh` |
 | Python lint (ruff) | `docker compose --profile lint run --rm lint check .` |
 | C++ format + clang-tidy | `docker compose --profile lint run --rm cpp-lint gateway/scripts/check_cpp.sh [--fix]` |
-| Whole hardware + mechanical pipeline | `python3 hardware/scripts/build.py [v2\|v3] [--eda\|--cad\|--release\|--test] [--boards main ui] [--fresh]` |
+| Whole hardware + mechanical pipeline | `python3 hardware/scripts/build.py [--eda\|--cad\|--release\|--test] [--boards main ui] [--fresh]` |
 | GitHub release assets + `SHA256SUMS.txt` | `python3 scripts/package_release.py --clean --notes-out dist/release-notes.md` |
 | Viewers (KiCanvas :8082, STL :8081) | `docker compose --profile viewers up` |
 
 PlatformIO lives in the IDE-managed `~/.platformio/penv`; it may not be on the shell `PATH`.
 
-### Hardware pipeline steps (inside `eda`; `HARDWARE_VARIANT=v2|v3`, default v3)
+### Hardware pipeline steps (inside `eda`; `HARDWARE_VARIANT` defaults to `v3`, the only variant)
 
 1. `python3 hardware/scripts/gen_circuits.py`: SKiDL → `build/<v>/<board>/{<board>.net, parts.json}` and the generated `assembly_parts.yaml`.
 2. `python3 hardware/scripts/layout.py <board> sync | place <refs> | autoplace [--write] [--all] [<refs>] | unroute | clean-tracks | tidy-silk | components`. The committed `hardware/layout/<v>/<board>/<board>.kicad_pcb` is the source of truth; `sync` keeps positions and copper by ref/net and rebuilds the frame (outline, slots, keep-outs, pours, rules, net classes) from `circuits/variants/<v>/layout_<board>.yaml`.
 3. `python3 hardware/scripts/layout.py <board> route [attempts]`: DRC baseline of the unrouted board → DSN export → fastroute → SES import and clean-up → report (routed/total from pcbnew connectivity, tracks, vias, DRC violations not in the baseline). fastroute is not repeatable run to run, so `route` imports up to `ROUTE_ATTEMPTS` (default 4) sessions (`FASTROUTE_MAX_TIME` s each, default 600) and keeps the board with the fewest DRC errors + open connections, stopping at a clean one. `kicad-cli pcb drc` on the imported board is the only pass/fail (0 errors, 0 unrouted; silkscreen/library warnings are reported, not failing). DRC's `unconnected_items` list is capped, so count unrouted from connectivity.
 4. `python3 hardware/scripts/render_board.py <board> <label> [--placement]`: DRC + SVG/PNG views in `build/<v>/<board>/render/<label>/` (red = violations/unrouted).
 5. `python3 hardware/scripts/release.py <version> [<board>...]`: refuses boards with DRC errors, unrouted items or failed part checks. Name boards to re-release only those.
-6. `cad`: `python3 mechanical/scripts/build_enclosure.py && python3 mechanical/scripts/render_assembly3d.py && (cd mechanical/scripts && python3 fit_drawing.py)`, then rerun `release.py`. After a release that changes renders, refresh README images with `python3 hardware/scripts/readme_board_renders.py` (`eda`, once per variant), then `python3 mechanical/scripts/readme_images.py` (`cad`).
+6. `cad`: `python3 mechanical/scripts/build_enclosure.py && python3 mechanical/scripts/render_assembly3d.py && (cd mechanical/scripts && python3 fit_drawing.py)`, then rerun `release.py`. After a release that changes renders, refresh README images with `python3 hardware/scripts/readme_board_renders.py` (`eda`), then `python3 mechanical/scripts/readme_images.py` (`cad`).
 
 Tests: `eda` → `python3 -m pytest hardware/tests mechanical/tests/test_fit.py mechanical/tests/test_ui_stackup.py mechanical/tests/test_board_stack.py --ignore=hardware/tests/test_step_geometry.py -q -p no:cacheprovider`; `cad` → `python3 -m pytest mechanical/tests/test_enclosure_probe.py hardware/tests/test_step_geometry.py`.
 
@@ -57,8 +57,8 @@ Tests: `eda` → `python3 -m pytest hardware/tests mechanical/tests/test_fit.py 
 ### Release assets
 
 GitHub Releases are packaged solely by `scripts/package_release.py` (used by `.github/workflows/release.yml` and manual runs):
-- `knx-dali-gateway-<variant>-hardware.zip` (`v2`, `v3`): per-variant archive with `boards/<board>/`, `enclosure/`, root BOM/order CSVs and `README.md` (plus `rework/` on `v3`), strictly scoped to that variant's boards and excluding `.DS_Store`/scripts/clutter.
-- `firmware-full-usb.bin` and `firmware.bin`: the two direct-flash ESP32-C6 images shared by V2 and V3 (no loose `.elf`/`.map`/`.json`/`.svg` files).
+- `knx-dali-gateway-v3-hardware.zip`: archive with `boards/<board>/`, `enclosure/`, root BOM/order CSVs and `README.md` and `rework/`, strictly scoped to its boards and excluding `.DS_Store`/scripts/clutter.
+- `firmware-full-usb.bin` and `firmware.bin`: the two direct-flash ESP32-C6 images (no loose `.elf`/`.map`/`.json`/`.svg` files).
 - `KnxDaliGateway.knxprod`: ETS 5.7 / 6 product database.
 - `SHA256SUMS.txt`: SHA-256 checksums covering every release file above.
 - Release body starts with the generated `| File | Use |` Markdown table; never attach helper scripts, simulator binaries or ungrouped discipline archives.
@@ -78,7 +78,7 @@ GitHub Releases are packaged solely by `scripts/package_release.py` (used by `.g
 - RAII and explicit ownership; no owning `new`/`delete`, no needless `shared_ptr`. Bounded buffers and queues; no allocation, blocking or networking in interrupt or timing-critical paths. No exceptions/RTTI.
 - Headers expose only the needed API; nontrivial non-template code goes in `.cpp`. Clear result/state types instead of sentinels, implicit conversions or unchecked casts.
 - `gateway/src` layout: headers next to sources, one folder per module, includes relative to `src` (`"dali/ArcLevel.hpp"`). `src/espidf` holds SDK adapters that must also compile natively against `tests/support/sdk_fakes`; `src/firmware` (boot, wiring, console, KNX device, networking) is the only folder excluded from native builds. `src/lab` is the Linux lab entry point.
-- Board pins are constexpr facts in `gateway/src/firmware/Board.hpp` (one XIAO pin map for v2 and v3), not settings.
+- Board pins are constexpr facts in `gateway/src/firmware/Board.hpp` (the XIAO pin map), not settings.
 - `src/CMakeLists.txt` globs `*.cpp`; after adding a source file touch it or clean. `sdkconfig.defaults` is the committed SDK config (menuconfig edits are lost on clean). Project sources build with `-Werror`.
 - Style is enforced by `gateway/.clang-format` and `gateway/.clang-tidy` through `cpp-lint`.
 - clangd: `gateway/scripts/compiledb.py` writes `.pio/build/<env>/clangd/compile_commands.json` (a separate folder because ESP-IDF overwrites the default one); `gateway/.clangd` uses `dev_c6` for `src/` and `native` for `tests/`. Changing `sdkconfig.defaults` wipes the build folder, so rerun `compiledb` when every header shows as unresolved.
@@ -102,18 +102,18 @@ GitHub Releases are packaged solely by `scripts/package_release.py` (used by `.g
 - Wired KNX TP to DALI gateway. KNX/IP over WiFi is not the architecture.
 - All lighting control, startup and ETS provisioning work with WiFi disabled, unconfigured or failing. No cloud, DHCP or broker dependency.
 - ETS is the primary provisioning tool and owns the configuration: physical address, application download, associations, DALI discovery/addressing, groups, scenes and replacement work through ETS without WiFi. Dashboard changes go through the shared commissioning service with explicit revision/sync checks, never silently overriding ETS.
-- WiFi dashboard and MQTT are continuously available when configured (not maintenance windows), but their failure or load must never starve or reboot KNX/DALI. On v2, KNX-only power must still sustain modem-sleep WiFi and AUX carries continuous WiFi; v3 always runs from its 24 V input.
+- WiFi dashboard and MQTT are continuously available when configured (not maintenance windows), but their failure or load must never starve or reboot KNX/DALI. The gateway always runs from its 24 V input.
 - One serialized DALI commissioning service for ETS and network clients; concurrent operations are rejected ("busy") or coordinated.
 - Replacement preserves logical KNX channels and associations, restores intended DALI settings and reports mismatches.
 - Recovery: valid ballast readback (A) wins over persisted target (B). Fall back to B only for a reachable device/field without reliable readback, and report the source. Timeouts, startup or an offline bus are not proof that readback is unsupported. Never replay relative commands. Startup recovery never readdresses gear or changes associations.
 - Physical RESET distinguishes reboot (keeps configuration), factory reset, KNX reset and DALI address reset. DALI address reset only on explicit request (ETS function property or confirmed console command).
-- Power, v3 (owner decision 2026-12-26): a 24 VDC input on screw terminals is mandatory and powers the ESP32 and DALI. The KNX bus powers only the NCN5130, behind an isolator; loss of either supply must not disturb the other side. v2: the AUX input is the primary core supply via an isolated converter (SELV-AUX → SELV-KNX) and a priority path, with the KNX bus buck as seamless fallback. The gateway must work and be programmable from KNX red/black alone. The NCN5130 stays bus-powered.
+- Power (owner decision 2026-12-26): a 24 VDC input on screw terminals is mandatory and powers the ESP32 and DALI. The KNX bus powers only the NCN5130, behind an isolator; loss of either supply must not disturb the other side.
 - One DALI line: up to 64 control gear plus DALI-2 input devices (multi-master: 8-bit replies, 16-bit gear, 24-bit device frames, collisions/backoff, separate address spaces, events). Do not assume the gateway is the only transmitter.
 - Full IEC 62386-209 DT8 is the target (Tc, xy, RGBWAF, primary-N, queries, limits, colour scenes), driven by per-gear capability detection. Never imply every gear supports every colour type.
-- v3 DALI supply (owner decision 2026-12-26): on-board isolated supply designed here, no bought isolated module and no JP1. It supplies the bus only when no external DALI supply is present, is off by default, and never feeds against an external one. v2: exactly one two-pole AUX DC input (24 V PSU or the KNX white/yellow pair, e.g. MDT STC-1280.01 at 30 V, one source at a time). It feeds the optional internal DALI supply (switchable off, `JP1` disconnects it for an external DALI PSU) and the core converter.
+- DALI supply (owner decision 2026-12-26): on-board isolated supply designed here, no bought isolated module and no JP1. It supplies the bus only when no external DALI supply is present, is off by default, and never feeds against an external one.
 - USB (on the XIAO, may be inside the case) is the only service interface: flashing, console, recovery, with external wiring disconnected. Live debugging needs a reviewed isolated method. No dedicated UART/JTAG connectors.
-- DIN enclosure within 1–2 modules (v3 = 1 DIN, v2 = 2 DIN), custom 3D-printed. Never silently exceed 2 modules.
-- DALI is not assumed SELV: keep the 5.5 mm reinforced barrier between DALI and KNX/AUX/accessible logic; SELV-AUX | SELV-KNX is 1 mm functional. No onboard 230 V.
+- DIN enclosure of 1 module (18 mm), custom 3D-printed. Never silently exceed it.
+- DALI is not assumed SELV: keep the 5.5 mm reinforced barrier between DALI and KNX/24 V/accessible logic; SELV-SYS | SELV-KNX is 1.5 mm functional. No onboard 230 V.
 - Parts must be hand-solderable with an iron: passives 0805+ (only exception: v3's three 0603 NCN5130 bus caps), leaded parts wherever one exists (the NCN5130 QFN and LM66100 SC-70 are accepted).
 - Personal DIY with possible small-scale sales: open-source everything project-owned; audit licences and market requirements before selling; never claim KNX/DALI certification.
 
@@ -138,7 +138,7 @@ GitHub Releases are packaged solely by `scripts/package_release.py` (used by `.g
 
 ## Hardware rules (`hardware/`)
 
-- Variants `v2` (2 DIN, boards main/interface/ui) and `v3` (1 DIN, boards main/ui) share circuit blocks, the XIAO pin map and firmware. Design facts: `hardware/docs/variants.md`; open findings: the latest `hardware/docs/review-*.md`. Invoke the `hardware-review` skill before anything is ordered.
+- `v3` (1 DIN, boards main/ui) is the only variant; v2 (2 DIN) was dropped on 2026-12-29 and lives on in the git history (`38a1903`). Its folders keep the `v3` name. Design facts: `hardware/docs/variants.md`; open findings: the latest `hardware/docs/review-*.md`. Invoke the `hardware-review` skill before anything is ordered.
 - Generated files: `hardware/circuits/variants/<v>/assembly_parts.yaml` (change `hardware/circuits/project.py`, never the YAML); `jlc_reference.json` is refreshed with `jlc_parts.py snapshot` and reviewed. Release CSVs use CRLF: edit byte-preserving.
 - New parts get fixed new references so existing designators never renumber.
 - Every part is verified: `jlc_parts.check_board` fits our footprint against JLCPCB/EasyEDA's (or `footprint_ref`) and compares pin names; parts without a JLCPCB record need a cited pinout in `hardware/product/pinouts.yaml`; differing pad numbering only via cited entries in `jlc_pad_maps.yaml`. SKiDL pin names must map to footprint pads (generic `Q_*_BCE`, TVS/LED pin orders have been wrong before).
@@ -147,7 +147,7 @@ GitHub Releases are packaged solely by `scripts/package_release.py` (used by `.g
 - One invalid rule makes KiCad silently ignore the whole `.kicad_dru`; `test_drc_rules` plants a violation to prove the rules run.
 - Independent verification gates (zero imports from `hardware/circuits/`, operating strictly on the final routed `.kicad_pcb` and exported `<board>_bom.csv`):
   - `test_independent_pinout.py`: mounting-face shoelace chirality on `F.Cu`/`B.Cu` (catches footprints mirrored in `.kicad_mod` or by `Flip()`), standalone datasheet-audited MPN pin-role table, non-swapped UART/I2C/LED chains, zero open/shorted 2-pin passives, DC diode/cap bias and physical silkscreen cathode/`+` mark proximity.
-  - `copper_spice.py` with `test_copper_spice{,_v2,_v3}.py`: reconstructs nodes via spatial `STRtree` Union-Find over physical pads, tracks, vias and filled zone islands (with copper `R`/`C` parasitics and 3D `(X, Y)` mating-pad stitching for stacked B2B headers), then drives `libngspice` (`ctypes`, `.options rshunt=1e11`, smooth `C^inf` `tanh`/`spos` models) across `.op`, `.dc`, `.ac`, `.noise` (`noise1`/`noise2`) and `.tran`.
+  - `copper_spice.py` with `test_copper_spice{,_v3}.py`: reconstructs nodes via spatial `STRtree` Union-Find over physical pads, tracks, vias and filled zone islands (with copper `R`/`C` parasitics and 3D `(X, Y)` mating-pad stitching for stacked B2B headers), then drives `libngspice` (`ctypes`, `.options rshunt=1e11`, smooth `C^inf` `tanh`/`spos` models) across `.op`, `.dc`, `.ac`, `.noise` (`noise1`/`noise2`) and `.tran`.
 - Track ends must sit on a track end/centreline, inside a pad/via, or inside a filled zone of their net; grazing ends, zero-length segments, collinear overlaps, unsplit interior crossings and same-net planar loops fail `test_track_joints.py` (KiCad DRC ignores same-net shorted loops). `import_ses` and `layout.py <board> clean-tracks` run `polish_tracks` (`clean_planar_tracks` + `remove_dead_ends` + `seat_track_ends`).
 - Layout/routing lessons (do not undo):
   - KiCad 10's DSN export puts all nets in the default class; `layout.with_net_classes` rewrites them from the `.kicad_pro` with a `+3 um` clearance rounding margin (and overrides `wire_smd`/`smd_smd` back to `base + 3 um` for any class with extra wire-to-wire spacing so traces still escape fine-pitch pads). If `.tune` length-matching is ever used, restrict it strictly to 2-pin point-to-point branches, never 3+-pin nets.
@@ -164,7 +164,7 @@ GitHub Releases are packaged solely by `scripts/package_release.py` (used by `.g
 ## Mechanical rules (`mechanical/`)
 
 - Enclosures are built from the board exports (`components_<board>.json`, STEP) and checked with exact solids: `test_fit.py`, `test_enclosure_solids.py`, `test_board_stack.py`, `test_print_rules.py`, `test_front_legend.py`. Do not weaken them; heights come from `hardware/product/package_heights.yaml`.
-- Print rules learnt from the first printed case: gaps ≥ `MIN_PRINT_GAP` (0.6 mm), latch strain ≤ 2.5 %, legend letters ≥ 3 mm and 0.6 mm deep, every printed part one solid, ≥ 2 mm air between parts and case (spec `checks.component_air_gap`).
+- Print rules learnt from the first printed case: gaps ≥ `MIN_PRINT_GAP` (0.6 mm), latch strain ≤ 2.5 %, legend letters ≥ 3 mm and 0.6 mm deep, every printed part one solid, air between parts and case per spec `checks.component_to_cover_min_gap`.
 - Fastening never requires PCB changes. v3 has no front text; v3 connector names are engraved on the base's right side.
 - Board views and fit drawings are SVG only; 3D renders come from `render_assembly3d.py`.
 
@@ -183,6 +183,6 @@ One root `LICENSE.md` maps folders to SPDX licences (gateway GPL-3.0-or-later; k
 
 ## Open issues
 
-- Post-import fixes kept (measured on raw imports, reasons in their docstrings): `widen_thin_tracks` (power tracks necked below 0.22 mm outside fine-pitch courtyards; widens only while the clearance holds), `prune_ground_tracks` (v3; v2 has it off), `seat_track_ends` (pruning leaves grazing ends) and `remove_dead_ends`. Removed as dead (never seen in raw fastroute output): `widen_neckdown_stubs`, `shift_near_miss_tracks`; carry_over no longer forces vias through. The fine-pitch neck-down DRC rule for power (min 0.15 mm) must come after the generic one (min 0.1 mm): KiCad applies the last matching rule.
-- Review 2026-10-23 findings E12–E15 and R1 (`hardware/docs/review-2026-10-23.md`); DALI short protection while the MCU is unpowered.
-- Bench work: ETS 5.7/6 import and programming on TP hardware, DALI timing on an oscilloscope, bus-power and AUX hot-unplug measurements, first prints of the current case.
+- Post-import fixes kept (measured on raw imports, reasons in their docstrings): `widen_thin_tracks` (power tracks necked below 0.22 mm outside fine-pitch courtyards; widens only while the clearance holds), `prune_ground_tracks`, `seat_track_ends` (pruning leaves grazing ends) and `remove_dead_ends`. Removed as dead (never seen in raw fastroute output): `widen_neckdown_stubs`, `shift_near_miss_tracks`; carry_over no longer forces vias through. The fine-pitch neck-down DRC rule for power (min 0.15 mm) must come after the generic one (min 0.1 mm): KiCad applies the last matching rule.
+- Review 2026-10-23 findings E13–E15 and R1 (`hardware/docs/review-2026-10-23.md`); DALI short protection while the MCU is unpowered.
+- Bench work: ETS 5.7/6 import and programming on TP hardware, DALI timing on an oscilloscope, supply and KNX-loss measurements, first prints of the current case.

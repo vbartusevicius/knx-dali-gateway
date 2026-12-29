@@ -107,7 +107,7 @@ bool I2cOled::init_controller(device::OledGeometry geometry) noexcept {
         display_on_ = false;
         return send_commands(off_cmd.data(), off_cmd.size());
     }
-    const auto init_seq = device::oled_panel_init(strategy);
+    const auto init_seq = device::oled_panel_init();
     display_on_ = send_commands(init_seq.data(), init_seq.size());
     ESP_LOGI(log_tag, "Initialized OLED at 0x%02X as %ux%u", addr_, static_cast<unsigned>(strategy.width()),
              static_cast<unsigned>(strategy.height()));

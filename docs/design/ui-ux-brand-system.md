@@ -1,6 +1,6 @@
 # UI/UX, Brand & Design System SSOT - DIN Lighting Gateway (`Schaltplan Ledger`)
 
-- **Product:** DIN Lighting Gateway (KNX TP · IEC 62386, `v2` 2-DIN & `v3` 1-DIN)
+- **Product:** DIN Lighting Gateway (KNX TP · IEC 62386, `v3` 1-DIN)
 - **Direction:** **Schaltplan Ledger** - ISA-101 Swiss Technical Instrument
 - **Theme Pair:** **Dark · Slate** (default) + **Light · Paper** (daylight electrical-cabinet mode)
 - **Last Updated:** 2026-12-09
@@ -76,11 +76,11 @@
 
 ---
 
-## 4. Physical Enclosure CMF Alignment (`v3` 1-DIN / `v2` 2-DIN)
+## 4. Physical Enclosure CMF Alignment (`v3` 1-DIN)
 
 | Physical Element | Schaltplan Ledger Alignment |
 | --- | --- |
 | **DIN Enclosure Shell** | **RAL 7035 Light Grey** (matches Light · Paper & standard EU DIN panels) or **RAL 7016 Anthracite** (matches Dark · Slate). |
 | **Accent Mark** | **Signal Orange (RAL 2003 / `#eb6a24`)** reserved strictly for the recessed `RESET` actuator pip or single tactile hairline. |
 | **Front Legend & Marking** | Crisp black-on-grey (RAL 7035) or white-on-anthracite (RAL 7016) technical marking: *"DIN Lighting Gateway · KNX TP · IEC 62386"* (zero KNX/DALI-2 certification logos). |
-| **OLED Display** | Monochrome 64x128 portrait (`v3`) or 128x64 landscape (`v2`), hardware-driven without duplicating a live OLED emulator inside the Web UI. |
+| **OLED Display** | Monochrome 64x128 portrait, hardware-driven without duplicating a live OLED emulator inside the Web UI. |

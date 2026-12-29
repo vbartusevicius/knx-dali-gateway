@@ -8,12 +8,6 @@
 
 namespace gateway::network {
 
-// Hardware revision for the DALI supply enable polarity (device::SupplyVariant):
-// 0 = auto-detect at boot, 2 = v2 (HIGH = supply off), 3 = v3 (HIGH = enable).
-inline constexpr std::uint8_t hw_variant_auto = 0;
-inline constexpr std::uint8_t hw_variant_v2 = 2;
-inline constexpr std::uint8_t hw_variant_v3 = 3;
-
 struct NetworkConfig {
     std::uint32_t magic = 0x4B444E43u;  // "KDNC"
     bool wifi_enabled = true;
@@ -33,12 +27,10 @@ struct NetworkConfig {
     std::array<char, 65> mqtt_password{};
     std::array<char, 33> mqtt_base_topic{"knx_dali"};
     std::array<char, 33> ha_discovery_prefix{"homeassistant"};
-    // MUST stay last and is persisted under its own NVS key ("hw_variant"),
-    // so "cfg" blobs written by older firmware keep their size/layout.
-    std::uint8_t hardware_variant = hw_variant_auto;
 };
 
 static_assert(std::is_trivially_copyable_v<NetworkConfig>, "NetworkConfig persists directly to NVS");
+static_assert(sizeof(NetworkConfig) == 376, "stored settings are only accepted at their exact size");
 
 [[nodiscard]] NetworkConfig default_network_config() noexcept;
 void sanitize_network_config(NetworkConfig& cfg) noexcept;

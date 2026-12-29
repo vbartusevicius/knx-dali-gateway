@@ -8,14 +8,11 @@ Operates with ZERO imports from `hardware/circuits/` or any schematic generator:
    `R`/`C` parasitics.
 2. Reads all component values and MPNs strictly from the exported production BOM
    CSVs (`hardware/releases/<variant>/<board>/<board>_bom.csv`).
-3. Stitches mated multi-PCB assemblies: board-to-board headers (`v2` `main` <->
-   `interface`) strictly by 3D `(X, Y)` mating pad coordinates (`<= 0.05 mm`),
-   and FFC/cable interconnects (`main` <-> `ui`) by physical pin rank.
+3. Stitches the FFC interconnect (`main` <-> `ui`) by physical pin rank.
 4. Drives `libngspice.so.0` via `ctypes` across `.op`, `.dc`, `.ac`, `.noise`
    (`setplot noise1` / `noise2`) and `.tran` to verify input reverse-polarity
-   and surge clamping, SCT2400 buck UVLO & regulation, 5 V priority mux
-   handover & LM66100 USB reverse-blocking, power/ADC filter stability & noise,
-   DALI internal supply current limiting & CTRL shut-off, DALI TX 250 mA low
+   and surge clamping, SCT2601 buck UVLO & regulation, LM66100 USB reverse-blocking, power/ADC filter stability & noise,
+   DALI internal supply current limiting & shut-off, DALI TX 250 mA low
    level + 1.3 ms bootstrap hold + fault clamp, DALI RX 6.5 V / 9.5 V zener
    thresholds, UI button ADC ladder states and 5 V WS2812B level shifting.
 """
@@ -376,7 +373,6 @@ class StitchedSystem:
     global_pad_node: dict[tuple[str, str, str], str]
     trace_r_ohm: dict[str, float]
     trace_c_f: dict[str, float]
-    b2b_matched_pairs: list[tuple[tuple[str, str, str], tuple[str, str, str], float]]
     cable_links: list[tuple[str, str]]
     gnd_node: str
     gnda_node: str
@@ -386,7 +382,7 @@ class StitchedSystem:
 def build_stitched_system() -> StitchedSystem:
     extracted = {b: extract_board_copper(b) for b in BOARDS}
 
-    # Global Union-Find over (board, cluster_id) for rigid board-to-board headers
+    # Global Union-Find over (board, cluster_id)
     g_uf = UnionFind()
     key_to_gid: dict[tuple[str, int], int] = {}
 
@@ -402,54 +398,13 @@ def build_stitched_system() -> StitchedSystem:
         for cid in set(ext.pad_node.values()):
             gid_of(b, cid)
 
-    # 1. Rigid 3D (X, Y) mating pad stitching for stacked PCBs (`v2`: `main` <-> `interface`)
-    b2b_matched: list[tuple[tuple[str, str, str], tuple[str, str, str], float]] = []
-    if "interface" in extracted:
-        main_ext = extracted["main"]
-        intf_ext = extracted["interface"]
-        sockets = [r for r, info in main_ext.bom.items() if info["footprint"].startswith("PinSocket_1x")]
-        headers = [r for r, info in intf_ext.bom.items() if info["footprint"].startswith("PinHeader_1x")]
-        assert sockets and len(sockets) == len(headers)
-
-        def pads_of_ref(ext: BoardExtraction, ref: str) -> dict[str, tuple[float, float]]:
-            return {num: xy for (r, num), xy in ext.pad_xy.items() if r == ref}
-
-        # Derive unique rigid 2D board translation (dx, dy) from the 4-pin connector centroid,
-        # then require EVERY pad across ALL board-to-board connectors to match strictly by (X, Y) <= 0.05 mm!
-        s0 = max(sockets, key=lambda r: len(pads_of_ref(main_ext, r)))
-        h0 = max(headers, key=lambda r: len(pads_of_ref(intf_ext, r)))
-        sp0, hp0 = pads_of_ref(main_ext, s0), pads_of_ref(intf_ext, h0)
-        dx = sum(v[0] for v in sp0.values()) / len(sp0) - sum(v[0] for v in hp0.values()) / len(hp0)
-        dy = sum(v[1] for v in sp0.values()) / len(sp0) - sum(v[1] for v in hp0.values()) / len(hp0)
-
-        all_spads = [(r, num, xy) for r in sockets for num, xy in pads_of_ref(main_ext, r).items()]
-        all_hpads = [(r, num, (xy[0] + dx, xy[1] + dy)) for r in headers for num, xy in pads_of_ref(intf_ext, r).items()]
-        assert len(all_spads) == len(all_hpads) >= 7
-
-        used_h: set[int] = set()
-        for sr, snum, (sx, sy) in all_spads:
-            dists = [(idx, math.hypot(sx - hx, sy - hy)) for idx, (_, _, (hx, hy)) in enumerate(all_hpads)]
-            best_idx, best_d = min(dists, key=lambda item: item[1])
-            assert best_d <= 0.05 and best_idx not in used_h, (
-                f"3D B2B pad mismatch for main:{sr}.{snum} at ({sx:.2f}, {sy:.2f}): min dist {best_d:.3f} mm"
-            )
-            used_h.add(best_idx)
-            hr, hnum, _ = all_hpads[best_idx]
-            g_uf.union(gid_of("main", main_ext.pad_node[(sr, snum)]),
-                       gid_of("interface", intf_ext.pad_node[(hr, hnum)]))
-            b2b_matched.append((("main", sr, snum), ("interface", hr, hnum), best_d))
-
     # Map global clusters to SPICE node names (`0` = SELV-KNX GND on main:J1 pin 2)
     gnd_root = g_uf.find(gid_of("main", extracted["main"].pad_node[("J1", "2")]))
-    if VARIANT == "v2":
-        gnda_root = g_uf.find(gid_of("main", extracted["main"].pad_node[("J2", "2")]))
-        gndd_root = g_uf.find(gid_of("main", extracted["main"].pad_node[("JP1", "3")]))
-    else:
-        # v3: SYS GND is J3 pin 4 (pin order mirrored 2026-12-26:
-        # 1=DA2 2=DA1 3=NC 4=0V 5=+24V); DALI GND is the bridge return.
-        gnda_root = g_uf.find(gid_of("main", extracted["main"].pad_node[("J3", "4")]))
-        bridge = next(r for r, i in extracted["main"].bom.items() if i["mpn"] == "DF06S-T")
-        gndd_root = g_uf.find(gid_of("main", extracted["main"].pad_node[(bridge, "2")]))
+    # SYS GND is J3 pin 4 (pin order mirrored 2026-12-26:
+    # 1=DA2 2=DA1 3=NC 4=0V 5=+24V); DALI GND is the bridge return.
+    gnda_root = g_uf.find(gid_of("main", extracted["main"].pad_node[("J3", "4")]))
+    bridge = next(r for r, i in extracted["main"].bom.items() if i["mpn"] == "DF06S-T")
+    gndd_root = g_uf.find(gid_of("main", extracted["main"].pad_node[(bridge, "2")]))
 
     def spice_name(root_gid: int) -> str:
         if root_gid == gnd_root:
@@ -492,7 +447,6 @@ def build_stitched_system() -> StitchedSystem:
         global_pad_node=global_pad_node,
         trace_r_ohm=trace_r_ohm,
         trace_c_f=trace_c_f,
-        b2b_matched_pairs=b2b_matched,
         cable_links=cable_links,
         gnd_node="0",
         gnda_node="n_gnda",
@@ -504,8 +458,8 @@ def build_stitched_system() -> StitchedSystem:
 # 3. Smooth C^inf SPICE library + copper-extracted netlist emitter
 # ---------------------------------------------------------------------------
 
-# Feedback reference per buck: SCT2400 and SGM61410XN6G datasheets p.3 (VFB 0.81 V typ), SCT2601 0.765 V.
-BUCK_VREF = {"SCT2400TVBR": 0.81, "SGM61410XN6G(TOKMAS)": 0.81, "SCT2601TVBR": 0.765}
+# Feedback reference per buck: SCT2601 datasheet 0.765 V.
+BUCK_VREF = {"SCT2601TVBR": 0.765}
 
 BUCK_SUBCKT = """\
 .subckt @NAME@ bst gg fb en vin sw
@@ -533,12 +487,10 @@ SPICE_MODELS_AND_SUBCKTS = """\
 .options rshunt=1e11 reltol=1e-3 abstol=1e-9 vntol=1e-6 itl1=400 itl4=100
 .func stanh(x) {tanh(min(max(x, -10.0), 10.0))}
 .func spos(x, w) {0.5 * ((x) + sqrt((x)*(x) + (w)*(w)))}
-.model SW_TMR_INPUT SW(VT=17.0 VH=0.5 RON=0.08 ROFF=1e6)
 .model SW_INPUT SW(VT=0.5 VH=0.1 RON=0.001 ROFF=1e9)
 
 * Discrete semiconductor models
 .model D_SS16 D(IS=50n N=1.04 RS=0.045 BV=60 IBV=100u CJO=110p)
-.model D_B5819W D(IS=80n N=1.04 RS=0.055 BV=40 IBV=50u CJO=85p)
 .model D_DF06S D(IS=2n N=1.75 RS=0.08 BV=600 CJO=25p)
 .model D_Z5V6 D(IS=1p N=1.2 RS=1.5 BV=5.55 IBV=5m CJO=40p)
 .model D_Z12V D(IS=1p N=1.2 RS=2.0 BV=11.9 IBV=5m CJO=25p)
@@ -549,8 +501,6 @@ SPICE_MODELS_AND_SUBCKTS = """\
 .model D_BODY D(IS=1e-12 N=1.1 RS=0.05 CJO=40p)
 
 .model Q_BC847 NPN(IS=1.8e-14 BF=280 VAF=80 RB=30 RC=1.0 RE=0.4 CJE=11p CJC=4p TF=0.5n)
-.model Q_BC857 PNP(IS=1.8e-14 BF=420 VAF=60 RB=30 RC=1.0 RE=0.4 CJE=12p CJC=5p TF=0.6n)
-.model Q_MJD45H11 PNP(IS=2e-12 BF=90 VAF=60 RB=0.8 RC=0.05 RE=0.03 CJE=350p CJC=120p TF=8n)
 
 .model M_IRLML0060 NMOS(LEVEL=1 VTO=1.75 KP=18 RD=0.045 RS=0.045 CBD=60p)
 .model M_2N7002 NMOS(LEVEL=1 VTO=1.60 KP=0.6 RD=1.2 RS=0.5 CBD=10p)
@@ -701,56 +651,9 @@ Bic c e I = {1.6 * V(p_flt, e) * stanh(V(c, e) / 0.10)}
 Rce c e 100Meg
 .ends
 
-* SCT2400 40V buck regulator (1=BST, 2=GND, 3=FB, 4=EN, 5=VIN, 6=SW)
+* SCT2601 buck regulator (1=BST, 2=GND, 3=FB, 4=EN, 5=VIN, 6=SW)
 * Dominant pole referenced to GND; drives real external L2 + Cout + FB divider
 @BUCK_SUBCKTS@
-
-* RECOM REM3-2415S/A/CTRL (1=CTRL, 2=VIN_N, 14=VOUT_P, 16=VOUT_N, 22=VIN_P, 23=VIN_P2)
-.subckt SUB_REM3_CTRL ctrl vin_n vout_p vout_n vin_p vin_p2
-Rvp vin_p vin_p2 1m
-Rctrl ctrl vin_n 100k
-Rin vin_p vin_n 12k
-Bon en_n vout_n V = {0.5 * (1.0 + stanh((V(vin_p, vin_n) - 17.0) / 0.5)) * 0.5 * (1.0 - stanh((V(ctrl, vin_n) - 1.70) / 0.15))}
-Rflt en_n en_f 1k
-Cflt en_f vout_n 10n
-Bvout v_int vout_n V = {15.0 * V(en_f, vout_n)}
-Rout v_int vout_p 0.35
-.ends
-
-* TRACO TMR 2411 (1=VIN_N, 2=VIN_P, 3=REM, 6=VOUT_P, 7=VOUT_N)
-* The output is high impedance below the 18 V minimum input range: losing the
-* input must not leave an ideal 5 V source, nor actively short the output.
-* The board's derated C21 is the declared output capacitance in the transient test.
-.subckt SUB_TMR2411 vin_n vin_p rem vout_p vout_n
-Rrem rem vin_n 100k
-Rin vin_p vin_n 8k
-Vconv conv_src vout_n DC 5.00
-Sout conv_src conv_sw vin_p vin_n SW_TMR_INPUT
-Vsense conv_sw vout_p DC 0
-Rleak vout_p vout_n 1Meg
-* Power is not free: output power is drawn from the input at 80% efficiency
-* while the input is inside the 18-36 V range (TMR 2 p1-2; 24 Vin full-load
-* current 117 mA max for the 5 V model).
-Binput vin_p vin_n I = {(abs(I(Vsense)) * spos(V(vout_p, vout_n), 0.1) /
-+                        (0.80 * spos(V(vin_p, vin_n), 0.5))) *
-+                       0.5 * (1.0 + stanh((V(vin_p, vin_n) - 17.0) / 0.5))}
-.ends
-
-* TRACO TRN 3-2411 (1=VIN_N, 2=VIN_P, 3=VOUT_P, 5=VOUT_N)
-.subckt SUB_TRN3_2411 vin_n vin_p vout_p vout_n
-Rin vin_p vin_n 8k
-Bon en_n vout_n V = {0.5 * (1.0 + stanh((V(vin_p, vin_n) - 17.0) / 0.5))}
-Rflt en_n en_f 500
-Cflt en_f vout_n 10n
-Bvout v_int vout_n V = {5.00 * V(en_f, vout_n)}
-Rout v_int vout_p 0.06
-.ends
-
-* TLV803M 4.38 V open-drain active-low supervisor (1=GND, 2=RESET_N, 3=VCC)
-.subckt SUB_TLV803M gg rst_n vcc
-Rvcc vcc gg 500k
-Brst rst_n gg I = {0.015 * V(rst_n, gg) * 0.5 * (1.0 + stanh((4.38 - V(vcc, gg)) / 0.025))}
-.ends
 
 * TI LM66100DCKR ideal diode (1=VIN, 2=GND, 3=CE_N, 4=ST, 5=NC, 6=VOUT)
 * Strictly monotonic C^inf RCB law: forward R_on ~ 85 mOhm, reverse leakage < 20 nA
@@ -788,17 +691,16 @@ def emit_system_netlist(
     sys_ext: StitchedSystem,
     *,
     extra_lines: list[str],
-    jp1_closed: bool = True,
     sw1_closed: bool = False,
     sw2_closed: bool = False,
     v_led_gpio: str = "DC 0",
-    v_sup_off_gpio: str = "DC 0",
+    v_psu_en_gpio: str = "DC 0",
     v_dali_tx_gpio: str = "DC 0",
     v33_ac_mag: float = 0.0,
 ) -> str:
     lines = ["Copper-extracted KNX-DALI Gateway SPICE Deck", SPICE_MODELS_AND_SUBCKTS]
 
-    # Galvanic barrier leakage + isolation capacitance across SELV-KNX (0), SELV-AUX, DALI
+    # Galvanic barrier leakage + isolation capacitance across SELV-KNX (0), SELV-SYS, DALI
     lines.append(f"R_iso_aux {sys_ext.gnda_node} 0 1G")
     lines.append(f"C_iso_aux {sys_ext.gnda_node} 0 15p")
     lines.append(f"R_iso_dali {sys_ext.gndd_node} 0 1G")
@@ -868,18 +770,8 @@ def emit_system_netlist(
                 closed = (sw1_closed and ref == "SW1") or (sw2_closed and ref == "SW2")
                 lines.append(f"R_{tag} {n1} {n2} {'0.05' if closed else '100Meg'}")
 
-            elif ref == "JP1":
-                p1, p2 = pnode(bname, ref, "1"), pnode(bname, ref, "2")
-                p3, p4 = pnode(bname, ref, "3"), pnode(bname, ref, "4")
-                r_jp = "0.02" if jp1_closed else "100Meg"
-                lines.append(f"R_{tag}_a {p1} {p2} {r_jp}")
-                lines.append(f"R_{tag}_b {p3} {p4} {r_jp}")
-
             elif mpn == "SS16":
                 lines.append(f"D_{tag} {pnode(bname, ref, '2')} {pnode(bname, ref, '1')} D_SS16")
-            elif mpn == "B5819W SL":
-                lines.append(f"V_sns_{tag} {pnode(bname, ref, '2')} d_in_{tag} DC 0")
-                lines.append(f"D_{tag} d_in_{tag} {pnode(bname, ref, '1')} D_B5819W")
             elif mpn == "MMSZ5V6T1G":
                 lines.append(f"D_{tag} {pnode(bname, ref, '2')} {pnode(bname, ref, '1')} D_Z5V6")
             elif mpn == "MMSZ12T1G":
@@ -899,15 +791,6 @@ def emit_system_netlist(
                 # SOT-23: 1=B, 2=E, 3=C -> SPICE Q: C B E
                 lines.append(
                     f"Q_{tag} {pnode(bname, ref, '3')} {pnode(bname, ref, '1')} {pnode(bname, ref, '2')} Q_BC847"
-                )
-            elif mpn == "BC857C":
-                lines.append(
-                    f"Q_{tag} {pnode(bname, ref, '3')} {pnode(bname, ref, '1')} {pnode(bname, ref, '2')} Q_BC857"
-                )
-            elif mpn in ("MJD45H11", "MJD45H11J"):
-                # TO-252-2: 1=B, 2=C, 3=E -> SPICE Q: C B E
-                lines.append(
-                    f"Q_{tag} {pnode(bname, ref, '2')} {pnode(bname, ref, '1')} {pnode(bname, ref, '3')} Q_MJD45H11"
                 )
             elif mpn == "IRLML0060TRPBF":
                 lines.append(
@@ -979,25 +862,6 @@ def emit_system_netlist(
                     f"X_{tag} {pnode(bname, ref, '1')} {pnode(bname, ref, '2')} {pnode(bname, ref, '3')} "
                     f"{pnode(bname, ref, '4')} {pnode(bname, ref, '5')} {pnode(bname, ref, '6')} {buck_subckt_name(mpn)}"
                 )
-            elif mpn == "REM3-2415S/A/CTRL":
-                lines.append(
-                    f"X_{tag} {pnode(bname, ref, '1')} {pnode(bname, ref, '2')} {pnode(bname, ref, '14')} "
-                    f"{pnode(bname, ref, '16')} {pnode(bname, ref, '22')} {pnode(bname, ref, '23')} SUB_REM3_CTRL"
-                )
-            elif mpn == "TMR 2411":
-                lines.append(
-                    f"X_{tag} {pnode(bname, ref, '1')} {pnode(bname, ref, '2')} "
-                    f"{pnode(bname, ref, '3', f'rem_{tag}')} {pnode(bname, ref, '6')} {pnode(bname, ref, '7')} SUB_TMR2411"
-                )
-            elif mpn == "TRN 3-2411":
-                lines.append(
-                    f"X_{tag} {pnode(bname, ref, '1')} {pnode(bname, ref, '2')} "
-                    f"{pnode(bname, ref, '3')} {pnode(bname, ref, '5')} SUB_TRN3_2411"
-                )
-            elif mpn == "TLV803MDBZR-TP":
-                lines.append(
-                    f"X_{tag} {pnode(bname, ref, '1')} {pnode(bname, ref, '2')} {pnode(bname, ref, '3')} SUB_TLV803M"
-                )
             elif mpn == "LM66100DCKR":
                 lines.append(
                     f"X_{tag} {pnode(bname, ref, '1')} {pnode(bname, ref, '2')} {pnode(bname, ref, '3')} "
@@ -1029,7 +893,7 @@ def emit_system_netlist(
                 # Controlled GPIO outputs (35 Ohm CMOS driver impedance)
                 for pnum, pname, src_spec in [
                     ("1", "led", v_led_gpio),
-                    ("2", "supoff", v_sup_off_gpio),
+                    ("2", "psuen", v_psu_en_gpio),
                     ("11", "dalitx", v_dali_tx_gpio),
                 ]:
                     np = pnode(bname, ref, pnum)
@@ -1066,10 +930,10 @@ def emit_system_netlist(
                     np = pnode(bname, ref, pnum)
                     lines.append(f"R_ncn_p{pnum}_{tag} {np} {n_gnd} 2Meg")
 
-            elif mpn in ("QG-6428TSWCG02", "WEA012864DWPP3N00003"):
-                # OLED module quiescent load + pin terminations so all 4 or 14 pins are terminated
-                n_gnd = pnode(bname, ref, "7" if mpn == "QG-6428TSWCG02" else "2")
-                n_vcc = pnode(bname, ref, "8" if mpn == "QG-6428TSWCG02" else "1")
+            elif mpn == "QG-6428TSWCG02":
+                # OLED module quiescent load + pin terminations so all 14 pins are terminated
+                n_gnd = pnode(bname, ref, "7")
+                n_vcc = pnode(bname, ref, "8")
                 lines.append(f"R_oled_load_{tag} {n_vcc} {n_gnd} 330")
                 for (b_k, r_k, p_k), sn in sys_ext.global_pad_node.items():
                     if b_k == bname and r_k == ref and sn not in (n_gnd, n_vcc):

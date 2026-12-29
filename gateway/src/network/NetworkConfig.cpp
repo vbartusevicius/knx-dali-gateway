@@ -40,11 +40,9 @@ void sanitize_network_config(NetworkConfig& cfg) noexcept {
     if (cfg.mqtt_port == 0) {
         cfg.mqtt_port = 1883;
     }
-    if (static_cast<unsigned>(cfg.oled_geometry) > static_cast<unsigned>(device::OledGeometry::Disabled)) {
+    if (cfg.oled_geometry != device::OledGeometry::Oled64x128 &&
+        cfg.oled_geometry != device::OledGeometry::Disabled) {
         cfg.oled_geometry = device::OledGeometry::Auto;
-    }
-    if (cfg.hardware_variant != hw_variant_v2 && cfg.hardware_variant != hw_variant_v3) {
-        cfg.hardware_variant = hw_variant_auto;
     }
 }
 

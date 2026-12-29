@@ -43,8 +43,6 @@ def overlap(a, b):
 
 
 def solid(b):
-    if b.get("shape") == "horizontal_capacitor":
-        return be.capacitor_body(b)
     return be.box(b["x0"], b["x1"], b["y0"], b["y1"], b["z0"], b["z1"])
 
 
@@ -117,8 +115,6 @@ def faces_touching(case, board):
     return contacts
 
 
-@pytest.mark.skipif(SPEC["boards"]["main"].get("plane") != "perpendicular-to-rail",
-                    reason="horizontal main boards are clamped between legs and pegs (test_enclosure_probe)")
 def test_vertical_main_board_is_backed_by_the_case_over_its_area(case):
     """The plug pins push the board towards the cover; ribs on the cover must
     take that load near all four corners instead of parts or solder joints."""

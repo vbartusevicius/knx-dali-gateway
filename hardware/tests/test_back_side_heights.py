@@ -2,9 +2,8 @@
 2.0 mm behind it (spec.yaml boards.main.x) and every part keeps 0.3 mm of air."""
 
 import pcbnew
-import pytest
 import yaml
-from board_variant import REPO, VARIANT, layout_path
+from board_variant import REPO, layout_path
 
 BACK_MAX_MM = 1.7
 HEIGHTS = yaml.safe_load((REPO / "hardware/product/package_heights.yaml").read_text())
@@ -12,7 +11,6 @@ LOW_WITHOUT_ENTRY = {"R_0805_2012Metric", "R_1210_3225Metric", "Crystal_SMD_5032
                      "WSON-8-1EP_4x4mm_P0.8mm_EP2.6x3mm_ThermalVias"}
 
 
-@pytest.mark.skipif(VARIANT != "v3", reason="only v3 stands its main board against the case wall")
 def test_back_side_carries_only_low_parts():
     tall = []
     for fp in pcbnew.LoadBoard(str(layout_path("main"))).Footprints():

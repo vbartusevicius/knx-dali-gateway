@@ -27,12 +27,10 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from board_variant import VARIANT
 from spice_emit import emit_board, load_board
 
 NGSPICE = shutil.which("ngspice")
-pytestmark = [pytest.mark.skipif(NGSPICE is None, reason="ngspice not installed"),
-              pytest.mark.skipif(VARIANT != "v3", reason="v3 supply topology")]
+pytestmark = pytest.mark.skipif(NGSPICE is None, reason="ngspice not installed")
 
 # nets of interest (sanitized names from spice_emit._san)
 VISO, RTN, GNDD = "DALI_ISO16V", "DALI_VISO_RTN", "GNDD"

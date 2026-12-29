@@ -1,6 +1,6 @@
 """The simulated system is really the routed copper: no generator imports, no
 opens or shorts, and three isolated grounds. The simulations themselves are in
-test_copper_spice_v2.py and test_copper_spice_v3.py."""
+test_copper_spice_v3.py."""
 
 import ast
 from pathlib import Path
@@ -30,8 +30,7 @@ def test_zero_circuit_generator_imports():
 
 
 def test_copper_union_find_and_galvanic_isolation(sys_ext: StitchedSystem):
-    """Physical copper Union-Find matches board connectivity 1-for-1, stitches 3D B2B
-    connectors strictly by `(X, Y)` <= 0.05 mm, and proves all 3 grounds are isolated."""
+    """Physical copper Union-Find matches board connectivity 1-for-1 and proves all 3 grounds are isolated."""
     assert len({sys_ext.gnd_node, sys_ext.gnda_node, sys_ext.gndd_node}) == 3
 
     for b, ext in sys_ext.boards.items():
@@ -46,7 +45,3 @@ def test_copper_union_find_and_galvanic_isolation(sys_ext: StitchedSystem):
         shorts = {c: ns for c, ns in cluster_to_nets.items() if len(ns) != 1}
         assert not opens, f"{b}: copper open circuits detected by Union-Find: {opens}"
         assert not shorts, f"{b}: copper short circuits detected by Union-Find: {shorts}"
-
-    if "interface" in sys_ext.boards:
-        assert len(sys_ext.b2b_matched_pairs) == 7
-        assert all(d <= 0.05 for _, _, d in sys_ext.b2b_matched_pairs)

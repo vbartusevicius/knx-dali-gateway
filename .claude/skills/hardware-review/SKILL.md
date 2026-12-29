@@ -1,13 +1,12 @@
 ---
 name: hardware-review
-description: Re-check the v2/v3 hardware before ordering - circuit physics, PCB rules, part heights, exact enclosure fit, stock and prices, datasheet cross-checks - and write a dated findings file
-argument-hint: "[v2|v3|all]"
+description: Re-check the hardware before ordering - circuit physics, PCB rules, part heights, exact enclosure fit, stock and prices, datasheet cross-checks - and write a dated findings file
 allowed-tools:
   - read
   - grep
   - glob
 ---
-Review the KNX-DALI gateway hardware for manufacturing readiness. Target variant: $ARGUMENTS (default: all, i.e. v2 and v3).
+Review the KNX-DALI gateway hardware for manufacturing readiness. `v3` is the only variant.
 
 Never tell the user a design is "guaranteed to work". Report what was verified, by which check, and what only a bench test can prove. Past reviews: `hardware/docs/review-*.md`; rework for ordered hardware: `hardware/docs/rework-*.md`.
 
@@ -27,7 +26,7 @@ What the suites cover, so you know what not to redo by hand:
 - `test_u1_routing.py`: NCN5130 datasheet layout rules (strict xfail on v3 rev C, see the review file).
 - `test_jlc_assembly.py`: every footprint pin-for-pin against JLCPCB/EasyEDA or `hardware/product/pinouts.yaml`.
 - `test_independent_pinout.py`: zero-generator-import audit of `.kicad_pcb` + `<board>_bom.csv` (chirality on `F.Cu`/`B.Cu`, standalone MPN pin-role table, bus lines, diode/cap DC bias and silkscreen cathode/`+` marks).
-- `test_copper_spice.py`, `_v2`, `_v3`: pure physical copper Union-Find + 3D `(X, Y)` B2B pad stitching + `libngspice` (`.op`, `.dc`, `.ac`, `.noise`, `.tran`) end-to-end simulation.
+- `test_copper_spice.py`, `_v3`: pure physical copper Union-Find + 3D `(X, Y)` B2B pad stitching + `libngspice` (`.op`, `.dc`, `.ac`, `.noise`, `.tran`) end-to-end simulation.
 - `mechanical/tests/test_fit.py`: layout heights >= datasheet maxima in `hardware/product/package_heights.yaml`, part air, openings, cable reach.
 - `mechanical/tests/test_enclosure_solids.py`: exact boolean intersections of case vs boards, part bodies (Fab outlines), solder tails, vertical board backing, button plungers.
 - `mechanical/tests/test_enclosure_probe.py`, `test_ui_stackup.py`, `test_board_stack.py`, `test_front_legend.py`.

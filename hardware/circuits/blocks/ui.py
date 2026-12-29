@@ -1,5 +1,5 @@
-"""UI block: button ladder (SCROLL left + RESET right), I2C RGB status LEDs, OLED header
-and the 10-pin interconnect from the main board.
+"""UI block: button ladder (SCROLL left + RESET right), RGB status LEDs and the
+I2C OLED.
 
 Button ladder on BTN_LADDER (XIAO D2, ADC): 3V3 -> 10k pull-up, 100 nF filter.
   idle 3.30 V; RESET (20k, right) 2.20 V; SCROLL (10k, left) 1.65 V; both (6.67k) 1.32 V.
@@ -8,12 +8,10 @@ Button ladder on BTN_LADDER (XIAO D2, ADC): 3V3 -> 10k pull-up, 100 nF filter.
 Status LEDs: three WS2812B-MINI-V6 addressable RGB LEDs (5 V, leads bent under the body) in one
 chain, D1 STATUS -> D2 KNX -> D3 DALI. The data line LED_DATA is XIAO D0; an SN74AHCT1G125 powered from 5 V lifts its 3.3 V level
 (VIH 2.0 V) to 5 V, through 330R as the datasheet's series protection. 5 V
-comes from the main board's KNX buck on the former LED_KNX wire; LED_DALI
-arrives unused. Light shines through a thin spot in the front wall inside a
+comes from the main board. Light shines through a thin spot in the front wall inside a
 printed baffle per LED.
 
-OLED module: SSD1306 128x64 I2C 0.96", 4-pin header GND, VCC (3V3), SCL, SDA;
-its pins solder straight into J2.
+OLED: bare 14-pin SSD1312 panel; its charge-pump passives sit on this board.
 """
 
 from common import block, part, src
@@ -30,8 +28,6 @@ LED_RGB = {"mpn": "WS2812B-MINI-V6", "mfr": "Worldsemi", "lcsc": "C52941386",
 SOT23_5 = "Package_TO_SOT_SMD:SOT-23-5"
 C0805 = "Capacitor_SMD:C_0805_2012Metric"
 STATUS_LEDS = ("STATUS", "KNX", "DALI")
-JST_SH10 = "Connector_JST:JST_SH_BM10B-SRSS-TB_1x10-1MP_P1.00mm_Vertical"
-HDR_4 = "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
 
 
 def res(value, fields=None, footprint=R_SMD):
@@ -74,33 +70,13 @@ def status_leds(gnd, v5, led_data, led=LED_RGB):
             d["DOUT"] += data
 
 
-def build_interconnect_side(signals):
-    """Create the 10-pin interconnect connector on the UI board."""
-    block("int_main")
-    j1 = part("Connector", "Conn_01x10_Pin", "JST-SH 1x10", JST_SH10,
-              src(mpn="BM10B-SRSS-TB(LF)(SN)", mfr="JST", lcsc="C160396",
-                  source="spec.yaml boards.interconnects main->ui"))
-    pins = [signals["v3"], signals["gnd"], signals["gnd"],
-            signals["btn_ladder"], signals["gnd"],
-            signals["led_data"], signals["v5"], signals["gnd"],
-            signals["sda"], signals["scl"]]
-    for i, net_ in enumerate(pins, start=1):
-        j1[i] += net_
-
-
-WINSTAR_OLED = {"mpn": "WEA012864DWPP3N00003", "mfr": "Winstar", "pins": ("VCC", "GND", "SCL", "SDA"),
-                "source": "Winstar WEA012864D-03 (white; L = yellow, B = sky blue), 27.3x27.3 mm, SSD1306 I2C, "
-                          "drawing WEA012864D-03 p.3; lay it face down in the cover pocket, push the UI board "
-                          "over its pins, then solder them from the back"}
-
-
 # Omron B3U-1000P (1.6 mm): pressed through a C-shaped spring tab in the cover front with a plunger
 BUTTON_B3U = {"footprint": "Button_Switch_SMD:SW_SPST_B3U-1000P", "mpn": "B3U-1000P",
               "mfr": "Omron", "lcsc": "C231329"}
 
 
-def build_ui_components(gnd, v3, v5, btn_ladder, led_data, sda, scl, oled=WINSTAR_OLED, led=LED_RGB):
-    """Create button ladder, LEDs, and OLED header on the UI board."""
+def build_ui_components(gnd, v3, v5, btn_ladder, led_data, sda, scl, oled, led=LED_RGB):
+    """Create button ladder, LEDs, and the OLED with its charge-pump passives on the UI board."""
     block("btn_ladder")
     r_pull = res("10k", src(source="Ladder pull-up; no-button = 3V3"))
     r_pull[1] += v3
@@ -129,50 +105,43 @@ def build_ui_components(gnd, v3, v5, btn_ladder, led_data, sda, scl, oled=WINSTA
 
     block("oled")
     n_pins = len(oled["pins"])
-    if "lcsc" in oled:
-        j3 = part("Connector", f"Conn_01x{n_pins:02d}_Socket", "OLED ZIF", oled["footprint"],
-                  src(mpn=oled["mpn"], mfr=oled["mfr"], lcsc=oled["lcsc"], source=oled["source"]), ref="J2")
-    else:
-        j3 = part("Connector", f"Conn_01x{n_pins:02d}_Pin", "OLED", oled.get("footprint", HDR_4),
-                  src(mpn=oled["mpn"], mfr=oled.get("mfr", ""), hand=True, source=oled["source"]), ref="J2")
+    j3 = part("Connector", f"Conn_01x{n_pins:02d}_Pin", "OLED", oled["footprint"],
+              src(mpn=oled["mpn"], mfr=oled["mfr"], hand=True, source=oled["source"]), ref="J2")
     nets = {"GND": gnd, "VCC": v3, "SCL": scl, "SDA": sda}
-    if "RES" in oled["pins"]:
-        oled_res = Net("OLED_RES")
-        r_res = res("10k", src(source="OLED RES# pull-up"))
-        c_res = cap("100n 50V", src(source="OLED RES# RC power-on reset"))
-        r_res[1] += v3
-        r_res[2] += oled_res
-        c_res[1] += oled_res
-        c_res[2] += gnd
-        nets["RES"] = oled_res
-    if "C1P" in oled["pins"]:
-        c1p, c1n, c2p, c2n = Net("OLED_C1P"), Net("OLED_C1N"), Net("OLED_C2P"), Net("OLED_C2N")
-        iref, vcomh, vout = Net("OLED_IREF"), Net("OLED_VCOMH"), Net("OLED_VOUT")
-        c_fly1 = cap("1u 50V", src(source="SSD1312 C1P-C1N charge-pump flying cap"))
-        c_fly1[1] += c1p
-        c_fly1[2] += c1n
-        c_fly2 = cap("1u 50V", src(source="SSD1312 C2P-C2N charge-pump flying cap"))
-        c_fly2[1] += c2p
-        c_fly2[2] += c2n
-        r_iref = res("470k", src(source="SSD1312 IREF segment current reference (470k Basic to GND)"))
-        r_iref[1] += iref
-        r_iref[2] += gnd
-        c_vcomh = cap("4u7 25V", src(source="SSD1312 VCOMH: 2.2 uF in datasheet fig. 10-2, 4.7 uF for DC-bias loss"))
-        c_vcomh[1] += vcomh
-        c_vcomh[2] += gnd
-        c_vout = cap("4u7 25V", src(source="SSD1312 VCC: 2.2 uF in datasheet fig. 10-2, 4.7 uF for DC-bias loss"))
-        c_vout[1] += vout
-        c_vout[2] += gnd
-        nets.update({"C1P": c1p, "C1N": c1n, "C2P": c2p, "C2N": c2n,
-                     "IREF": iref, "VCOMH": vcomh, "VOUT": vout})
+    oled_res = Net("OLED_RES")
+    r_res = res("10k", src(source="OLED RES# pull-up"))
+    c_res = cap("100n 50V", src(source="OLED RES# RC power-on reset"))
+    r_res[1] += v3
+    r_res[2] += oled_res
+    c_res[1] += oled_res
+    c_res[2] += gnd
+    nets["RES"] = oled_res
+    c1p, c1n, c2p, c2n = Net("OLED_C1P"), Net("OLED_C1N"), Net("OLED_C2P"), Net("OLED_C2N")
+    iref, vcomh, vout = Net("OLED_IREF"), Net("OLED_VCOMH"), Net("OLED_VOUT")
+    c_fly1 = cap("1u 50V", src(source="SSD1312 C1P-C1N charge-pump flying cap"))
+    c_fly1[1] += c1p
+    c_fly1[2] += c1n
+    c_fly2 = cap("1u 50V", src(source="SSD1312 C2P-C2N charge-pump flying cap"))
+    c_fly2[1] += c2p
+    c_fly2[2] += c2n
+    r_iref = res("470k", src(source="SSD1312 IREF segment current reference (470k Basic to GND)"))
+    r_iref[1] += iref
+    r_iref[2] += gnd
+    c_vcomh = cap("4u7 25V", src(source="SSD1312 VCOMH: 2.2 uF in datasheet fig. 10-2, 4.7 uF for DC-bias loss"))
+    c_vcomh[1] += vcomh
+    c_vcomh[2] += gnd
+    c_vout = cap("4u7 25V", src(source="SSD1312 VCC: 2.2 uF in datasheet fig. 10-2, 4.7 uF for DC-bias loss"))
+    c_vout[1] += vout
+    c_vout[2] += gnd
+    nets.update({"C1P": c1p, "C1N": c1n, "C2P": c2p, "C2N": c2n,
+                 "IREF": iref, "VCOMH": vcomh, "VOUT": vout})
     for i, name in enumerate(oled["pins"], start=1):
         if name != "NC":
             j3[i] += nets[name]
 
     # Created last: earlier capacitors keep their designators.
-    supply_caps = ["1u 50V", "1u 50V"] if "C1P" in oled["pins"] else ["1u 50V"]
-    for value in supply_caps:
-        c_supply = cap(value, src(source="Display supply decoupling"))
+    for _ in range(2):
+        c_supply = cap("1u 50V", src(source="Display supply decoupling"))
         c_supply[1] += v3
         c_supply[2] += gnd
 

@@ -5,15 +5,12 @@ import itertools
 
 import pytest
 from copper_spice import (
-    VARIANT,
     StitchedSystem,
     build_stitched_system,
     emit_system_netlist,
     find_mpn_pad_node,
     ngspice,
 )
-
-pytestmark = pytest.mark.skipif(VARIANT != "v3", reason="v3 supply topology")
 
 
 @pytest.fixture(scope="module")
@@ -157,7 +154,7 @@ def test_dali_flyback_supply_enable_and_loop(sys_ext: StitchedSystem):
     # 2. Enabled: VISO regulates ~17 V no-load, idle bus within 12..18 V
     # (`.ic` pre-charges C_EN so the ~1.3 s enable delay does not dominate the sim)
     deck_on = emit_system_netlist(
-        sys_ext, v_sup_off_gpio="DC 3.3", extra_lines=[*feed, *ic_en, ".tran 10u 50m uic"])
+        sys_ext, v_psu_en_gpio="DC 3.3", extra_lines=[*feed, *ic_en, ".tran 10u 50m uic"])
     sim.run_deck(deck_on)
     v_viso = sim.vec(f"v({n_viso})")[-1] - sim.vec(f"v({sys_ext.gndd_node})")[-1]
     v_bus = sim.vec(f"v({n_da1})")[-1] - sim.vec(f"v({n_da2})")[-1]
@@ -166,7 +163,7 @@ def test_dali_flyback_supply_enable_and_loop(sys_ext: StitchedSystem):
 
     # 3. 160 mA bus load (DALI max per supply) still in the valid window
     deck_load = emit_system_netlist(
-        sys_ext, v_sup_off_gpio="DC 3.3",
+        sys_ext, v_psu_en_gpio="DC 3.3",
         extra_lines=[*feed, *ic_en, f"R_daload {n_da1} {n_da2} 100", ".tran 10u 50m uic"])
     sim.run_deck(deck_load)
     v_bus = sim.vec(f"v({n_da1})")[-1] - sim.vec(f"v({n_da2})")[-1]
@@ -215,7 +212,7 @@ def test_dali_short_circuit_limit(sys_ext: StitchedSystem):
     n_da2 = sys_ext.global_pad_node[("main", "J3", "1")]
     n_en5 = sys_ext.global_pad_node[("main", "U5", "4")]
     deck = emit_system_netlist(
-        sys_ext, v_sup_off_gpio="DC 3.3",
+        sys_ext, v_psu_en_gpio="DC 3.3",
         extra_lines=[
             f"V_knx {n_knx_in} 0 DC 24.0",
             f"V_in {n_vin} {n_gnda} DC 24.0",
@@ -243,7 +240,7 @@ def test_dali_short_circuit_limit(sys_ext: StitchedSystem):
     # the copper bench must show the DALI bus still inside the >= 12 V band.
     sim2 = ngspice()
     deck2 = emit_system_netlist(
-        sys_ext, v_sup_off_gpio="DC 3.3",
+        sys_ext, v_psu_en_gpio="DC 3.3",
         extra_lines=[
             f"V_knx {n_knx_in} 0 DC 24.0",
             f"V_in {n_vin} {n_gnda} DC 24.0",
@@ -373,7 +370,7 @@ def test_dali_rx_thresholds_and_tx_low_bit(sys_ext: StitchedSystem):
     n_en_tx = sys_ext.global_pad_node[("main", "U5", "4")]
     deck_tx = emit_system_netlist(
         sys_ext,
-        v_sup_off_gpio="DC 3.3",
+        v_psu_en_gpio="DC 3.3",
         # Single low bit (explicit PWL: PULSE's per parameter repeats the
         # 0.9 ms pulse every 2 ms, which turns into permanent TX traffic).
         v_dali_tx_gpio="PWL(0 0 1.0m 0 1.01m 3.3 1.9m 3.3 1.91m 0 999m 0)",

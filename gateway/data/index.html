@@ -66,7 +66,7 @@
     </nav>
 
     <div class="sch-alert-banner" id="psu-short-banner" style="display:none">
-      <span><strong>DALI bus short-circuit latched</strong> - Internal DALI supply cut off to protect hardware. Clear the bus wiring short, then re-arm.</span>
+      <span><strong>DALI bus short circuit</strong> - Internal DALI supply is off and retries at growing intervals, up to every 30 s. Clear the bus wiring short, then re-arm to retry at once.</span>
       <button type="button" class="sch-btn danger" onclick="sendCmd({action:'reset_psu'})">Re-arm DALI PSU</button>
     </div>
 
@@ -263,7 +263,7 @@
               <label class="sw-row">
                 <input type="checkbox" id="cfg-dali-psu" checked>
                 <span class="sw-track"></span>
-                <span>Use internal DALI bus power supply (latches off on short circuit)</span>
+                <span>Use internal DALI bus power supply (switches off on a short circuit and retries)</span>
               </label>
               <div class="form-grid-2">
                 <label class="sch-field">
@@ -277,9 +277,8 @@
                 <label class="sch-field">
                   <span>Enclosure display orientation</span>
                   <select id="cfg-oled-geom">
-                    <option value="0">Auto (V3 - 64×128 Portrait)</option>
-                    <option value="2">V3 - 64×128 Portrait</option>
-                    <option value="1">V2 - 128×64 Landscape</option>
+                    <option value="0">Auto (64×128 Portrait)</option>
+                    <option value="2">64×128 Portrait</option>
                     <option value="3">Off</option>
                   </select>
                 </label>

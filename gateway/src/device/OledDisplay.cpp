@@ -427,201 +427,11 @@ void draw_lamp_cell(OledCanvas& canvas, int x, int y, int w, int h, unsigned ch,
     }
 }
 
-class Oled128x64Strategy final : public OledLayoutStrategy {
-public:
-    [[nodiscard]] OledGeometry geometry() const noexcept override { return OledGeometry::Oled128x64; }
-    [[nodiscard]] std::uint8_t height() const noexcept override { return 64; }
-    [[nodiscard]] std::uint8_t ssd1306_mux_ratio() const noexcept override { return 0x3FU; }
-    [[nodiscard]] std::uint8_t ssd1306_com_pins() const noexcept override { return 0x12U; }
-
-    void render_modal(OledCanvas& canvas, const OledSystemState& state) const noexcept override {
-        canvas.draw_rect(0, 0, 128, 64, true);
-        canvas.fill_rect(1, 1, 126, 11, true);
-        if (state.hint == PanelHint::FactoryResetArming) {
-            canvas.draw_text(6, 3, "!! FACTORY RESET !!", false);
-            canvas.draw_text(6, 18, "HOLD BOTH 10S", true);
-            canvas.draw_text_medium(6, 32, "ERASES KNX & NVS", true);
-            canvas.draw_text_medium(6, 44, "RELEASE TO ABORT", true);
-            return;
-        }
-        if (state.dali_psu_short_tripped) {
-            canvas.draw_text(6, 3, "DALI BUS SHORT!", false);
-            canvas.draw_text(6, 18, "PSU LATCHED OFF", true);
-            canvas.draw_text_medium(6, 32, "FIX DA+/DA- WIRING", true);
-            canvas.draw_text_medium(6, 44, "WEBUI OR TAP RESET", true);
-            return;
-        }
-        if (state.knx_prog_mode) {
-            canvas.draw_text(8, 3, "KNX PROG MODE", false);
-            char ia[12]{};
-            format_ia(state.knx_individual_address, ia, sizeof(ia));
-            char line[32]{};
-            std::snprintf(line, sizeof(line), "KNX: %s", ia);
-            canvas.draw_text(6, 18, line, true);
-            canvas.draw_text_medium(6, 32, "ETS DOWNLOAD READY", true);
-            canvas.draw_text_medium(6, 44, "HOLD RESET 5S: EXIT", true);
-            return;
-        }
-        if (state.wifi_state == WifiState::Setup) {
-            canvas.draw_text(8, 3, "WIFI SETUP AP", false);
-            canvas.draw_text_medium(6, 17, "SSID:", true);
-            char ssid[36]{};
-            std::snprintf(ssid, sizeof(ssid), "KNX-DALI-SETUP-%.7s", state.chip_id.data());
-            canvas.draw_text_medium(6, 26, ssid, true);
-            canvas.draw_text(6, 37, "192.168.4.1", true);
-            canvas.draw_text_medium(6, 51, "HOLD SCROLL 5S: EXIT", true);
-            return;
-        }
-        canvas.draw_text(8, 3, "DALI BUS SCAN", false);
-        char line[32]{};
-        std::snprintf(line, sizeof(line), "DONE: %u%%  FOUND: %u", static_cast<unsigned>(state.comm_progress),
-                      static_cast<unsigned>(state.comm_found));
-        canvas.draw_text_medium(6, 18, line, true);
-        canvas.draw_rect(6, 32, 116, 12, true);
-        canvas.fill_rect(8, 34, (112 * static_cast<int>(state.comm_progress)) / 100, 8, true);
-    }
-
-    void render_page(OledCanvas& canvas, OledPage page, const OledSystemState& state,
-                     std::uint32_t now_ms) const noexcept override {
-        switch (page) {
-        case OledPage::Overview: {
-            draw_normal_header(canvas, 128, "STATUS", 1, &state);
-
-            // Row 1: IPv4 address (5x7) when connected, or inline prompt to hold SCROLL 5s
-            if (state.wifi_state == WifiState::Connected) {
-                canvas.draw_text(3, 13, state.ipv4.data(), true);
-            } else {
-                canvas.draw_text_medium(3, 14, "NO WIFI: SCROLL 5S", true);
-            }
-
-            // Two-column compact checkbox grid
-            const bool dali_bus_ok = state.dali_bus_ok && !state.dali_psu_short_tripped;
-            const bool dali_psu_ok = state.dali_psu_enabled && !state.dali_psu_short_tripped;
-
-            canvas.draw_text_medium(3, 25, "KNX BUS", true);
-            canvas.draw_checkbox(46, 24, state.knx_bus_ok, true);
-            canvas.draw_text_medium(65, 25, "DALI BUS", true);
-            canvas.draw_checkbox(114, 24, dali_bus_ok, true);
-
-            const char* psu_label = "DALI PSU";
-            if (state.dali_psu_short_tripped) {
-                psu_label = "PSU SHT";
-            } else if (state.dali_supply_external) {
-                psu_label = "PSU EXT";
-            } else if (!state.dali_psu_enabled && !state.dali_bus_ok) {
-                psu_label = "PSU OFF";
-            }
-            canvas.draw_text_medium(3, 35, psu_label, true);
-            canvas.draw_checkbox(46, 34, dali_psu_ok, true);
-            canvas.draw_text_medium(65, 35, "MQTT", true);
-            canvas.draw_checkbox(114, 34, state.mqtt_connected, true);
-
-            // Footer: ERR (x): comma-separated list with +N overflow
-            char flt[28]{};
-            format_fault_csv(state, flt, sizeof(flt), 3);
-            const unsigned err_cnt = state.faulty_gear_count > 0
-                                         ? static_cast<unsigned>(state.faulty_gear_count)
-                                         : (state.last_error_code != diagnostics::ErrorCode::None ? 1U : 0U);
-            char line[40]{};
-            if (err_cnt >= 10) {
-                std::snprintf(line, sizeof(line), "ERR(%u): %.18s", err_cnt, flt);
-            } else {
-                std::snprintf(line, sizeof(line), "ERR (%u): %.18s", err_cnt, flt);
-            }
-            if (err_cnt > 0) {
-                canvas.fill_rect(0, 52, 128, 12, true);
-                canvas.draw_text_medium(3, 55, line, false);
-            } else {
-                canvas.draw_rect(0, 52, 128, 12, true);
-                canvas.draw_text_medium(3, 55, line, true);
-            }
-            break;
-        }
-        case OledPage::DaliMatrix: {
-            char hdr[24]{};
-            if (state.lamp_finder_active) {
-                std::snprintf(hdr, sizeof(hdr), "FIND A%02u (%u/%u)",
-                              static_cast<unsigned>(state.lamp_finder_channel),
-                              static_cast<unsigned>(state.active_lamp_count),
-                              static_cast<unsigned>(state.present_gear_count));
-            } else {
-                std::snprintf(hdr, sizeof(hdr), "BALLASTS %u/%u",
-                              static_cast<unsigned>(state.active_lamp_count),
-                              static_cast<unsigned>(state.present_gear_count));
-            }
-            draw_normal_header(canvas, 128, hdr, 2);
-
-            const char* rlbl[4] = {"00", "16", "32", "48"};
-            for (int r = 0; r < 4; ++r) {
-                canvas.draw_text_medium(1, 14 + r * 13, rlbl[r]);
-            }
-            for (unsigned ch = 0; ch < 64; ++ch) {
-                const int col = static_cast<int>(ch % 16);
-                const int row = static_cast<int>(ch / 16);
-                const int x = 13 + col * 7;
-                const int y = 12 + row * 13;
-                draw_lamp_cell(canvas, x, y, 6, 11, ch, state, now_ms);
-            }
-            break;
-        }
-        case OledPage::Errors: {
-            char hdr[24]{};
-            std::snprintf(hdr, sizeof(hdr), "ERRORS (%lu)", static_cast<unsigned long>(state.logged_errors));
-            draw_normal_header(canvas, 128, hdr, 3);
-
-            if (state.recent_error_count == 0) {
-                canvas.draw_text_medium(4, 28, "NO LOGGED ERRORS.", true);
-                return;
-            }
-            const unsigned rows = state.recent_error_count < 8U ? state.recent_error_count : 8U;
-            for (unsigned i = 0; i < rows; ++i) {
-                const auto& item = state.recent_errors[i];
-                char tgt[6]{};
-                format_error_target(item.address, tgt, sizeof(tgt));
-                char line[48]{};
-                std::snprintf(line, sizeof(line), "%-3s E%03u %.21s", tgt, static_cast<unsigned>(item.code),
-                              short_error_meaning(item.code));
-                canvas.draw_text_small(2, 12 + static_cast<int>(i) * 6, line, true);
-            }
-            break;
-        }
-        case OledPage::DeviceInfo: {
-            draw_normal_header(canvas, 128, "INFO", 4);
-            char ia[12]{};
-            format_ia(state.knx_individual_address, ia, sizeof(ia));
-            char up[16]{};
-            format_uptime_short(state.uptime_seconds, up, sizeof(up));
-            char line[32]{};
-
-            std::snprintf(line, sizeof(line), "KNX: %s", ia);
-            canvas.draw_text_medium(3, 15, line, true);
-            std::snprintf(line, sizeof(line), "ON: %u/%u", static_cast<unsigned>(state.active_lamp_count),
-                          static_cast<unsigned>(state.present_gear_count));
-            canvas.draw_text_medium_right(125, 15, line, true);
-
-            std::snprintf(line, sizeof(line), "PWR: %uW", static_cast<unsigned>(state.lamp_power_watts));
-            canvas.draw_text_medium(3, 27, line, true);
-
-            std::snprintf(line, sizeof(line), "UP:  %s", up);
-            canvas.draw_text_medium(3, 39, line, true);
-            break;
-        }
-        }
-    }
-};
-
 class Oled64x128Strategy final : public OledLayoutStrategy {
 public:
     [[nodiscard]] OledGeometry geometry() const noexcept override { return OledGeometry::Oled64x128; }
     [[nodiscard]] std::uint8_t width() const noexcept override { return 64; }
     [[nodiscard]] std::uint8_t height() const noexcept override { return 128; }
-    [[nodiscard]] std::uint8_t ssd1306_mux_ratio() const noexcept override { return 0x3FU; }
-    [[nodiscard]] std::uint8_t ssd1306_com_pins() const noexcept override { return 0x12U; }
-    // SSD1312 rev 1.0 command 8Dh: its enable bit differs from the SSD1306's, 14h leaves the pump off.
-    // 12h = 7.5 V, at which the 470k IREF resistor gives 11.7 uA (datasheet: 10 +- 2 uA).
-    [[nodiscard]] std::uint8_t charge_pump_setting() const noexcept override { return 0x12U; }
-    // With segment remap A1h the SSD1312 panel needs the normal scan: C8h, right for the SSD1306, mirrors it.
-    [[nodiscard]] std::uint8_t com_scan_direction() const noexcept override { return 0xC0U; }
 
     void render_modal(OledCanvas& canvas, const OledSystemState& state) const noexcept override {
         canvas.draw_rect(0, 0, 64, 128, true);
@@ -811,13 +621,10 @@ class DisabledOledStrategy final : public OledLayoutStrategy {
 public:
     [[nodiscard]] OledGeometry geometry() const noexcept override { return OledGeometry::Disabled; }
     [[nodiscard]] std::uint8_t height() const noexcept override { return 0; }
-    [[nodiscard]] std::uint8_t ssd1306_mux_ratio() const noexcept override { return 0; }
-    [[nodiscard]] std::uint8_t ssd1306_com_pins() const noexcept override { return 0; }
     void render_modal(OledCanvas&, const OledSystemState&) const noexcept override {}
     void render_page(OledCanvas&, OledPage, const OledSystemState&, std::uint32_t) const noexcept override {}
 };
 
-const Oled128x64Strategy strategy_64{};
 const Oled64x128Strategy strategy_64x128{};
 const DisabledOledStrategy strategy_disabled{};
 
@@ -825,8 +632,6 @@ const DisabledOledStrategy strategy_disabled{};
 
 const OledLayoutStrategy& select_oled_strategy(OledGeometry geometry) noexcept {
     switch (geometry) {
-    case OledGeometry::Oled128x64:
-        return strategy_64;
     case OledGeometry::Oled64x128:
     case OledGeometry::Auto:
         return strategy_64x128;

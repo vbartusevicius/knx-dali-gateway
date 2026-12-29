@@ -47,14 +47,14 @@ FIRMWARE_ASSETS = (
         "firmware-full-usb.bin",
         (
             "First USB install at `0x0` on an empty ESP32-C6 "
-            "(`esptool.py --chip esp32c6 write_flash 0x0 firmware-full-usb.bin`; V2 & V3, clears settings)"
+            "(`esptool.py --chip esp32c6 write_flash 0x0 firmware-full-usb.bin`; clears settings)"
         ),
     ),
     (
         "firmware.bin",
         (
             "OTA update through the gateway web UI **Firmware** tab "
-            "(updates firmware and web UI together, keeps settings; V2 & V3)"
+            "(updates firmware and web UI together, keeps settings)"
         ),
     ),
 )
@@ -85,11 +85,6 @@ class VariantSpec:
 
 
 VARIANTS: dict[str, VariantSpec] = {
-    "v2": VariantSpec(
-        name="v2",
-        label="V2 (2 DIN)",
-        boards=("main", "interface", "ui", "panel"),
-    ),
     "v3": VariantSpec(
         name="v3",
         label="V3 (1 DIN)",
@@ -317,14 +312,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--hardware-dir",
         type=Path,
         default=REPO / "hardware/releases",
-        help="Directory containing per-variant hardware release folders (v2/, v3/)",
+        help="Directory containing per-variant hardware release folders (v3/)",
     )
     parser.add_argument(
         "--variants",
         nargs="+",
         choices=tuple(VARIANTS),
         default=list(VARIANTS),
-        help="Hardware variants to package (default: v2 v3)",
+        help="Hardware variants to package (default: v3)",
     )
     parser.add_argument(
         "--output-dir",

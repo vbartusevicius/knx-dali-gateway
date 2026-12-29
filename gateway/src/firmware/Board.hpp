@@ -7,11 +7,10 @@
 #include <hal/adc_types.h>
 #include <hal/uart_types.h>
 
-// Unified XIAO ESP32-C6 pin map across V2 (2 DIN) and V3 (1 DIN):
+// XIAO ESP32-C6 pin map:
 //   D0  / GPIO0  = LED_DATA         (WS2812B-MINI-V6 RGB chain: index 0 D1 STATUS, 1 D2 KNX, 2 D3 DALI)
-//   D1  / GPIO1  = DALI_PSU_EN      (v3: active-HIGH enable of the LM5180 DALI flyback;
-//                                    low/hi-Z = supply OFF. NOTE: opposite polarity to
-//                                    the v2 REM3 CTRL line where high = off)
+//   D1  / GPIO1  = DALI_PSU_EN      (active-HIGH enable of the LM5180 DALI flyback;
+//                                    low/hi-Z = supply OFF)
 //   D2  / GPIO2  = BTN_LADDER       (ADC1_CH2: 10k pull-up to 3V3, SW1 SCROLL 10k, SW2 RESET 20k)
 //   D3  / GPIO21 = NC               (unconnected spare GPIO)
 //   D4  / GPIO22 = I2C_SDA          (SSD1312 OLED on UI board, I2C address 0x3C)
@@ -25,18 +24,17 @@ namespace gateway::firmware::board {
 
 constexpr gpio_num_t led_data = GPIO_NUM_0;  // XIAO D0
 constexpr std::size_t led_count = 3;         // D1 STATUS (0), D2 KNX (1), D3 DALI (2)
-// Firmware<->hardware interface contract (v3):
+// Firmware<->hardware interface contract:
 //   dali_psu_en: XIAO D1/GPIO1, ACTIVE-HIGH enable of the isolated DALI supply.
 //     - HIGH: AO3401A feeds +5V into LM5180 EN -> converter runs, DALI rail up.
 //     - LOW or Hi-Z (unprogrammed MCU, 100k pull-down): converter OFF, DA1/DA2
-//       both blocked - exactly like v2 "JP1 removed".
+//       both blocked.
 //   External-supply detection (no extra hardware): while dali_psu_en is OFF,
 //     watch dali_rx - bus HIGH (dali_rx LOW, bus idle) can only come from an
 //     external supply. There is no periodic probe while our supply is on: C_ISO
 //     would hold a lightly loaded bus up and read as an external supply. See
 //     docs/dali-supply-controller.md.
 constexpr gpio_num_t dali_psu_en = GPIO_NUM_1;    // XIAO D1
-#define dali_supply_off dali_psu_en               // legacy name: v3 HIGH=on, v2 HIGH=off
 constexpr gpio_num_t button_ladder = GPIO_NUM_2;  // XIAO D2 (ADC1_CH2)
 constexpr adc_unit_t button_adc_unit = ADC_UNIT_1;
 constexpr adc_channel_t button_adc_channel = ADC_CHANNEL_2;
@@ -60,8 +58,7 @@ constexpr bool usb_pin(gpio_num_t pin) {
 
 constexpr bool pins_distinct() {
     const gpio_num_t pins[] = {
-        led_data, dali_supply_off, button_ladder, i2c_sda,   i2c_scl,
-        knx_tx,   knx_rx,          dali_rx,       ncn_saveb, dali_tx,
+        led_data, dali_psu_en, button_ladder, i2c_sda, i2c_scl, knx_tx, knx_rx, dali_rx, ncn_saveb, dali_tx,
     };
     for (std::size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); ++i) {
         if (usb_pin(pins[i])) {

@@ -3,14 +3,12 @@ its USB end faces the nearest board edge, and nothing on the front between
 that end and the edge stands taller than a USB-C plug's underside."""
 
 import pcbnew
-import pytest
-from board_variant import VARIANT, layout_path, layout_plan
+from board_variant import layout_path, layout_plan
 
 PLUG_HALF_WIDTH = 12.35 / 2   # USB-C plug overmould, max width
 PLUG_UNDERSIDE = 4.9          # above the main board's front face, for the XIAO on 5 mm sockets
 
 
-@pytest.mark.skipif(VARIANT != "v3", reason="v3 carries the XIAO on main")
 def test_usb_c_end_has_a_free_plug_path_to_the_board_edge():
     board = pcbnew.LoadBoard(str(layout_path("main")))
     xiao = board.FindFootprintByReference("U12")

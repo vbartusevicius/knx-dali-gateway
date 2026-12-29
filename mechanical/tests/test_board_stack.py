@@ -40,34 +40,6 @@ def test_parts_of_different_boards_do_not_collide():
     assert not hits
 
 
-B2B_LINKS = [link for link in LINKS if link["type"] == "board-to-board"]
-PIN_TOLERANCE = 0.05
-
-
-def pin_positions(board, ref):
-    comp = ef.components(board)[ref]
-    return {num: ef.board_to_enc(board, x, y) for x, y, num in comp["pads"]}
-
-
-@pytest.mark.parametrize("link", B2B_LINKS, ids=lambda link: "-".join(link["refs"].values()))
-def test_board_to_board_pins_line_up(link):
-    """Header pin n sits exactly over socket contact n."""
-    (a_board, a_ref), (b_board, b_ref) = link["refs"].items()
-    a, b = pin_positions(a_board, a_ref), pin_positions(b_board, b_ref)
-    assert set(a) == set(b)
-    off = {n: (round(a[n][0] - b[n][0], 3), round(a[n][1] - b[n][1], 3)) for n in a
-           if abs(a[n][0] - b[n][0]) > PIN_TOLERANCE or abs(a[n][1] - b[n][1]) > PIN_TOLERANCE}
-    assert not off
-
-
-@pytest.mark.parametrize("link", B2B_LINKS, ids=lambda link: "-".join(link["refs"].values()))
-def test_board_to_board_stack_seats(link):
-    """The carried board sits on the header plastic, which sits on the socket."""
-    boxes = {(p["board"], p["ref"]): p for p in ef.part_boxes()}
-    socket, header = (boxes[item] for item in link["refs"].items())
-    assert abs(header["z0"] - socket["z1"]) <= 0.1
-
-
 def test_parts_under_the_oled_clear_the_module():
     module = ef.oled_module()
     x0, x1 = module["cx"] - module["w"] / 2, module["cx"] + module["w"] / 2
@@ -87,7 +59,6 @@ def test_link_path_crosses_no_other_board(link):
     assert not blocking
 
 
-@pytest.mark.skipif(ef.VARIANT != "v3", reason="v3 single-sided F.Cu UI + FFC slot chirality")
 def test_v3_ui_single_sided_ffc_slot_and_chirality():
     """v3/ui: all SMT parts on F.Cu (only bare-copper J2 on B.Cu); FFC slot
     aligns with J1 mouth, clears standoffs/OLED ledges/snaps/SW1; Pin 1..8 on

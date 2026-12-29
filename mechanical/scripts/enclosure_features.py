@@ -35,10 +35,8 @@ WIDTH = DIN["modules"] * DIN["module_width"]
 HIDDEN_H = DIN["hidden_part"]["height"]
 FRONT_H = DIN["front_protrusion"]["height"]
 FRONT_D = DIN["front_protrusion"]["depth"]
-SHOULDER_H = DIN["shoulder_height"]
 TOTAL_D = DIN["hidden_part"]["depth"] + FRONT_D
 
-MAIN_W = SPEC["boards"]["main"]["max_outline"]["width"]
 MAIN_H = SPEC["boards"]["main"]["max_outline"]["height"]
 UI_W = SPEC["boards"]["ui"]["max_outline"]["width"]
 UI_H = SPEC["boards"]["ui"]["max_outline"]["height"]
@@ -52,14 +50,6 @@ def components(board):
     return {c["ref"]: c for c in json.loads(path.read_text())}
 
 
-def vertical_main():
-    return SPEC["boards"]["main"].get("plane") == "perpendicular-to-rail"
-
-
-def main_to_enc(x, y):
-    return x - MAIN_W / 2, y + (HIDDEN_H - MAIN_H) / 2
-
-
 def ui_to_enc(x, y):
     return x - UI_W / 2, y + FRONT_Y_START + (FRONT_H - UI_H) / 2
 
@@ -68,20 +58,10 @@ def board_point(board, x, y, n=0.0):
     """Board point (x, y) plus offset n along the front-side normal (+n = front,
     -n = back), in enclosure (x, y, z) coordinates."""
     config = SPEC["boards"][board]
-    plane = config.get("plane", "parallel-to-front")
-    if plane == "perpendicular-to-rail":
+    if config["plane"] == "perpendicular-to-rail":
         return config["x"] + n, y + config["y_offset"], config["z_front"] - x
-    if plane == "horizontal":
-        return y + config["x0"], config["y"] + n, x + config["z0"]
-    top = SPEC["front_ui"]["board_top_z"] if board == "ui" else config["z"]
-    if board == "main":
-        ex, ey = main_to_enc(x, y)
-    elif board == "ui":
-        ex, ey = ui_to_enc(x, y)
-    else:
-        x0 = config.get("x0", -config["max_outline"]["width"] / 2)
-        ex, ey = x + x0, y + config["y_offset"]
-    return ex, ey, top + n
+    ex, ey = ui_to_enc(x, y)
+    return ex, ey, SPEC["front_ui"]["board_top_z"] + n
 
 
 def board_to_enc(board, x, y):
@@ -128,20 +108,6 @@ def interconnect_corridor(link):
             "z0": min(faces), "z1": max(faces)}
 
 
-def horizontal_capacitor():
-    config = SPEC["boards"]["main"].get("horizontal_capacitor")
-    if not config:
-        return None
-    component = components("main")[config["ref"]]
-    cx = sum(x for x, _, _ in component["pads"]) / len(component["pads"])
-    cx, end_y = main_to_enc(cx, component["y"] - config["bend_clearance"])
-    radius = config["diameter"] / 2
-    centre_z = SPEC["boards"]["main"]["z"] - SPEC["boards"]["main"]["thickness"] - config["lead_drop"]
-    return {"board": "main", "ref": config["ref"], "shape": "horizontal_capacitor", "through_front": False,
-            "x0": cx - radius, "x1": cx + radius, "y0": end_y - config["length"], "y1": end_y,
-            "z0": centre_z - radius, "z1": centre_z + radius}
-
-
 def pad_points(comp):
     return [(p[0], p[1]) for p in comp["pads"]]
 
@@ -152,24 +118,17 @@ def bbox_centre(comp):
 
 
 def terminal_holes():
-    """KNX: one opening centred on the mated plug body (on main). DALI and AUX:
-    one hole per pole on v2; on v3, the 5-pole field terminal J3
-    (Kefa KF127S-5.08-5P: +24V, 0V, NC, DA1, DA2) gets one right-wall
-    screwdriver-access hole per connected pole (wire entry is the top face);
-    the NC pole (pin number "") has no hole — the right wall is solid there."""
-    if VARIANT in ("v3", "v4"):
-        main = components("main")
-        j3_pads = sorted(main["J3"]["pads"], key=lambda p: int(p[2]) if p[2] else 3)
-        j3_pads = [p for p in j3_pads if p[2]]  # skip NC pole (empty pin number)
-        return {"KNX": [dict(zip(("x", "y", "z"), board_point("main", *bbox_centre(main["J1"]))))],
-                "FIELD": [dict(zip(("x", "y", "z", "pin"), (*board_point("main", px, py), pin)))
-                          for px, py, pin in j3_pads]}
+    """KNX: one opening centred on the mated plug body (on main). The 5-pole
+    field terminal J3 (Kefa KF127S-5.08-5P: +24V, 0V, NC, DA1, DA2) gets one
+    right-wall screwdriver-access hole per connected pole (wire entry is the
+    top face); the NC pole (pin number "") has no hole — the right wall is
+    solid there."""
     main = components("main")
-    holes = {"KNX": [dict(zip(("x", "y"), main_to_enc(*bbox_centre(main["J1"]))))]}
-    for name, ref in (("AUX", "J2"), ("DALI", "J3")):
-        holes[name] = [dict(zip(("x", "y"), main_to_enc(px, py)))
-                       for px, py in sorted(pad_points(main[ref]))]
-    return holes
+    j3_pads = sorted(main["J3"]["pads"], key=lambda p: int(p[2]) if p[2] else 3)
+    j3_pads = [p for p in j3_pads if p[2]]  # skip NC pole (empty pin number)
+    return {"KNX": [dict(zip(("x", "y", "z"), board_point("main", *bbox_centre(main["J1"]))))],
+            "FIELD": [dict(zip(("x", "y", "z", "pin"), (*board_point("main", px, py), pin)))
+                      for px, py, pin in j3_pads]}
 
 
 # Kefa KF127S-5.08 drawing rev A: body 12.0 x 10.9 mm; each flank as (across the
@@ -204,10 +163,8 @@ def field_axes(kind: str, height: float = FIELD_TERMINAL["nominal_height"]) -> l
 
 
 def nc_pole_pos():
-    """v3/v4 only: enclosure (x, y, z) of the J3 NC pole (the pad with an
-    empty pin number), so tests can verify the right wall is solid there."""
-    if VARIANT not in ("v3", "v4"):
-        return None
+    """Enclosure (x, y, z) of the J3 NC pole (the pad with an empty pin
+    number), so tests can verify the right wall is solid there."""
     main = components("main")
     nc = next((px, py) for px, py, pin in main["J3"]["pads"] if not pin)
     return board_point("main", *nc)
@@ -219,19 +176,9 @@ WIRE_ENTRY_CLEARANCE = 0.2
 def wire_entries():
     """Openings in the top wall that the terminals' wire-entry faces sit in,
     flush with the outside."""
-    if VARIANT in ("v3", "v4"):
-        j3 = next(p for p in part_boxes("body") if (p["board"], p["ref"]) == ("main", "J3"))
-        c = WIRE_ENTRY_CLEARANCE
-        return [{"ref": "J3", "x0": j3["x0"], "x1": j3["x1"] + c, "z0": j3["z0"] - c, "z1": j3["z1"] + c}]
-    main = components("main")
-    z0 = SPEC["boards"]["main"]["z"]
-    slots = []
-    for ref in ("J2", "J3"):
-        b = main[ref]["bbox"]
-        x0, _ = main_to_enc(b["x0"], 0)
-        x1, _ = main_to_enc(b["x1"], 0)
-        slots.append({"ref": ref, "x0": x0, "x1": x1, "z0": z0, "z1": z0 + main[ref]["height"]})
-    return slots
+    j3 = next(p for p in part_boxes("body") if (p["board"], p["ref"]) == ("main", "J3"))
+    c = WIRE_ENTRY_CLEARANCE
+    return [{"ref": "J3", "x0": j3["x0"], "x1": j3["x1"] + c, "z0": j3["z0"] - c, "z1": j3["z1"] + c}]
 
 
 def layout_plan(board):
@@ -245,25 +192,18 @@ def layout_plan(board):
 # 2.8 mm plastic body.
 KNX_PLUG = {"along_pins": 11.5, "wire": 10.2, "pitch": 10.2, "socket_from_back": 3.5, "socket_from_key": 2.5,
             "seat": 2.8, "key_depth": 1.0}
-KNX_PLUG_TOP = KNX_PLUG["seat"] + KNX_PLUG["along_pins"]   # above the board face
 
 
 def knx_plug(ref):
     """Mated plug on a PST strip as an enclosure box, its sockets on the pins
-    and its wire entries facing -y. Vertical main (v3): pins along +x, key on
-    the -z side. Main parallel to the front (v2): pins along +z, key on the +x
-    side (the red half's coding tab)."""
+    and its wire entries facing -y: pins along +x, key on the -z side."""
     p = KNX_PLUG
     pins = [board_point("main", px, py) for px, py, _ in components("main")[ref]["pads"]]
     y1 = pins[0][1] + p["socket_from_back"]
-    common = {"board": "main", "ref": ref, "y0": y1 - p["wire"], "y1": y1, "through_front": False}
-    if vertical_main():
-        x0 = SPEC["boards"]["main"]["x"] + p["seat"]
-        z0 = min(pz for _, _, pz in pins) - p["socket_from_key"]
-        return {**common, "x0": x0, "x1": x0 + p["along_pins"], "z0": z0, "z1": z0 + p["pitch"]}
-    x1 = max(px for px, _, _ in pins) + p["socket_from_key"]
-    z0 = SPEC["boards"]["main"]["z"] + p["seat"]
-    return {**common, "x0": x1 - p["pitch"], "x1": x1, "z0": z0, "z1": z0 + p["along_pins"]}
+    x0 = SPEC["boards"]["main"]["x"] + p["seat"]
+    z0 = min(pz for _, _, pz in pins) - p["socket_from_key"]
+    return {"board": "main", "ref": ref, "y0": y1 - p["wire"], "y1": y1, "through_front": False,
+            "x0": x0, "x1": x0 + p["along_pins"], "z0": z0, "z1": z0 + p["pitch"]}
 
 
 XIAO_BOARD_LENGTH = 21.0
@@ -273,15 +213,7 @@ MIN_SKIN = 0.6
 # v3 has one mated plug: J1 (KNX red/black). The 5-pole field terminal J3 is a
 # fixed KF127S block, not a plug: its wires enter the top face directly.
 PLUG_REFS_V3 = ("J1",)
-if "shoulder_z" in SPEC["enclosure"]:
-    SHOULDER_Z = dict.fromkeys(("bottom", "top"), SPEC["enclosure"]["shoulder_z"])
-else:
-    _MAIN_HEIGHTS = layout_plan("main")["heights"]
-    _MAIN_Z = SPEC["boards"]["main"]["z"]
-    # v3 has a single field terminal J3 (no AUX J2); v2 still carries both.
-    _TALLEST_CONNECTOR = max(KNX_PLUG_TOP,
-                             *(_MAIN_HEIGHTS[r] for r in ("J2", "J3") if r in _MAIN_HEIGHTS))
-    SHOULDER_Z = dict.fromkeys(("bottom", "top"), round(_MAIN_Z + _TALLEST_CONNECTOR + 1.3, 2))
+SHOULDER_Z = dict.fromkeys(("bottom", "top"), SPEC["enclosure"]["shoulder_z"])
 HIDDEN_D = max(SHOULDER_Z.values())
 BASE_TOP_Z = min(SHOULDER_Z.values()) - WALL
 
@@ -290,36 +222,11 @@ def shoulder_of(y):
     return "bottom" if y < HIDDEN_H / 2 else "top"
 
 
-TERMINAL_PIN_TO_WIRE_FACE = 3.8
-
-
 def connector_faces():
     """Outer faces of the connector bodies at the case's top and bottom faces:
     the terminals' wire-entry faces and the KNX plug's underside."""
-    if VARIANT in ("v3", "v4"):
-        j3 = next(b for b in part_boxes("body") if (b["board"], b["ref"]) == ("main", "J3"))
-        return {"J3": j3["y1"], "J1": knx_plug("J1")["y0"]}
-    main = components("main")
-    faces = {ref: main_to_enc(0, max(y for _, y, _ in main[ref]["pads"]) + TERMINAL_PIN_TO_WIRE_FACE)[1]
-             for ref in ("J2", "J3")}
-    faces["J1"] = knx_plug("J1")["y0"]
-    return faces
-
-
-def case_points(board, kind):
-    convert = main_to_enc if board == "main" else ui_to_enc
-    return [{**p, **dict(zip(("x", "y"), convert(p["x"], p["y"])))}
-            for p in layout_plan(board).get("case", {}).get(kind, [])]
-
-
-def legs():
-    """Legs from the case floor to the back of the main board."""
-    return case_points("main", "legs")
-
-
-def pegs():
-    """Pegs from the cover's shoulder plates onto the front of the main board."""
-    return case_points("main", "pegs")
+    j3 = next(b for b in part_boxes("body") if (b["board"], b["ref"]) == ("main", "J3"))
+    return {"J3": j3["y1"], "J1": knx_plug("J1")["y0"]}
 
 
 def main_ribs():
@@ -338,7 +245,8 @@ def front_posts():
 
 def standoffs():
     """Standoffs from the cover's front wall onto the front of the UI board."""
-    return case_points("ui", "standoffs")
+    return [{**p, **dict(zip(("x", "y"), ui_to_enc(p["x"], p["y"])))}
+            for p in layout_plan("ui")["case"]["standoffs"]]
 
 
 def button_holes():
@@ -373,27 +281,8 @@ def oled_window():
     return dict(glass, w=glass["w"] + 2 * WINDOW_CLEARANCE, h=glass["h"] + 2 * WINDOW_CLEARANCE)
 
 
-def oled_glass():
-    return _oled("glass")
-
-
-def oled_panel():
-    mod = layout_plan("ui")["oled_module"]
-    return _oled("panel" if "panel" in mod else "glass")
-
-
 def oled_module():
     return _oled("outline")
-
-
-SCREW_TAB_X = 4.25
-
-
-def screw_tabs():
-    """Cover tabs behind the top and bottom walls; the two case screws enter
-    from the wire sides (top and bottom faces) along y."""
-    return SPEC["enclosure"].get("screw_tabs", [{"x": SCREW_TAB_X, "side": "top"},
-                                               {"x": SCREW_TAB_X, "side": "bottom"}])
 
 
 THROUGH_FRONT = {"SW1", "SW2"}
@@ -415,15 +304,11 @@ def with_usb_overhang(comp, box):
 def part_boxes(outline="bbox"):
     """Every part as a box in enclosure coordinates: its outline (courtyard
     `bbox`, or the Fab-layer `body`) times its height, on the side it is
-    mounted; KNX/AUX strips as mated plugs."""
+    mounted; the KNX strip as its mated plug."""
     boxes = []
-    horizontal = horizontal_capacitor()
     for board in SPEC["variants"][VARIANT]["boards"]:
         thick = SPEC["boards"][board]["thickness"]
         for ref, c in components(board).items():
-            if horizontal and board == "main" and ref == horizontal["ref"]:
-                boxes.append(horizontal)
-                continue
             if (board, ref) in PLUG_REFS:
                 boxes.append(knx_plug(ref))
                 continue
@@ -447,10 +332,8 @@ def part_boxes(outline="bbox"):
 
 def tall_front_parts():
     """Front-side parts of the vertical main board that reach closer than
-    PART_AIR to the right wall (v3: the XIAO's USB-C and the field terminal), with
+    PART_AIR to the right wall (the XIAO's USB-C and the field terminal), with
     the outer x of the recess they need."""
-    if not vertical_main():
-        return []
     wall_in = WIDTH / 2 - WALL
     found = []
     for b in part_boxes():

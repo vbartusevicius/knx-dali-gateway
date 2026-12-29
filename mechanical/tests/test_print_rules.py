@@ -18,9 +18,6 @@ sys.path.insert(0, str(REPO / "mechanical/scripts"))
 import build_enclosure as be
 import enclosure_features as ef
 
-V3 = ef.VARIANT in ("v3", "v4")
-needs_v3 = pytest.mark.skipif(not V3, reason="vertical-main side-opening case only")
-
 
 @pytest.fixture(scope="module")
 def solids():
@@ -52,7 +49,6 @@ def test_latch_gaps_do_not_fuse_in_a_powder_print(solids):
     assert not inside(base, tab_x, -l["gap"] / 2, z), "tab must stay MIN_PRINT_GAP below the case"
 
 
-@needs_v3
 def test_cover_lips_are_bonded_to_the_side_wall_along_their_length(solids):
     """The first cover's lip hung 0.15 mm inside the wall and held on only at
     the two snap tongues."""
@@ -67,7 +63,6 @@ def test_cover_lips_are_bonded_to_the_side_wall_along_their_length(solids):
     assert not loose, f"lip not tied into the wall at y = {loose[:6]}"
 
 
-@needs_v3
 def test_side_snap_tongues_are_free_to_flex(solids):
     _, cover = solids
     half = be.SIDE_SNAPS["half"]
@@ -77,7 +72,6 @@ def test_side_snap_tongues_are_free_to_flex(solids):
                 assert not inside(cover, be.INNER_W / 2 - 0.5, y + side * (half + 0.3), z), (y, z)
 
 
-@needs_v3
 def test_cover_clicks_on_at_both_ends_of_both_sides():
     assert len(be.SIDE_SNAPS["right_y"]) >= 2 and len(be.SIDE_SNAPS["left_z"]) >= 2
     right = sorted(be.SIDE_SNAPS["right_y"])
@@ -91,13 +85,10 @@ PLUG_REFS = sorted(ref for _, ref in ef.PLUG_REFS)
 def test_plug_has_clearance_all_round_in_its_pocket(solids, ref):
     """The plug (measured WAGO 243-211, sockets on the pins) misses the case by
     nearly PLUG_CLEARANCE on every side but the face it seats on. The first
-    pockets (v2 and v3) were 0.1-0.4 mm wider than the plug in total and
+    pockets were 0.1-0.4 mm wider than the plug in total and
     2.8 mm off the sockets."""
     plug, c = ef.knx_plug(ref), be.PLUG_CLEARANCE - 0.05
-    if V3:
-        probe = be.box(plug["x0"] + 0.05, plug["x1"], plug["y0"] - c, plug["y1"] + c, plug["z0"] - c, plug["z1"] + c)
-    else:
-        probe = be.box(plug["x0"] - c, plug["x1"] + c, plug["y0"] - c, plug["y1"] + c, plug["z0"] + 0.05, plug["z1"])
+    probe = be.box(plug["x0"] + 0.05, plug["x1"], plug["y0"] - c, plug["y1"] + c, plug["z0"] - c, plug["z1"] + c)
     for part in solids:
         assert part.intersect(probe.val()).Volume() < 1e-3, ref
 
@@ -106,25 +97,11 @@ def test_plug_has_clearance_all_round_in_its_pocket(solids, ref):
 def test_plug_key_slot_runs_the_length_of_the_pocket(solids, ref):
     plug, c, depth = ef.knx_plug(ref), be.PLUG_CLEARANCE, be.PLUG_KEY["depth"]
     y = plug["y1"] - 4.0
-    if V3:
-        z = plug["z0"] - c - depth / 2
-        points = [(plug["x0"] + 0.5, y, z), (ef.WIDTH / 2 - 0.5, y, z)]
-    else:
-        x = plug["x1"] + c + depth / 2
-        points = [(x, y, plug["z0"] + 1.0), (x, y, plug["z1"] - 0.5)]
-    for point in points:
+    z = plug["z0"] - c - depth / 2
+    for point in ((plug["x0"] + 0.5, y, z), (ef.WIDTH / 2 - 0.5, y, z)):
         assert not any(inside(s, *point) for s in solids), (ref, point)
 
 
-def test_plug_stays_behind_the_shoulder_face():
-    """v2's first model (7.6 mm on a 1 mm floor) let the real 11.5 mm plug
-    stand 1.5 mm proud of the bottom shoulder."""
-    for _, ref in ef.PLUG_REFS:
-        if not V3:
-            assert ef.knx_plug(ref)["z1"] <= ef.SHOULDER_Z["bottom"], ref
-
-
-@needs_v3
 def test_board_front_rests_on_the_case_in_every_quadrant(solids):
     """The first print had no support in front of main: C4 carried the board."""
     base, _ = solids
@@ -145,14 +122,12 @@ def test_supports_hold_the_board_before_any_front_part_touches_the_case():
     assert be.BOARD_SUPPORT_GAP < ef.PART_AIR
 
 
-@needs_v3
 def test_cover_side_wall_is_backed_at_least_every_40_mm():
     """The first cover's left wall dented between its end ribs."""
     rows = sorted({round(y, 1) for _, y, _ in ef.main_ribs()})
     assert max(b - a for a, b in pairwise(rows)) <= 40.0, rows
 
 
-@needs_v3
 def test_field_terminal_wire_entry_and_screwdriver_holes_are_open(solids):
     """J3 (Kefa KF127S-5.08-5P): wire entries open through the top wall; every
     connected pole screw is accessible through a Ø SCREW_HOLE right-wall (+X)

@@ -18,7 +18,6 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "mechanical/scripts"))
 import build_enclosure as be
 import enclosure_features as ef
-import legend_color_model as lcm
 import oled_page1_bitmap as oled_bmp
 from board_model import BoardModel
 from build_enclosure import box, cylinder
@@ -30,7 +29,6 @@ BOARDS = ef.SPEC["variants"][ef.VARIANT]["boards"]
 
 CASE = (0.80, 0.81, 0.83)
 CASE_DARK = (0.30, 0.32, 0.36)
-SILK = (0.10, 0.10, 0.12)
 SUPPORT = (0.45, 0.48, 0.53)
 KNX_RED = (0.80, 0.13, 0.13)
 KNX_BLACK = (0.15, 0.15, 0.17)
@@ -39,7 +37,7 @@ OLED_BOARD = (0.15, 0.35, 0.22)
 LED_GREEN = (0.10, 0.88, 0.32)
 
 # How far each layer moves towards the front in the exploded view, mm
-LIFT = {"base": -55.0, "main": 0.0, "interface": 18.0, "ui": 40.0, "cover": 100.0}
+LIFT = {"base": -55.0, "main": 0.0, "ui": 40.0, "cover": 100.0}
 
 
 def board_plates():
@@ -56,16 +54,10 @@ def board_plates():
 def knx_plug_halves(plug):
     """The mated red/black KNX plug with its coding tab."""
     x0, x1, y0, y1, z0, z1 = (plug[k] for k in ("x0", "x1", "y0", "y1", "z0", "z1"))
-    if ef.vertical_main():
-        middle = (z0 + z1) / 2
-        red = box(x0, x1, y0, y1, z0, middle).union(
-            be.dovetail_zy(z0, y1 - 3.15, x0, x1, neck=2.4, flare=3.2, depth=0.95, sign=-1))
-        black = box(x0, x1, y0, y1, middle, z1)
-    else:
-        middle = (x0 + x1) / 2
-        black = box(x0, middle, y0, y1, z0, z1)
-        red = box(middle, x1, y0, y1, z0, z1).union(
-            be.dovetail_xy(x1, y1 - 3.15, z0, z1, neck=2.4, flare=3.2, depth=0.95))
+    middle = (z0 + z1) / 2
+    red = box(x0, x1, y0, y1, z0, middle).union(
+        be.dovetail_zy(z0, y1 - 3.15, x0, x1, neck=2.4, flare=3.2, depth=0.95, sign=-1))
+    black = box(x0, x1, y0, y1, middle, z1)
     return [(red, KNX_RED, 1.0), (black, KNX_BLACK, 1.0)]
 
 
@@ -82,8 +74,7 @@ def fitted_parts():
 
 
 def support_solids():
-    bodies = (be.leg_bodies() + be.screw_tab_bodies() + be.peg_bodies() + be.standoff_bodies()
-              + be.snap_bodies() + be.baffle_bodies() + be.capacitor_cradles())
+    bodies = be.shoulder_snap_bodies() + be.standoff_bodies() + be.snap_bodies() + be.baffle_bodies()
     return [(b, SUPPORT, 1.0) for b in bodies]
 
 
@@ -125,7 +116,7 @@ def oled_pixels_actor(z_offset=0.0):
     """Build a crisp 3D VTK quad-mesh actor for the lit Page 1 OLED pixels inside oled_window()."""
     win = ef.oled_window()
     glass = next(b for b in ef.part_boxes() if b["ref"] == "OLED glass")
-    rows = oled_bmp.PAGE1_64X128 if ef.VARIANT in ("v3", "v4") else oled_bmp.PAGE1_128X64
+    rows = oled_bmp.PAGE1_64X128
     h = len(rows)
     w = len(rows[0])
     x0 = win["cx"] - win["w"] / 2
@@ -167,8 +158,7 @@ def oled_pixels_actor(z_offset=0.0):
     mapper.SetInputData(data)
     a = vtk.vtkActor()
     a.SetMapper(mapper)
-    rgb = (0.29, 0.87, 0.50) if ef.VARIANT in ("v3", "v4") else (0.22, 0.74, 0.97)
-    a.GetProperty().SetColor(*rgb)
+    a.GetProperty().SetColor(0.29, 0.87, 0.50)
     a.GetProperty().SetAmbient(1.0)
     a.GetProperty().SetDiffuse(0.0)
     return a
@@ -237,8 +227,8 @@ def shifted(items, dz):
     return [(s.translate((0, 0, dz)), rgb, op) for s, rgb, op in items]
 
 
-def render_exploded(base, cover_items, models, fitted):
-    items = shifted([(base, CASE_DARK, 1.0)], LIFT["base"]) + shifted(cover_items, LIFT["cover"])
+def render_exploded(base, cover_item, models, fitted):
+    items = shifted([(base, CASE_DARK, 1.0)], LIFT["base"]) + shifted([cover_item], LIFT["cover"])
     actors = [oled_pixels_actor(LIFT["ui"])]
     for board in BOARDS:
         items += shifted(fitted[board], LIFT[board])
@@ -267,10 +257,8 @@ def main():
         (cylinder(w["x"], w["y"], ef.TOTAL_D - 0.6, ef.TOTAL_D + 0.02, be.LED_WINDOW), LED_GREEN, 1.0)
         for w in ef.led_windows()
     ]
-    legend = lcm.legend_bodies()
-    cover_silk = cover if legend is None else cover.cut(legend)
-    cover_items = [(cover_silk, CASE, 1.0)] + ([] if legend is None else [(legend, SILK, 1.0)])
-    closed = [(base, CASE, 1.0), *cover_items, *parts, *led_lenses]
+    cover_item = (cover, CASE, 1.0)
+    closed = [(base, CASE, 1.0), cover_item, *parts, *led_lenses]
     iso = (150, 150, 190)
     render("front", closed, (0, 40.5, 300), zoom=1.1, extra_actors=[*board_actors, display])
     render("iso", closed, iso, extra_actors=[*board_actors, display])
@@ -280,7 +268,7 @@ def main():
     section = [(base.intersect(keep), CASE_DARK, 1.0), (cover.intersect(keep), CASE, 1.0), *parts, *supports]
     render("section", section, (220, 40.5, 25), extra_actors=board_actors)
     render("back", [(base, CASE, 1.0)], (60, -60, -200), focal=(0, 40.5, 0))
-    render_exploded(base, cover_items, models, fitted)
+    render_exploded(base, cover_item, models, fitted)
     board_views(plates, models, fitted)
 
 

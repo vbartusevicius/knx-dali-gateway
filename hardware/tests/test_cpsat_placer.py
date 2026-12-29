@@ -33,10 +33,7 @@ def test_two_stage_cpsat_solves_ui_unlocked_parts_deterministically():
 
 def test_two_stage_cpsat_places_buck5v_block_inside_domain_without_overlaps():
     """Solving the `buck5v` block on `main` places Stage-1 U2/L2 and Stage-2 passives
-    strictly inside SELV-KNX without overlapping anchors or XIAO THT pins."""
-    from board_variant import VARIANT
-    # v2's buck sits in the SELV-KNX domain; v3's mandatory-24V buck is SELV-SYS.
-    expected_domain = "SELV-SYS" if VARIANT == "v3" else "SELV-KNX"
+    strictly inside SELV-SYS without overlapping anchors or XIAO THT pins."""
     plan, moved, stuck = cpsat.solve_board("main", targets=["buck5v"], stage1_time=15.0, stage2_time=10.0)
     assert not stuck, f"buck5v placement infeasible: {stuck}"
     board = layout.fresh_board("main")
@@ -57,7 +54,7 @@ def test_two_stage_cpsat_places_buck5v_block_inside_domain_without_overlaps():
         for pad in fp.Pads():
             if pad.GetNetname():
                 dom = layout.domain_at(regions, pcbnew.ToMM(pad.GetPosition().x), -pcbnew.ToMM(pad.GetPosition().y))
-                assert dom == expected_domain, f"{ref} pad {pad.GetNumber()} escaped to domain {dom}"
+                assert dom == "SELV-SYS", f"{ref} pad {pad.GetNumber()} escaped to domain {dom}"
 
 
 def test_stage2_passive_downweights_gnd_to_hug_ic_pin():
@@ -116,19 +113,19 @@ def test_stage2_shared_parent_decoupling_cap_orients_right_side_up():
                       pad_boxes={"1": (-10, 12, 10, 20), "2": (-10, -20, 10, -12)}),
     ]
     ps = cpsat.PartSpec(
-        ref="C20", side="back", domain="SELV-AUX", block="aux_core",
+        ref="C20", side="back", domain="SELV-KNX", block="ncn5130",
         stage=2, is_fine_pitch=False, height=1.2,
         orig_x=200, orig_y=200, orig_rot=270.0, rots=cap_rots,
-        pad_nets={"1": "AUX_P", "2": "GNDA"},
+        pad_nets={"1": "VFILT", "2": "GND"},
     )
-    # Parent U9 has GNDA at y=300 (top) and AUX_P at y=250 (below); distant GNDA pin at y=20!
+    # Parent U9 has GND at y=300 (top) and VFILT at y=250 (below); distant GND pin at y=20!
     fixed_obs = {"front": [], "back": [(100, 230, 30, 90)], "tall_front": []}
-    fixed_pads = {"AUX_P": [(115, 250)], "GNDA": [(115, 300), (115, 20), (200, 20)]}
+    fixed_pads = {"VFILT": [(115, 250)], "GND": [(115, 300), (115, 20), (200, 20)]}
     fixed_ref_pads = {("U9", "1"): (115, 300), ("U9", "2"): (115, 250)}
-    domain_boxes = {"SELV-AUX": [(0, 0, 400, 400)], None: [(0, 0, 400, 400)]}
+    domain_boxes = {"SELV-KNX": [(0, 0, 400, 400)], None: [(0, 0, 400, 400)]}
     sol = cpsat.solve_batch(
         [ps], fixed_obs, fixed_pads, fixed_ref_pads, [(0, 0, 400, 400)], domain_boxes,
-        net_fanout={"AUX_P": 3, "GNDA": 10},
+        net_fanout={"VFILT": 3, "GND": 10},
         board_bounds=(0, 0, 400, 400),
         max_time_s=5.0,
         anchor_nudge_weight=0,
@@ -137,7 +134,7 @@ def test_stage2_shared_parent_decoupling_cap_orients_right_side_up():
     assert sol is not None
     _gx, gy, rot = sol["C20"]
     rg = next(r for r in cap_rots if abs(r.rot - rot) < 1e-3)
-    p1y = gy + rg.pads["1"][1]  # AUX_P
-    p2y = gy + rg.pads["2"][1]  # GNDA
-    assert p2y > p1y, f"C20 flipped upside-down (GNDA y={p2y} <= AUX_P y={p1y}, rot={rot})"
+    p1y = gy + rg.pads["1"][1]  # VFILT
+    p2y = gy + rg.pads["2"][1]  # GND
+    assert p2y > p1y, f"C20 flipped upside-down (GND y={p2y} <= VFILT y={p1y}, rot={rot})"
 

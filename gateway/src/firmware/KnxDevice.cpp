@@ -155,11 +155,10 @@ device::Buttons KnxDevice::read_buttons() {
 }
 
 void KnxDevice::run() {
-    // The DALI supply pin starts released (Hi-Z): on v3 the LM5180 stays off
-    // (EN needs a driven HIGH) and on v2 the REM3 defaults on - both harmless
+    // The DALI supply pin starts released (Hi-Z), which keeps the LM5180 off
     // until DaliSupplyController classifies the bus and picks a drive level.
     const gpio_config_t supply_ctrl = {
-        .pin_bit_mask = 1ULL << board::dali_supply_off,
+        .pin_bit_mask = 1ULL << board::dali_psu_en,
         .mode = GPIO_MODE_INPUT,
         .pull_up_en = GPIO_PULLUP_DISABLE,
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
@@ -241,7 +240,7 @@ void KnxDevice::apply_supply_pin(device::SupplyPin pin) noexcept {
     supply_pin_ = pin;
     if (pin == device::SupplyPin::Release) {
         const gpio_config_t released = {
-            .pin_bit_mask = 1ULL << board::dali_supply_off,
+            .pin_bit_mask = 1ULL << board::dali_psu_en,
             .mode = GPIO_MODE_INPUT,
             .pull_up_en = GPIO_PULLUP_DISABLE,
             .pull_down_en = GPIO_PULLDOWN_DISABLE,
@@ -251,14 +250,14 @@ void KnxDevice::apply_supply_pin(device::SupplyPin pin) noexcept {
         return;
     }
     const gpio_config_t driven = {
-        .pin_bit_mask = 1ULL << board::dali_supply_off,
+        .pin_bit_mask = 1ULL << board::dali_psu_en,
         .mode = GPIO_MODE_OUTPUT,
         .pull_up_en = GPIO_PULLUP_DISABLE,
         .pull_down_en = GPIO_PULLDOWN_ENABLE,
         .intr_type = GPIO_INTR_DISABLE,
     };
     gpio_config(&driven);
-    gpio_set_level(board::dali_supply_off, pin == device::SupplyPin::DriveHigh ? 1 : 0);
+    gpio_set_level(board::dali_psu_en, pin == device::SupplyPin::DriveHigh ? 1 : 0);
 }
 
 device::KnxBusActions KnxDevice::poll_bus_supervisor(std::uint32_t now, bool allow_link_reset) {
@@ -286,7 +285,6 @@ device::KnxBusActions KnxDevice::poll_bus_supervisor(std::uint32_t now, bool all
     const auto net_cfg = runtime_state().network_config();
     const auto supply = supply_ctl_.sample({
         .bus_high = bus_idle_high,
-        .variant = static_cast<device::SupplyVariant>(net_cfg.hardware_variant),
         .mode = net_cfg.internal_dali_psu_enabled ? device::SupplyMode::Auto : device::SupplyMode::ForceOff,
         .allow_probe = supply_gate_.probe_allowed(now),
         .reset_request = runtime_state().consume_psu_reset_request(),
@@ -300,11 +298,9 @@ device::KnxBusActions KnxDevice::poll_bus_supervisor(std::uint32_t now, bool all
                                supply.settle_until_ms);
     dali_led_state_ = supply.led;
     runtime_state().set_dali_supply_state(static_cast<std::uint8_t>(supply.phase), supply.bus_powered,
-                                          supply.phase == device::SupplyPhase::External,
-                                          static_cast<std::uint8_t>(supply.resolved));
+                                          supply.phase == device::SupplyPhase::External);
     if (supply.just_enabled) {
-        ESP_LOGI(log_tag, "DALI bus powered by internal supply (%s)",
-                 device::supply_variant_name(supply.resolved));
+        ESP_LOGI(log_tag, "DALI bus powered by internal supply");
     }
     if (supply.just_short) {
         runtime_state().log().record(diagnostics::LogSource::Dali, diagnostics::LogSeverity::Critical,

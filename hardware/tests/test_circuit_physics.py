@@ -7,13 +7,9 @@ hardware/circuits/blocks is checked against the datasheet limits below.
 - DALI TX gate: enough V_GS at the lowest bus high level, fast turn-off, and a
   bootstrap reservoir that holds through the longest active period we send
 - DALI RX: quiescent bus current and pull-up the optocoupler can saturate
-- KNX 5 V buck: its EN undervoltage lockout starts at the lowest KNX bus
-  voltage and stops above the NCN5130 VFILT reset
-- KNX power budget: modem-sleep WiFi down to the lowest KNX bus voltage,
-  continuous WiFi from CONTINUOUS_WIFI_BUS_MIN_V
-- AUX core converter: carries the sustained load and the WiFi TX peak (rating
-  from the fitted part)
-- Core mux: the core rail rides through the AUX/KNX hand-over at a WiFi TX peak
+- 24 V input: buck undervoltage lockout, output voltage, load and protection ratings
+- DALI supply: limiter window, flyback sizing, hiccup power in a short
+- KNX side: the bus powers only the transceiver
 """
 
 import math
@@ -42,22 +38,12 @@ TX_HALF_BIT_MAX_EXCESS_S = 16e-6    # 433 us tx_half_max - 417 us Te (gateway/sr
 GATE_TURN_OFF_SHARE = 0.75          # rest of the excess for the optocoupler (test_spice_dali_timing.py)
 LONGEST_ACTIVE_S = 1.3e-3           # collision break (Timing.hpp collision_break_us)
 OPTO_CTR_MIN = 1.0                  # TLP383 BL rank, conservative at about 1 mA LED current
-SCT2400_EN_RISE_MAX_V = 1.4
-SCT2400_EN_FALL_MIN_V = 0.9
-SCT2400_EN_PULLDOWN_OHM = 480e3
-KNX_BUS_MIN_V = 21.0                # KNX TP1 lowest voltage at a device
-NCN_DROP_MAX_V = 4.25               # NCN5130 Table 4 coupler drop at 40 mA
 NCN_COUPLER_MIN_A = 39.6e-3         # NCN5130 Table 4, R6 = 10k
 NCN_OWN_MAX_A = 4.4e-3              # NCN5130 Table 4 IBUS1_Int at 40 mA
-NCN_VFILTL_MAX_V = 9.4              # NCN5130 VFILT undervoltage trigger, max
-EN_MARGIN_V = 0.3
-SCT2400_EFFICIENCY = 0.82           # SCT2400 at about 0.1 A from 15-25 V
 XIAO_EFFICIENCY = 0.88              # XIAO ESP32C6 SGM6029C 5 V -> 3.3 V buck (Seeed schematic v1.0)
 XIAO_LOAD_3V3_A = {"cpu 160 MHz, peripherals on": 38e-3, "SSD1312 OLED": 15e-3,
                    "supply-off opto (external DALI PSU)": 6.4e-3, "DALI RX pull-up and TX opto": 1.7e-3}
-WIFI_EXTRA_A = {"modem sleep": 12e-3, "continuous RX": 78e-3 - 17e-3}   # ESP32-C6 datasheet tables 5-7, 5-10
 LEDS_5V_A = 3 * 5e-3
-CONTINUOUS_WIFI_BUS_MIN_V = 24.0    # documented limit for wifi_power_save = false
 
 
 def value_of(text, units):
@@ -194,7 +180,7 @@ def test_supply_limiter_window():
 def test_supply_default_off_and_external_block():
     """With the converter off (+VISO = 0) Q12 gate sits at 0 V (pull-down) and
     D_SER is reverse-biased, so an external DALI supply of either polarity
-    cannot back-feed the internal rail — JP1 is gone by design."""
+    cannot back-feed the internal rail."""
     nets, parts = board_with("DALI_LIM_GATE")
     gate_r = {r for r, _ in nets["DALI_LIM_GATE"] if r.startswith("R")}
     gndd_r = {r for r, _ in nets["GNDD"] if r.startswith("R")}
@@ -256,23 +242,6 @@ def test_input_protection_ratings():
 
 
 ESP32C6_TX_PEAK_A = 0.354           # ESP32-C6 datasheet table 5-7: 802.11b 1 Mbps at 21 dBm, whole chip
-MLCC_BIAS_RETAINED = {"10u": 0.5,    # 10 uF 10 V X5R 0603/0805 at 5 V DC bias
-                      "100u": 0.3}   # 100 uF 6.3 V X5R 1206 at 5 V (estimate from the series curve)
-CORE_RAIL_MIN_V = 3.5               # XIAO SGM6029C in dropout still gives the ESP32-C6 its 3.0 V minimum
-
-
-def core_rail_capacitance_f():
-    """Ceramics on the buck output and behind the LM66100; the XIAO's own
-    input capacitors are not counted (not in the Seeed BOM we can verify)."""
-    total = 0.0
-    for board in BOARDS:
-        nets, parts = bv.parse_netlist(board), bv.parse_parts(board)
-        for net in ("+5V", "+5V_XIAO"):
-            for ref, _ in nets.get(net, ()):
-                if ref.startswith("C"):
-                    value = parts[ref]["value"]
-                    total += farads(value) * MLCC_BIAS_RETAINED.get(value.split()[0], 1.0)
-    return total
 
 
 def tx_peak_5v_a():

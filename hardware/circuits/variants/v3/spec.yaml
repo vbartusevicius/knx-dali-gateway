@@ -80,7 +80,6 @@ front_ui:
 
 enclosure:
   shoulder_z: 44.0
-  screw_tabs: []
 
 assembly:
   trim_tht_to: 1.5   # main back side has 2.0 mm to the cover wall: cut every through-hole lead to <= 1.5 mm
@@ -96,11 +95,10 @@ derived:
       pin: D0/GPIO0
       net: LED_DATA
       note: RMT, WS2812B-MINI-V6 chain via 5 V buffer on UI
-    dali_supply_off:
+    dali_psu_en:
       pin: D1/GPIO1
       net: DALI_PSU_EN
-      note: 'active-HIGH enable: drive high to power the DALI rail (default off, opposite
-        polarity of v2 DALI_SUPPLY_OFF)'
+      note: 'active-HIGH enable: drive high to power the DALI rail (default off)'
     button_ladder:
       pin: D2/GPIO2
       net: BTN_LADDER

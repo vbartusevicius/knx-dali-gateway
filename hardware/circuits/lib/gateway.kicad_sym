@@ -58,27 +58,6 @@
     )
   )
 
-  (symbol "DCDC_DIP24_CTRL"
-    (pin_names (offset 0.508))
-    (in_bom yes)
-    (on_board yes)
-    (property "Reference" "U" (at 0 10.16 0) (effects (font (size 1.27 1.27))))
-    (property "Value" "DCDC_DIP24_CTRL" (at 0 7.62 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (property "Datasheet" "RECOM REM3 /CTRL option (A pinning): 5kVAC/1min reinforced isolation (2xMOPP @ 250VAC, 8mm clr/crp); CTRL referred to -Vin: open or 0-1.2V on, 2.2-12V off" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (symbol "DCDC_DIP24_CTRL_0_1"
-      (rectangle (start -7.62 7.62) (end 7.62 -7.62)
-        (stroke (width 0.254) (type default)) (fill (type background))))
-    (symbol "DCDC_DIP24_CTRL_1_1"
-      (pin input line (at -10.16 -5.08 0) (length 2.54) (name "CTRL" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
-      (pin power_in line (at -10.16 5.08 0) (length 2.54) (name "-Vin" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
-      (pin power_in line (at -10.16 2.54 0) (length 2.54) (name "+Vin" (effects (font (size 1.27 1.27)))) (number "22" (effects (font (size 1.27 1.27)))))
-      (pin power_in line (at -10.16 0 0) (length 2.54) (name "+Vin" (effects (font (size 1.27 1.27)))) (number "23" (effects (font (size 1.27 1.27)))))
-      (pin power_out line (at 10.16 2.54 180) (length 2.54) (name "+Vout" (effects (font (size 1.27 1.27)))) (number "14" (effects (font (size 1.27 1.27)))))
-      (pin power_out line (at 10.16 -2.54 180) (length 2.54) (name "-Vout" (effects (font (size 1.27 1.27)))) (number "16" (effects (font (size 1.27 1.27)))))
-    )
-  )
-
   (symbol "DCDC_SIP6"
     (pin_names (offset 0.508))
     (in_bom yes)
@@ -95,45 +74,6 @@
       (pin power_in line (at -10.16 -2.54 0) (length 2.54) (name "-Vin" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
       (pin power_out line (at 10.16 2.54 180) (length 2.54) (name "+Vout" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27)))))
       (pin power_out line (at 10.16 -2.54 180) (length 2.54) (name "-Vout" (effects (font (size 1.27 1.27)))) (number "6" (effects (font (size 1.27 1.27)))))
-    )
-  )
-
-  (symbol "DCDC_SIP5"
-    (pin_names (offset 0.508))
-    (in_bom yes)
-    (on_board yes)
-    (property "Reference" "U" (at 0 7.62 0) (effects (font (size 1.27 1.27))))
-    (property "Value" "DCDC_SIP5" (at 0 5.08 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (property "Datasheet" "TRACO TRN 3 series SIP: 1 -Vin, 2 +Vin, 3 +Vout, 5 -Vout (no pin 4); 1.6 kVDC functional isolation" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (symbol "DCDC_SIP5_0_1"
-      (rectangle (start -7.62 3.81) (end 7.62 -3.81)
-        (stroke (width 0.254) (type default)) (fill (type background))))
-    (symbol "DCDC_SIP5_1_1"
-      (pin power_in line (at -10.16 2.54 0) (length 2.54) (name "+Vin" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
-      (pin power_in line (at -10.16 -2.54 0) (length 2.54) (name "-Vin" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
-      (pin power_out line (at 10.16 2.54 180) (length 2.54) (name "+Vout" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
-      (pin power_out line (at 10.16 -2.54 180) (length 2.54) (name "-Vout" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27)))))
-    )
-  )
-
-  (symbol "DCDC_SIP8_REMOTE"
-    (pin_names (offset 0.508))
-    (in_bom yes)
-    (on_board yes)
-    (property "Reference" "U" (at 0 7.62 0) (effects (font (size 1.27 1.27))))
-    (property "Value" "DCDC_SIP8_REMOTE" (at 0 5.08 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (property "Datasheet" "TRACO TMR 2 series SIP-8: 1 -Vin, 2 +Vin, 3 Remote (open = on), 5 NC, 6 +Vout, 7 -Vout, 8 NC; 1.6 kVDC functional isolation" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (symbol "DCDC_SIP8_REMOTE_0_1"
-      (rectangle (start -7.62 3.81) (end 7.62 -6.35)
-        (stroke (width 0.254) (type default)) (fill (type background))))
-    (symbol "DCDC_SIP8_REMOTE_1_1"
-      (pin power_in line (at -10.16 2.54 0) (length 2.54) (name "+Vin" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
-      (pin power_in line (at -10.16 -2.54 0) (length 2.54) (name "-Vin" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
-      (pin input line (at -10.16 -5.08 0) (length 2.54) (name "Remote" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
-      (pin power_out line (at 10.16 2.54 180) (length 2.54) (name "+Vout" (effects (font (size 1.27 1.27)))) (number "6" (effects (font (size 1.27 1.27)))))
-      (pin power_out line (at 10.16 -2.54 180) (length 2.54) (name "-Vout" (effects (font (size 1.27 1.27)))) (number "7" (effects (font (size 1.27 1.27)))))
     )
   )
 
@@ -227,27 +167,6 @@
       (pin power_in line (at -7.62 -1.27 0) (length 2.54) (name "VDD" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
       (pin output line (at 7.62 1.27 180) (length 2.54) (name "DOUT" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
       (pin power_in line (at 7.62 -1.27 180) (length 2.54) (name "GND" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
-    )
-  )
-
-  (symbol "SCT2400"
-    (pin_names (offset 0.508))
-    (in_bom yes)
-    (on_board yes)
-    (property "Reference" "U" (at 0 8.89 0) (effects (font (size 1.27 1.27))))
-    (property "Value" "SCT2400" (at 0 6.35 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (property "Datasheet" "https://www.lcsc.com/datasheet/lcsc/2304211030_SCT-SCT2400TVBR_C2693819.pdf" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (symbol "SCT2400_0_1"
-      (rectangle (start -7.62 7.62) (end 7.62 -7.62)
-        (stroke (width 0.254) (type default)) (fill (type background))))
-    (symbol "SCT2400_1_1"
-      (pin power_in line (at -10.16 5.08 0) (length 2.54) (name "VIN" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27)))))
-      (pin input line (at -10.16 2.54 0) (length 2.54) (name "EN" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27)))))
-      (pin power_in line (at -10.16 0 0) (length 2.54) (name "GND" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
-      (pin power_out line (at 10.16 5.08 180) (length 2.54) (name "SW" (effects (font (size 1.27 1.27)))) (number "6" (effects (font (size 1.27 1.27)))))
-      (pin passive line (at 10.16 2.54 180) (length 2.54) (name "BST" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
-      (pin input line (at 10.16 0 180) (length 2.54) (name "FB" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
     )
   )
 

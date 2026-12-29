@@ -1,5 +1,5 @@
-"""V3 KNX domain: NCN5130 powered ONLY from the KNX bus (no 5 V buck, no
-AUX mux) + digital-isolated UART to the SYS domain + SAVEB -> BUS_OK opto.
+"""V3 KNX domain: NCN5130 powered ONLY from the KNX bus +
+digital-isolated UART to the SYS domain + SAVEB -> BUS_OK opto.
 
 Domain split:
   KNX side (GNDK): NCN5130, bus protection, VFILT storage, +3V3_TRX (the
@@ -15,11 +15,9 @@ UART isolation: TI ISO7721DR (SOIC-8 D package, 3000 Vrms, default-HIGH).
 
 SAVEB path (open-collector NCN pin, KNX side): 3V3_TRX -> 680R -> LED ->
 SAVEB. TLP383 transistor on the SYS side pulls KNX_SAVEB low while the NCN
-asserts save mode — same polarity as the old direct connection, so firmware
-semantics on D9/GPIO20 are unchanged.
+asserts save mode, so D9/GPIO20 follows SAVEB with the same polarity.
 
-The old SCT2400 KNX-side 5 V buck (U2 + L/D/C) is deleted in v3: +5V comes
-exclusively from the 24 V SYS buck (sys24.py).
++5V comes exclusively from the 24 V SYS buck (sys24.py).
 """
 
 from common import block, part, src
@@ -42,12 +40,11 @@ def cap(value, fields=None, footprint=C_SMD):
     return part("Device", "C", value, footprint, fields)
 
 
-def build(gndk, gnd, v3, *, smd_storage=True):
+def build(gndk, gnd, v3):
     """gndk: KNX-domain ground; gnd/v3: SYS-domain ground and 3.3 V.
     Returns dict of SYS-domain nets knx_txd_sys, knx_rxd_sys, saveb_sys.
     """
-    knx_nets = knx.build(gndk, smd_storage=smd_storage, thermal_vias=False,
-                         compact_bus_caps=True, buck=False, v5_name=None)
+    knx_nets = knx.build(gndk)
     knx_txd = knx_nets["knx_txd"]   # NCN SDO/TXD output, GNDK domain
     knx_rxd = knx_nets["knx_rxd"]   # NCN SDI/RXD input,  GNDK domain
     saveb = knx_nets["saveb"]       # NCN SAVEB open-collector, GNDK domain

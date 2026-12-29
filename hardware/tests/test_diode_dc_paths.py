@@ -4,7 +4,7 @@ KiCad diode footprints have the cathode on pad 1."""
 
 import pcbnew
 import pytest
-from board_variant import VARIANT, layout_path
+from board_variant import layout_path
 
 DIODE_FOOTPRINTS = ("D_SMA", "D_SMB", "D_SOD-123")
 SUPPLIES = ("+24V", "+5V", "+3V3", "+3V3_TRX", "DALI_ISO16V", "VFILT")
@@ -36,7 +36,6 @@ def diode_path(edges, start, goals):
     return None
 
 
-@pytest.mark.skipif(VARIANT != "v3", reason="v3 supply topology")
 @pytest.mark.parametrize("supply", SUPPLIES)
 def test_no_supply_is_shorted_through_forward_diodes(supply):
     board = pcbnew.LoadBoard(str(layout_path("main")))

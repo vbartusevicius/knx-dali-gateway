@@ -1,9 +1,9 @@
 """Compose the README images from the release renders.
 
-    python3 hardware/scripts/readme_board_renders.py (eda container, once per variant)
+    python3 hardware/scripts/readme_board_renders.py (eda container)
     python3 mechanical/scripts/readme_images.py      (cad container, after the releases)
 
-Writes docs/readme/: hero.png (both variants, isometric) and, per variant,
+Writes docs/readme/: hero.png (isometric) and, per variant,
 <variant>-assembly.png (exploded, inside, section) and <variant>-boards.png
 (every board, front and back, photorealistic KiCad 10 raytraced 3D renders
 at one common physical scale).
@@ -20,14 +20,11 @@ MARGIN = 24
 GAP = 36
 LABEL_H = 44
 
-HERO = [("v3", "iso", "V3 · 1 DIN (18 mm)"), ("v2", "iso", "V2 · 2 DIN (36 mm)")]
+HERO = [("v3", "iso", "V3 · 1 DIN (18 mm)")]
 EXPLODED = ("exploded", "Exploded")
 CLOSED = [("inside", "Inside"), ("section", "Side section")]
 BOARDS = {
     "v3": [("main", "top", "main · front"), ("main", "bottom", "main · back"),
-           ("ui", "top", "ui · front"), ("ui", "bottom", "ui · back")],
-    "v2": [("main", "top", "main · front"), ("main", "bottom", "main · back"),
-           ("interface", "top", "interface · front"), ("interface", "bottom", "interface · back"),
            ("ui", "top", "ui · front"), ("ui", "bottom", "ui · back")],
 }
 

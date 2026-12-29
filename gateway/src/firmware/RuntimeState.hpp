@@ -74,12 +74,10 @@ public:
     void on_power_fail_saveb(std::uint32_t now_ms) noexcept;
     void request_psu_reset() noexcept;
     [[nodiscard]] bool consume_psu_reset_request() noexcept;
-    void set_dali_supply_state(std::uint8_t phase, bool powered, bool external,
-                               std::uint8_t resolved_variant) noexcept;
+    void set_dali_supply_state(std::uint8_t phase, bool powered, bool external) noexcept;
     void record_input_event(std::uint8_t device, std::uint8_t instance, std::uint8_t instance_type,
                             std::uint16_t event_info, std::uint32_t now_ms) noexcept;
     void next_oled_page(std::uint32_t now_ms) noexcept;
-    void toggle_oled_geometry(std::uint32_t now_ms) noexcept;
 
     [[nodiscard]] device::OledSystemState oled_state() const noexcept;
     void render_oled(std::uint32_t now_ms) noexcept;
@@ -126,7 +124,6 @@ private:
     device::LedColours led_colours_{};
     std::uint8_t input_device_count_ = 0;
     std::uint8_t ws_clients_ = 0;
-    std::uint8_t dali_supply_variant_ = 0;
     bool knx_configured_ = false;
     bool power_loss_latched_ = false;
     bool psu_reset_requested_ = false;

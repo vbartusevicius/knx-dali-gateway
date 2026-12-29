@@ -2,9 +2,6 @@
 current limiter + hiccup short protection, polarity-free feed to DA1/DA2,
 and the shared DALI bridge/TX/RX interface (blocks/dali.build_interface).
 
-Replaces REM3 U3, the MJD45H11 PNP limiter (2.7 W sustained-short problem)
-and the JP1 supply jumpers.
-
 Power path (isolated side; RTN = DALI_VISO_RTN is the converter return, NOT GNDD):
   T1 Coilcraft TA7788-ALD N2 pin6 -> D_FLY SS110 -> +VISO (~17.0 V)
   +VISO -> D_SER SS110 -> DA1        (series diode blocks external-bus back-feed)
@@ -395,7 +392,7 @@ def build(gnd, v3, v24, v5, psu_en, da1, da2, gndd):
     d_clz["A"] += d_cld["A"]
     d_cld["K"] += v24
 
-    # --- Shared bridge/TX/RX interface (unchanged from v2) ---
+    # --- Shared bridge/TX/RX interface ---
     block("dali_terminal")
     nets = {"da1": da1, "da2": da2, "gndd": gndd, "viso": viso, "en": en}
     iface = dali.build_interface(gnd, v3, gndd, da1, da2, da_p, dali_tx, dali_rx)

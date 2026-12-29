@@ -1,5 +1,5 @@
-# Shared defaults for the PCBs and the 3D-printed DIN enclosure. Every variant
-# (hardware/circuits/variants/<variant>/spec.yaml, v2 and v3) is merged over this
+# Shared defaults for the PCBs and the 3D-printed DIN enclosure. The variant
+# (hardware/circuits/variants/<variant>/spec.yaml, today v3) is merged over this
 # file by hardware/circuits/product_spec.py; the variant sets active_variant,
 # product revision/release and everything that differs.
 # Units: millimetres. Coordinate system (installed device, viewed from the front):
@@ -19,95 +19,28 @@ product:
 # the rest is normal component space.
 din_envelope:
   module_width: 18.0
-  module_pitch: 18.0       # 3 modules = 54 mm total width
-  modules: 3
+  module_pitch: 18.0
   hidden_part: { height: 81.0, depth: 44.0 }   # rail face excluded
   front_protrusion: { height: 45.0, depth: 17.0, depth_start: 44.0 }
   shoulder_height: 18.0    # (81 - 45) / 2
-  max_board_width_inside: 49.5    # 3 x 18 - 2 x 1.6 wall - 2 x 0.5 clearance
   max_board_height_inside: 76.5    # 81 - 2 x 1.6 - 2 x 0.5
-  front_board_max: { width: 49.5, height: 40.5, depth: 15.0 }
   rail: TS35
 
 enclosure:
   material: PETG-or-ASA  # printed prototype; not installation-rated until reviewed
   wall: 1.6
   min_clearance_to_pcb: 0.5
-  shoulders: 1.3 mm above the tallest connector (mechanical/scripts/enclosure_features.py)
   connector_faces: flush with the top (terminal wire entries) and bottom (KNX plug) faces
-  board_retention: legs-and-pegs # main board on base legs, clamped by cover pegs; UI board on cover standoffs + ledges
-  fasteners: "2 x thread-forming screws 2.5 x 10 (PT-style, pan head) through the top and bottom walls into screw tabs on the cover"
   rail_mount: "TS35 channel (35.4 between hooks, EN 60715) in a 5 mm deep back; fixed top hook, sprung sliding latch whose tab sticks out below the case: screwdriver into its hole from the front, pull down"
-  screw_terminal_access: front   # screwdriver holes in the top shoulder
   wire_entry: top                # terminal wire-entry faces sit in openings in the top wall
   parts: [base, cover]
 
-boards:
-  main:                  # parallel to the rail; front side faces the cover
-    plane: parallel-to-front
-    thickness: 1.6
-    z: 21.2               # board top; storage capacitor (16 mm) 2 mm above the floor; mated KNX plug top 32.7, 1.3 mm below the shoulder face
-    max_outline: { width: 49.5, height: 76.5 }
-    domains:
-      SELV-KNX: bottom   # KNX terminal, NCN5130, storage, 3V3 buck, XIAO, UI connector
-      DALI: top          # DALI terminal, bridge, TX sink, RX threshold, supply output
-      SELV-AUX: top-right corner next to DALI   # aux terminal, protection, DC-DC primary
-    isolation:
-      - { between: [SELV-KNX, DALI], creepage_min: 5.5, bridged_by: [optocouplers] }
-      - { between: [SELV-AUX, DALI], creepage_min: 5.5, bridged_by: [isolated DC-DC] }
-      - { between: [SELV-KNX, SELV-AUX], creepage_min: 1.0, note: "both SELV; kept separate so the KNX bus stays floating" }
-    side_assignment:
-      front: "terminals (screws face front), XIAO on female headers, optos, small parts"
-      rear: "tall parts toward rail — storage cap, isolated DC-DC, pass transistor with copper pour"
-  ui:                    # in the protrusion, parallel to the front at z~57
-    plane: parallel-to-front
-    thickness: 1.6
-    z: 57.0
-    max_outline: { width: 49.5, height: 40.5 }
-  interconnects:
-    - { from: main, to: ui, signals: [+3V3, GND, GND, BTN_LADDER, GND, LED_DATA, +5V, LED_DALI, I2C_SDA, I2C_SCL], domain: SELV-KNX, type: cable, pins: 10, connector_pitch: 1.0 }
-
-terminals:
-  dali:
-    board: main
-    shoulder: top        # DALI (treated as non-SELV)
-    poles: 2
-    pitch: 5.0
-    type: screw
-    labels: [DA, DA]
-  aux_dc:
-    board: main
-    shoulder: top        # next to DALI, separated by the AUX/DALI isolation band
-    poles: 2
-    pitch: 5.0
-    type: screw
-    labels: [AUX+, AUX-]  # 20-32 V (24 V PSU or MDT 30 V); internal DALI supply and the AUX core converter
-  dali_supply_switch:
-    board: main
-    shoulder: top
-    type: jumpers         # JP1, two jumper caps enable the internal DALI supply; remove both for an external one
-  knx:
-    board: main
-    shoulder: bottom
-    type: knx-bus-terminal-pins   # red/black plug-in KNX bus terminal on 1.0 mm pins
-    labels: [KNX+, KNX-]
-
-front_ui:                # on the 45 mm x width front face, mounted on the UI board
-  # Stack-up computed by mechanical/scripts/ui_stackup.py (test_ui_stackup checks these values):
+front_ui:                # on the 45 mm high front face, mounted on the UI board
+  # Stack-up computed by mechanical/scripts/ui_stackup.py (test_ui_stackup checks the variant's values):
   #   front outer z = 61.0, wall 1.6
-  #   board z = 53.8, board top = 55.4
-  #   OLED glass top = 60.9 (flush, panel through the window, module board in a 0.4 mm pocket)
   #   PRG/RST and FUNC: Omron B3U-1000P (1.6 mm) pressed through C-shaped spring tabs in the
   #   front wall; a 0.6 mm bump on the front, a plunger behind ending just above the actuator
   #   SMD RGB LEDs on the board shine through a 0.6 mm skin of the front wall, one baffle tube each
-  board_z: 53.8
-  board_top_z: 55.4
-  oled:
-    header_gap: 3.13      # UI board top to module back
-    module_board: 1.0
-    panel: 1.37
-    header_plastic_max: 2.5
-    pin_tail: 6.0
   buttons:
     - { id: prg_rst, label: PRG/RST, actuator: Omron B3U-1000P + cover flexure plunger, actuator_length_mm: 1.6,
         plunger: true, protrusion_beyond_front: 0.6,
@@ -120,24 +53,19 @@ front_ui:                # on the 45 mm x width front face, mounted on the UI bo
     - { id: status, ref: D1, shows: "green healthy, blue blink WiFi connected, amber degraded, red fault, blue blinking WiFi setup" }
     - { id: knx, ref: D2, shows: "dim green idle, green traffic, red programming mode, red blinking no bus" }
     - { id: dali, ref: D3, shows: "dim green idle, green our frames, cyan other masters, amber gear fault, red no power, red blinking short, blue commissioning" }
-  display:
-    type: oled-0.96in-ssd1312-i2c   # populated; glass flush with the front
-    part: QG-6428TSWCG02 (v2 Winstar WEA012864DWPP3N00003)
-    geometry: hardware/circuits/variants/v3/layout_ui.yaml oled_module
   labels_area: true
 
 mcu:
   module: "Seeed XIAO ESP32C6"
   package: "21 x 17.8 mm, 14 edge pads (2x7, 2.54 mm pitch, 15.24 mm row spacing)"
-  mounting: "2 x 7 female 2.54 mm headers, raised ~8.5 mm; passives allowed underneath (height <= 6 mm)"
-  power_feed: "5V pin via TI LM66100 ideal diode from KNX 5V buck; XIAO onboard regulator outputs 3V3 for our logic (optos, LEDs, OLED, pull-ups)"
+  power_feed: "5V pin via TI LM66100 ideal diode from the 24 V to 5 V buck; XIAO onboard regulator outputs 3V3 for our logic (optos, LEDs, OLED, pull-ups)"
 
 default_variant: v3
 
 tooling:                 # boardkit settings, see https://github.com/vbartusevicius/hardware-toolchains
   panel:
     align: top
-    ref_offsets: { ui: 100, interface: 200 }
+    ref_offsets: { ui: 100 }
 
 checks:
   hole_to_actuator_max_offset: 0.3

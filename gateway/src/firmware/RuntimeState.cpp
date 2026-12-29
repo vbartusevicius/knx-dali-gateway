@@ -100,13 +100,9 @@ void RuntimeState::init_storage() noexcept {
     nvs_handle_t h = 0;
     if (nvs_open("net_cfg", NVS_READWRITE, &h) == ESP_OK) {
         network::NetworkConfig loaded{};
-        std::size_t len = offsetof(network::NetworkConfig, hardware_variant);
-        if (nvs_get_blob(h, "cfg", &loaded, &len) == ESP_OK &&
-            len == offsetof(network::NetworkConfig, hardware_variant) && loaded.magic == 0x4B444E43u) {
-            std::uint8_t variant = network::hw_variant_auto;
-            if (nvs_get_u8(h, "hw_variant", &variant) == ESP_OK) {
-                loaded.hardware_variant = variant;
-            }
+        std::size_t len = sizeof(loaded);
+        if (nvs_get_blob(h, "cfg", &loaded, &len) == ESP_OK && len == sizeof(loaded) &&
+            loaded.magic == 0x4B444E43u) {
             network::sanitize_network_config(loaded);
             net_cfg_ = loaded;
         }
@@ -156,8 +152,7 @@ void RuntimeState::save_network_config(const network::NetworkConfig& cfg) noexce
 
     nvs_handle_t h = 0;
     if (nvs_open("net_cfg", NVS_READWRITE, &h) == ESP_OK) {
-        (void)nvs_set_blob(h, "cfg", &net_cfg_, offsetof(network::NetworkConfig, hardware_variant));
-        (void)nvs_set_u8(h, "hw_variant", net_cfg_.hardware_variant);
+        (void)nvs_set_blob(h, "cfg", &net_cfg_, sizeof(net_cfg_));
         (void)nvs_commit(h);
         nvs_close(h);
     }
@@ -336,8 +331,7 @@ bool RuntimeState::consume_psu_reset_request() noexcept {
     return req;
 }
 
-void RuntimeState::set_dali_supply_state(std::uint8_t phase, bool powered, bool external,
-                                         std::uint8_t resolved_variant) noexcept {
+void RuntimeState::set_dali_supply_state(std::uint8_t phase, bool powered, bool external) noexcept {
     lock();
     oled_state_.dali_supply_phase = phase;
     oled_state_.dali_supply_external = external;
@@ -345,7 +339,6 @@ void RuntimeState::set_dali_supply_state(std::uint8_t phase, bool powered, bool 
     oled_state_.dali_psu_enabled = phase == static_cast<std::uint8_t>(device::SupplyPhase::Internal);
     oled_state_.dali_psu_short_tripped =
         phase == static_cast<std::uint8_t>(device::SupplyPhase::ShortBackoff);
-    dali_supply_variant_ = resolved_variant;
     unlock();
 }
 
@@ -362,17 +355,6 @@ void RuntimeState::record_input_event(std::uint8_t device, std::uint8_t instance
 void RuntimeState::next_oled_page(std::uint32_t now_ms) noexcept {
     lock();
     oled_.next_page(now_ms);
-    oled_.render(oled_state_, now_ms);
-    unlock();
-}
-
-void RuntimeState::toggle_oled_geometry(std::uint32_t now_ms) noexcept {
-    lock();
-    net_cfg_.oled_geometry = (oled_.resolved_geometry() == device::OledGeometry::Oled64x128)
-                                 ? device::OledGeometry::Oled128x64
-                                 : device::OledGeometry::Oled64x128;
-    oled_.set_geometry(net_cfg_.oled_geometry);
-    oled_.wake(now_ms);
     oled_.render(oled_state_, now_ms);
     unlock();
 }
@@ -522,7 +504,7 @@ std::size_t RuntimeState::format_live_ws_json(char* out, std::size_t out_size,
         "\"fw_version\":\"%s\",\"partition\":\"%s\",\"chip_id\":\"%s\","
         "\"knx\":{\"ia\":%u,\"configured\":%s,\"prog_mode\":%s,\"bus_ok\":%s},"
         "\"dali\":{\"present\":%u,\"active\":%u,\"faulty\":%u,\"inputs\":%u,\"psu_on\":%s,\"psu_short\":%s,"
-        "\"psu_state\":\"%s\",\"hw_variant\":\"%s\","
+        "\"psu_state\":\"%s\","
         "\"finder_active\":%s,\"finder_ch\":%u,"
         "\"tx_frames\":%lu,\"collisions\":%lu,\"errors\":%lu,\"comm_phase\":\"%s\",\"comm_progress\":%u},"
         "\"net\":{\"wifi_state\":%u,\"ssid\":\"%s\",\"ip\":\"%s\",\"rssi\":%d,\"mqtt\":%s,\"ha\":%s,\"ws\":%"
@@ -540,7 +522,6 @@ std::size_t RuntimeState::format_live_ws_json(char* out, std::size_t out_size,
         oled_state_.dali_psu_enabled ? "true" : "false",
         oled_state_.dali_psu_short_tripped ? "true" : "false",
         device::supply_phase_name(static_cast<device::SupplyPhase>(oled_state_.dali_supply_phase)),
-        device::supply_variant_name(static_cast<device::SupplyVariant>(dali_supply_variant_)),
         oled_state_.lamp_finder_active ? "true" : "false",
         static_cast<unsigned>(oled_state_.lamp_finder_channel),
         static_cast<unsigned long>(trace_.total_frames()),

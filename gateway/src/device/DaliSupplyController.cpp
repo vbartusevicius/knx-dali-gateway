@@ -16,8 +16,6 @@ constexpr bool powered(SupplyPhase phase) noexcept {
 const char* supply_phase_name(SupplyPhase phase) noexcept {
     switch (phase) {
     case SupplyPhase::Observe:
-    case SupplyPhase::ResolveHigh:
-    case SupplyPhase::ResolveLow:
     case SupplyPhase::Classify:
         return "observe";
     case SupplyPhase::Startup:
@@ -36,18 +34,6 @@ const char* supply_phase_name(SupplyPhase phase) noexcept {
         return "off";
     }
     return "unknown";
-}
-
-const char* supply_variant_name(SupplyVariant variant) noexcept {
-    switch (variant) {
-    case SupplyVariant::Auto:
-        return "auto";
-    case SupplyVariant::V2:
-        return "v2";
-    case SupplyVariant::V3:
-        return "v3";
-    }
-    return "auto";
 }
 
 void DaliSupplyController::enter(SupplyPhase phase, std::uint32_t now_ms) noexcept {
@@ -75,52 +61,9 @@ bool DaliSupplyController::bus_usable() const noexcept {
            (phase_ == SupplyPhase::ForcedOff && forced_off_bus_up_);
 }
 
-SupplyPin DaliSupplyController::off_pin() const noexcept {
-    // v2: HIGH on GPIO1 closes the CTRL opto -> REM3 off. v3: LOW/hi-Z -> off.
-    // Variant unresolved: release (both hardware variants default to off only
-    // on v3; on v2 a released pin leaves REM3 on, which Auto treats as
-    // "externally powered" below - never fought, never enabled by us).
-    switch (resolved_) {
-    case SupplyVariant::V2:
-        return SupplyPin::DriveHigh;
-    case SupplyVariant::V3:
-        return SupplyPin::DriveLow;
-    case SupplyVariant::Auto:
-        return SupplyPin::Release;
-    }
-    return SupplyPin::Release;
-}
-
-SupplyPin DaliSupplyController::on_pin() const noexcept {
-    switch (resolved_) {
-    case SupplyVariant::V2:
-        return SupplyPin::DriveLow;
-    case SupplyVariant::V3:
-        return SupplyPin::DriveHigh;
-    case SupplyVariant::Auto:
-        return SupplyPin::Release;  // never reached: Auto resolves before enabling
-    }
-    return SupplyPin::Release;
-}
-
-SupplyPin DaliSupplyController::phase_pin(SupplyPhase phase) const noexcept {
-    switch (phase) {
-    case SupplyPhase::ResolveHigh:
-        // HIGH is "on" for a v3 candidate and "off" for v2: safe either way.
-        return SupplyPin::DriveHigh;
-    case SupplyPhase::ResolveLow:
-        // LOW is "on" for a v2 candidate and "off" for v3: safe either way.
-        return SupplyPin::DriveLow;
-    case SupplyPhase::Startup:
-    case SupplyPhase::Internal:
-        return on_pin();
-    default:
-        return off_pin();
-    }
-}
-
-std::uint32_t DaliSupplyController::startup_ms() const noexcept {
-    return resolved_ == SupplyVariant::V2 ? config_.startup_v2_ms : config_.startup_v3_ms;
+SupplyPin DaliSupplyController::phase_pin(SupplyPhase phase) noexcept {
+    return phase == SupplyPhase::Startup || phase == SupplyPhase::Internal ? SupplyPin::DriveHigh
+                                                                           : SupplyPin::DriveLow;
 }
 
 std::uint32_t DaliSupplyController::backoff_ms() const noexcept {
@@ -151,9 +94,6 @@ DaliSupplyOutput DaliSupplyController::sample(const DaliSupplyInput& in) noexcep
     const std::uint32_t low_for = low_tracking_ ? in.now_ms - low_since_ms_ : 0;
     const bool bus_unpowered = low_for > config_.traffic_low_ms;
 
-    if (in.variant != SupplyVariant::Auto) {
-        resolved_ = in.variant;
-    }
     if (in.reset_request) {
         retry_index_ = 0;
         enter(SupplyPhase::Observe, in.now_ms);
@@ -173,46 +113,10 @@ DaliSupplyOutput DaliSupplyController::sample(const DaliSupplyInput& in) noexcep
 
     case SupplyPhase::Observe:
         if (bus_unpowered) {
-            if (resolved_ == SupplyVariant::Auto) {
-                enter(SupplyPhase::ResolveHigh, in.now_ms);
-            } else {
-                enter(SupplyPhase::Startup, in.now_ms);
-            }
+            enter(SupplyPhase::Startup, in.now_ms);
         } else if ((in.now_ms - entered_ms_) >= config_.observe_ms) {
             enter_external(in.now_ms);
             out.just_external = true;
-        }
-        break;
-
-    case SupplyPhase::ResolveHigh:
-        if (in.bus_high) {
-            resolved_ = SupplyVariant::V3;
-            phase_ = SupplyPhase::Internal;
-            entered_ms_ = in.now_ms;
-            settle_until_ms_ = in.now_ms + config_.gear_settle_ms;
-            next_probe_ms_ = in.now_ms + config_.probe_interval_ms;
-            out.just_enabled = true;
-        } else if ((in.now_ms - entered_ms_) >= config_.startup_v3_ms) {
-            enter(SupplyPhase::ResolveLow, in.now_ms);
-        }
-        break;
-
-    case SupplyPhase::ResolveLow:
-        if (in.bus_high) {
-            resolved_ = SupplyVariant::V2;
-            phase_ = SupplyPhase::Internal;
-            entered_ms_ = in.now_ms;
-            settle_until_ms_ = in.now_ms + config_.gear_settle_ms;
-            next_probe_ms_ = in.now_ms + config_.probe_interval_ms;
-            out.just_enabled = true;
-        } else if ((in.now_ms - entered_ms_) >= config_.startup_v2_ms) {
-            // Neither level raised the bus: short or dead supply. Resolve to
-            // v3 polarity - "enable" then means DriveHigh, which is OFF on a
-            // misdetected v2, so the fault retry can never energise a v2 rail.
-            resolved_ = SupplyVariant::V3;
-            ++trip_count_;
-            enter(SupplyPhase::ShortBackoff, in.now_ms);
-            out.just_short = true;
         }
         break;
 
@@ -222,7 +126,7 @@ DaliSupplyOutput DaliSupplyController::sample(const DaliSupplyInput& in) noexcep
             settle_until_ms_ = in.now_ms + config_.gear_settle_ms;
             next_probe_ms_ = in.now_ms + config_.probe_interval_ms;
             out.just_enabled = true;
-        } else if ((in.now_ms - entered_ms_) >= startup_ms()) {
+        } else if ((in.now_ms - entered_ms_) >= config_.startup_v3_ms) {
             ++trip_count_;
             enter(SupplyPhase::ShortBackoff, in.now_ms);
             out.just_short = true;
@@ -281,10 +185,7 @@ DaliSupplyOutput DaliSupplyController::sample(const DaliSupplyInput& in) noexcep
         break;
 
     case SupplyPhase::ShortBackoff:
-        // v2 keeps its original semantics: latched OFF until an explicit
-        // reset (gear must never be repeatedly power-cycled). v3 retries.
-        if (!config_.latch_short && resolved_ != SupplyVariant::V2 &&
-            (in.now_ms - entered_ms_) >= backoff_ms()) {
+        if ((in.now_ms - entered_ms_) >= backoff_ms()) {
             ++retry_index_;
             enter(SupplyPhase::Observe, in.now_ms);
         }
@@ -296,7 +197,6 @@ DaliSupplyOutput DaliSupplyController::sample(const DaliSupplyInput& in) noexcep
     out.pin_changed = pin != last_pin_;
     last_pin_ = pin;
     out.phase = phase_;
-    out.resolved = resolved_;
     out.bus_powered = in.bus_high;
     out.bus_usable = bus_usable();
     out.settle_until_ms = settle_until_ms_;

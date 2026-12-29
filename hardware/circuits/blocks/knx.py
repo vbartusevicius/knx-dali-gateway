@@ -1,13 +1,9 @@
 """KNX block: bus terminal + surge + reverse polarity + NCN5130 transceiver
-+ DC-DC1 (3V3 transceiver) + 5V buck (>=40V input) for the MCU.
++ DC-DC1 (3V3 transceiver). The KNX bus powers nothing but the transceiver.
 
 Per NCN5130 datasheet Figure 12 (9-bit UART 19200 bps, single supply,
 external FANIN). DC2 and V20V are unused per the lead's power-architecture
 decision (storage on VFILT).
-
-Returns the nets the rest of the system needs:
-  knx_txd, knx_rxd, saveb, v5_buck (buck output), v5 (core 5 V rail, fed by
-  blocks/core_power.py from v5_buck and the AUX converter), gnd
 """
 
 from builtins import NC
@@ -19,23 +15,15 @@ R_SMD = "Resistor_SMD:R_0805_2012Metric"   # hand-solderable size (user, 2026-11
 R2512 = "Resistor_SMD:R_2512_6332Metric"
 C_SMD = "Capacitor_SMD:C_0805_2012Metric"
 C0805 = "Capacitor_SMD:C_0805_2012Metric"
-C_ELEC = "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"
-C_ELEC_BENT = "gateway_fp:CP_Radial_D10.0mm_P5.00mm_Horizontal_Bent"
 D_SMA = "Diode_SMD:D_SMA"
-D_SOD123 = "Diode_SMD:D_SOD-123"
-TSOT23_6 = "Package_TO_SOT_SMD:TSOT-23-6"
-QFN40 = "Package_DFN_QFN:QFN-40-1EP_6x6mm_P0.5mm_EP4.6x4.6mm_ThermalVias"
-QFN40_NO_VIAS = "Package_DFN_QFN:QFN-40-1EP_6x6mm_P0.5mm_EP4.6x4.6mm"
+QFN40 = "Package_DFN_QFN:QFN-40-1EP_6x6mm_P0.5mm_EP4.6x4.6mm"
 XTAL5032 = "Crystal:Crystal_SMD_5032-2Pin_5.0x3.2mm"   # two large pads: hand-solderable
-L_INDUCTOR = "Inductor_SMD:L_Wuerth_7440604_8x8mm"
-L_0805 = "Inductor_SMD:L_0805_2012Metric"
 HDR_KNX = "gateway_fp:Phoenix_PST_1,0-2-5,75_R32_1x02_P5.75mm"
 C_ELEC_SMD = "Capacitor_SMD:CP_Elec_10x10"
 
 
 def knx_pin_strip(value, ref):
-    """Phoenix PST 1,0/2-5,75 pin strip for a KNX-style plug (red/black bus or
-    yellow/white auxiliary voltage)."""
+    """Phoenix PST 1,0/2-5,75 pin strip for the red/black KNX bus plug."""
     return part("Connector", "Conn_01x02_Pin", value, HDR_KNX,
                 src(mpn="1574200", mfr="Phoenix Contact", hand=True,
                     source="Phoenix PST 1,0/2-5,75 R32; Mouser 651-1574200"), ref=ref)
@@ -65,37 +53,29 @@ def input_protection(gnd, knx_p, knx_p_prot):
     d_rev["K"] += knx_p_prot
 
 
-def build(gnd, *, horizontal_storage=False, smd_storage=False, terminal=True, input_stage=True, buck=True,
-          thermal_vias=True, compact_bus_caps=False, v5_name="+5V"):
-    """Build the KNX block. Returns dict with knx_p, knx_p_prot, knx_txd, knx_rxd, saveb, v5.
-    terminal=False leaves the KNX pin strip to another board; input_stage=False
-    also leaves the bus protection there (KNX_P_PROT arrives on a header);
-    buck=False leaves the 5 V buck to another board (VFILT leaves on a header);
-    thermal_vias=False keeps the exposed pad's vias out of the other side."""
+def build(gnd):
+    """Build the KNX block. Returns dict with knx_p, knx_p_prot, knx_txd, knx_rxd, saveb, vfilt, v3t.
+    The exposed pad has no vias, which would come out on the other side."""
     knx_p = Net("KNX_P")
     knx_p_prot = Net("KNX_P_PROT")
     v3t = Net("+3V3_TRX")
     vfilt = Net("VFILT")
-    v5 = Net(v5_name) if v5_name else None
-    v5_buck = Net("+5V_BUCK") if buck else None
     knx_txd = Net("KNX_TXD")
     knx_rxd = Net("KNX_RXD")
     saveb = Net("NCN_SAVEB")
-    for n in (knx_p, knx_p_prot, *([v5, v5_buck] if buck else [])):
+    for n in (knx_p, knx_p_prot):
         power_flag(n)
 
     # --- KNX bus terminal + TVS + reverse polarity (Figure 12) ---
     block("knx_in")
-    if terminal:
-        j1 = knx_pin_strip("KNX bus terminal pins", "J1")
-        j1[1] += knx_p
-        j1[2] += gnd
-    if input_stage:
-        input_protection(gnd, knx_p, knx_p_prot)
+    j1 = knx_pin_strip("KNX bus terminal pins", "J1")
+    j1[1] += knx_p
+    j1[2] += gnd
+    input_protection(gnd, knx_p, knx_p_prot)
 
     # --- U1 NCN5130 (Figure 12, 9-bit UART 19200 bps) ---
     block("ncn5130")
-    u1 = part("gateway", "NCN5130", "NCN5130MNTWG", QFN40 if thermal_vias else QFN40_NO_VIAS,
+    u1 = part("gateway", "NCN5130", "NCN5130MNTWG", QFN40,
               src(mpn="NCN5130MNTWG", mfr="onsemi", lcsc="C513000",
                   source="onsemi NCN5130 datasheet Figure 12"))
     ccp = Net("CCP")
@@ -107,7 +87,6 @@ def build(gnd, *, horizontal_storage=False, smd_storage=False, terminal=True, in
     fanin = Net("FANIN")
     xtal1 = Net("XTAL1")
     xtal2 = Net("XTAL2")
-    sw = Net("SW") if buck else None
 
     u1["VBUS1"] += knx_p_prot
     u1["VBUS2"] += gnd
@@ -170,9 +149,9 @@ def build(gnd, *, horizontal_storage=False, smd_storage=False, terminal=True, in
     u1["TX0"] += tx0
 
     # --- C1: CCP AC coupling (Table 6, 47nF/50V, KNX_P_PROT to CCP) ---
-    # compact_bus_caps: 0603 for the three bus-coupling caps at the NCN5130's
-    # crowded left side on the 1-DIN board; every other passive stays 0805.
-    bus_cap = "Capacitor_SMD:C_0603_1608Metric" if compact_bus_caps else C_SMD
+    # 0603 for the three bus-coupling caps at the NCN5130's crowded left side
+    # on the 1-DIN board; every other passive stays 0805.
+    bus_cap = "Capacitor_SMD:C_0603_1608Metric"
     c_ccp = cap("47n 50V", src(source="NCN5130 Table 6 C1 47nF 50V"), footprint=bus_cap)
     c_ccp.fields["Place"] = "ncn_left"
     c_ccp[1] += knx_p_prot
@@ -191,19 +170,10 @@ def build(gnd, *, horizontal_storage=False, smd_storage=False, terminal=True, in
     c_ceq[2] += ceq2
 
     # --- C4: VFILT storage (Table 6, 470µF/35V) ---
-    storage_source = "NCN5130 Table 6 C4 470µF 35V storage; D10 L16 P5"
-    if horizontal_storage:
-        storage_source += ("; hand-fit lying down from the back: bend both leads 90 deg 3 mm from the body, "
-                           "body axis 7 mm below the board (2 mm air gap) in the base cradles, solder on the front")
-    if smd_storage:
-        c_vfilt = part("Device", "C_Polarized", "470u 35V", C_ELEC_SMD,
-                       src(mpn="RYRVT35V470UF10*10", mfr="Honor Elec", lcsc="C48970703",
-                           source="NCN5130 Table 6 C4 470µF 35V storage; SMD D10 x 10.2 mm for the 1-module "
-                                  "case (286 mA ripple at 120 Hz, 105 C 2000 h)"))
-    else:
-        c_vfilt = part("Device", "C_Polarized", "470u 35V", C_ELEC_BENT if horizontal_storage else C_ELEC,
-                       src(mpn="KMG35V470M10*16 LO", mfr="SamYoung", lcsc="C165500", hand=horizontal_storage,
-                           source=storage_source))
+    c_vfilt = part("Device", "C_Polarized", "470u 35V", C_ELEC_SMD,
+                   src(mpn="RYRVT35V470UF10*10", mfr="Honor Elec", lcsc="C48970703",
+                       source="NCN5130 Table 6 C4 470µF 35V storage; SMD D10 x 10.2 mm for the 1-module "
+                              "case (286 mA ripple at 120 Hz, 105 C 2000 h)"))
     c_vfilt.fields["Place"] = "ncn_left"
     c_vfilt[1] += vfilt
     c_vfilt[2] += gnd
@@ -273,9 +243,6 @@ def build(gnd, *, horizontal_storage=False, smd_storage=False, terminal=True, in
     c9[1] += xtal2
     c9[2] += gnd
 
-    if buck:
-        buck_5v(gnd, vfilt, v5_buck, sw)
-
     # --- KNX_RXD series resistor (prevents USB-powered XIAO back-powering NCN) ---
     r_knx_rxd = res("1k", src(source="Series R in KNX_RXD near NCN; "
                                 "isolates USB-powered XIAO from unpowered NCN I/O"))
@@ -294,67 +261,12 @@ def build(gnd, *, horizontal_storage=False, smd_storage=False, terminal=True, in
     c_vin[2] += gnd
 
     return {"knx_p": knx_p, "knx_p_prot": knx_p_prot, "knx_txd": knx_txd, "knx_rxd": knx_rxd, "saveb": saveb,
-            "v5": v5, "v5_buck": v5_buck, "vfilt": vfilt, "v3t": v3t}
+            "vfilt": vfilt, "v3t": v3t}
 
 
 NET_CLASSES = {
-    "SELV-KNX": ["GND", "+3V3_TRX", "+5V", "KNX_P", "KNX_P_PROT", "KNX_TXD",
+    "SELV-KNX": ["GND", "+3V3_TRX", "KNX_P", "KNX_P_PROT", "KNX_TXD",
                  "KNX_RXD", "NCN_SAVEB", "VFILT", "CCP", "CAV", "CEQ1",
-                 "CEQ2", "VSW1", "DC1_MON", "+5V_BUCK", "+5V_AUX", "Net-*"],
+                 "CEQ2", "VSW1", "DC1_MON", "Net-*"],
     "KNX-Power": ["KNX_P", "KNX_P_PROT", "VFILT"],
 }
-
-
-def buck_5v(gnd, vfilt, v5_buck, sw):
-    """SCT2400 5 V buck from VFILT, with its EN undervoltage divider."""
-    # --- 5V buck: VFILT -> +5V (SCT2400, >=40V input) ---
-    block("buck5v")
-    u2 = part("gateway", "SCT2400", "SGM61410XN6G", TSOT23_6,
-              src(mpn="SGM61410XN6G(TOKMAS)", mfr="Tokmas", lcsc="C7525409",
-                  source="Tokmas SGM61410XN6G datasheet: pin/electrical clone of SCT2400; "
-                         "4.5-40V in, 600mA, 2MHz, 0.81V FB"))
-    u2["VIN"] += vfilt
-    u2["GND"] += gnd
-    r_en_top = res("100k 1%", src(source="SCT2400 EN UVLO top (EN 1.21/1.4V rising, 0.9V falling min, 480k "
-                                         "internal pull-down): on 13.5V typ / 15.7V max, below VFILT at a 21V bus; "
-                                         "off >= 10.1V, above the NCN5130 VFILT reset"))
-    r_en_top.fields["Place"] = "buck5v"
-    r_en_top[1] += vfilt
-    r_en_top[2] += u2["EN"]
-    r_en_bot = res("10k 1%", src(source="SCT2400 EN UVLO bottom"))
-    r_en_bot.fields["Place"] = "buck5v"
-    r_en_bot[1] += u2["EN"]
-    r_en_bot[2] += gnd
-    c_bst = cap("100n 50V", src(source="SCT2400 datasheet BST cap"))
-    c_bst.fields["Place"] = "buck5v"
-    c_bst[1] += u2["BST"]
-    c_bst[2] += sw
-    sw += u2["SW"]
-    # L3: 4.7uH shielded, I_sat >= 1.2A, 4x4mm (SXN SMNR4012-4R7MT)
-    l3 = part("Device", "L", "4.7uH", "Inductor_SMD:L_APV_ANR4012",
-              src(mpn="SMNR4012-4R7MT", mfr="SXN", lcsc="C135248",
-                  source="SCT2400 datasheet; 4.7uH 1.15A sat shielded 4x4mm"))
-    l3.fields["Place"] = "buck5v"
-    l3[1] += sw
-    l3[2] += v5_buck
-    r_fb_top = res("51k 1%", src(source="SCT2400 FB divider: VOUT=0.81*(1+51k/10k)=4.94V"))
-    r_fb_top.fields["Place"] = "buck5v"
-    r_fb_top[1] += v5_buck
-    r_fb_top[2] += u2["FB"]
-    r_fb_bot = res("10k 1%", src(source="SCT2400 FB divider bottom"))
-    r_fb_bot.fields["Place"] = "buck5v"
-    r_fb_bot[1] += u2["FB"]
-    r_fb_bot[2] += gnd
-    c_cin = cap("10u 50V",
-                src(source="SCT2400 datasheet Cin; VFILT up to 30V+"),
-                footprint=C0805)
-    c_cin.fields["Place"] = "buck5v"
-    c_cin[1] += vfilt
-    c_cin[2] += gnd
-    for val in ("22u 25V", "22u 25V", "100n 50V"):
-        c = cap(val,
-                src(source="SCT2400 datasheet Cout"),
-                footprint=C0805 if "22u" in val else C_SMD)
-        c.fields["Place"] = "buck5v"
-        c[1] += v5_buck
-        c[2] += gnd

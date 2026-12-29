@@ -16,7 +16,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { variant: v2, boards: "main interface ui" }
           - { variant: v3, boards: "main ui" }
     env:
       EDA: docker compose --profile hardware run --rm -T -e HARDWARE_VARIANT=${{ matrix.variant }} -e JLC_LIVE=0 eda
@@ -45,8 +44,8 @@ jobs:
       - name: Build the enclosure and probe it with the boards
         run: $CAD "python3 mechanical/scripts/build_enclosure.py && python3 -m pytest mechanical/tests/test_enclosure_probe.py mechanical/tests/test_enclosure_solids.py mechanical/tests/test_front_legend.py mechanical/tests/test_print_rules.py hardware/tests/test_step_geometry.py -q"
 
-      - name: Renders, fit drawings and front legend for review
-        run: $CAD "python3 mechanical/scripts/render_assembly3d.py && cd mechanical/scripts && python3 fit_drawing.py && python3 front_legend.py && python3 legend_color_model.py"
+      - name: Renders and fit drawings for review
+        run: $CAD "python3 mechanical/scripts/render_assembly3d.py && cd mechanical/scripts && python3 fit_drawing.py"
 
       - uses: actions/upload-artifact@v4
         with:

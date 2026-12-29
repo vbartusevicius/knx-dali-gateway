@@ -4,8 +4,8 @@
 
 Writes mechanical/build/<variant>/fit_front.svg (front face with every
 opening over the part outlines of all boards) and fit_side.svg (side
-section with board positions, part heights, the mated KNX plug and the support
-posts). All geometry comes from enclosure_features, the same source the
+section with board positions, part heights, the mated KNX plug and the
+standoffs). All geometry comes from enclosure_features, the same source the
 CadQuery model uses, and from the layout height tables.
 """
 
@@ -23,18 +23,11 @@ REPO = Path(__file__).resolve().parents[2]
 SPEC = ef.SPEC
 OUT = REPO / "mechanical/build" / ef.VARIANT
 WALL = SPEC["enclosure"]["wall"]
-MAIN_TOP_Z = SPEC["boards"]["main"].get("z", 21.2)
-MAIN_THICK = SPEC["boards"]["main"]["thickness"]
 UI_BOTTOM_Z = SPEC["front_ui"]["board_z"]
 UI_THICK = SPEC["boards"]["ui"]["thickness"]
 LABELLED = {"main": {"J1", "J2", "J3", "J4", "J5", "J6", "JP1", "U8", "U7", "U5", "U4", "C4", "U3", "U2", "U1"},
-            "ui": {"SW1", "SW2", "D1", "D2", "D3", "J1", "J2"},
-            "interface": {"J1", "J2", "U1", "U2"},
-            "knx": {"U1", "C4", "L1", "J1"},
-            "dali": {"J1", "J2", "J3", "U1", "U2", "D1"},
-            "inputs": {"J1", "J2", "J3", "F1"}}
-COLOURS = {"main": "#2e7d32", "ui": "#1565c0", "interface": "#ef6c00",
-           "knx": "#6a1b9a", "dali": "#ef6c00", "inputs": "#c62828"}
+            "ui": {"SW1", "SW2", "D1", "D2", "D3", "J1", "J2"}}
+COLOURS = {"main": "#2e7d32", "ui": "#1565c0"}
 BOARDS = ef.SPEC["variants"][ef.VARIANT]["boards"]
 
 
@@ -91,9 +84,7 @@ def front_view():
     win = ef.oled_window()
     rect(ax, win["cx"] - win["w"] / 2, win["cy"] - win["h"] / 2, win["w"], win["h"],
          fc="#ff7043", alpha=0.3, ec="#d84315")
-    for p in ef.legs():
-        rect(ax, p["x"] - 2.5, p["y"] - 2.5, 5, 5, fill=False, ec="#6a1b9a", lw=1.4, ls="-.")
-    for p in ef.pegs() + ef.standoffs():
+    for p in ef.standoffs():
         ax.add_patch(Circle((p["x"], p["y"]), 1.5, fill=False, ec="#6a1b9a", lw=1.4))
     for s in ef.wire_entries():
         ax.plot([s["x0"], s["x1"]], [ef.HIDDEN_H, ef.HIDDEN_H], color="#ff7043", lw=5)
@@ -101,7 +92,7 @@ def front_view():
     ax.set_ylim(-3, ef.HIDDEN_H + 3)
     ax.set_aspect("equal")
     ax.set_title("Front view: openings (orange) over parts (green main, blue UI; dotted = back side);\n"
-                 "legs (squares), pegs and standoffs (circles) purple; wire slots as orange bars", fontsize=8)
+                 "standoffs (circles) purple; wire slots as orange bars", fontsize=8)
     ax.set_xlabel("x [mm]")
     ax.set_ylabel("y [mm]")
     ax.grid(alpha=0.2)
@@ -134,17 +125,11 @@ def side_view():
             rect(ax, z, y, bw, bh, fill=True, fc=fc, alpha=0.35 if plug else 0.18, ec=fc, lw=0.5)
             if ref in LABELLED[board] or bw >= 5 or plug:
                 ax.text(z + bw / 2, y + bh / 2, ref, fontsize=5.5, ha="center", va="center", color=fc)
-    for p in ef.legs():
-        rect(ax, WALL, p["y"] - 2.5, MAIN_TOP_Z - MAIN_THICK - WALL, 5, fc="#6a1b9a", alpha=0.35, ec="#6a1b9a")
-    for p in ef.pegs():
-        top = ef.BASE_TOP_Z if ef.FRONT_Y_START < p["y"] < ef.FRONT_Y_END else ef.SHOULDER_Z[ef.shoulder_of(p["y"])] - WALL
-        rect(ax, MAIN_TOP_Z, p["y"] - 1.5, top - MAIN_TOP_Z, 3, fc="#6a1b9a", alpha=0.35, ec="#6a1b9a")
     for p in ef.standoffs():
         rect(ax, UI_BOTTOM_Z + UI_THICK, p["y"] - 1.5, ef.TOTAL_D - WALL - UI_BOTTOM_Z - UI_THICK, 3,
              fc="#6a1b9a", alpha=0.35, ec="#6a1b9a")
-    if not ef.screw_tabs():
-        for yc in (14.8, 64.5):
-            rect(ax, 39.2, yc - 1.4, lo - WALL - 39.2, 2.8, fc="#6a1b9a", alpha=0.45, ec="#6a1b9a")
+    for yc in (14.8, 64.5):
+        rect(ax, 39.2, yc - 1.4, lo - WALL - 39.2, 2.8, fc="#6a1b9a", alpha=0.45, ec="#6a1b9a")
     for name, holes in ef.terminal_holes().items():
         size = 10.6 if name == "KNX" else 4.0
         for h in holes:
@@ -158,7 +143,7 @@ def side_view():
     ax.set_ylim(-3, ef.HIDDEN_H + 3)
     ax.set_aspect("equal")
     ax.set_title("Side section (rail at left, front at right): boards, part heights, KNX plug,\n"
-                 "legs, pegs and standoffs (purple), openings (orange)", fontsize=8)
+                 "standoffs and side snaps (purple), openings (orange)", fontsize=8)
     ax.set_xlabel("z [mm] from rail")
     ax.set_ylabel("y [mm]")
     ax.grid(alpha=0.2)

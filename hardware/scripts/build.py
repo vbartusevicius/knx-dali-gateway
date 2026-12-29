@@ -1,17 +1,17 @@
 """Unified hardware & mechanical build, route, render, release and test pipeline.
 
 Works both from the host (where only Docker + standard-library Python exist;
-spawns the `eda`, `cad` and `lint` containers in parallel across variants) and
+spawns the `eda`, `cad` and `lint` containers) and
 inside the `eda` or `cad` container (where it runs the steps directly in one
 Python process without calling Docker):
 
 From the host:
-    python3 hardware/scripts/build.py                  # full build + release + tests for v2, v3
-    python3 hardware/scripts/build.py v3               # full pipeline for v3 only
+    python3 hardware/scripts/build.py                  # full build + release + tests
+    python3 hardware/scripts/build.py v3               # the same, naming the variant
     python3 hardware/scripts/build.py v3 --eda         # circuits + placement/routing + board renders
     python3 hardware/scripts/build.py v3 --cad         # enclosure + fit SVG + legend + 3MF/embossed + 3D renders
     python3 hardware/scripts/build.py v3 --release     # package hardware/releases/<variant>/
-    python3 hardware/scripts/build.py v2 v3 --test     # run full EDA + CAD + lint test suites in parallel
+    python3 hardware/scripts/build.py v3 --test        # run full EDA + CAD + lint test suites
 
 Inside the `eda` or `cad` container:
     python3 hardware/scripts/build.py --in-eda [board...]
@@ -26,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-ALL_VARIANTS = ("v2", "v3")
+ALL_VARIANTS = ("v3",)
 
 
 def has_module(name):
@@ -76,12 +76,10 @@ def run_cad(*, do_test=False):
     sys.path.insert(0, str(REPO / "mechanical/scripts"))
     import build_enclosure
     import fit_drawing
-    import legend_color_model
     import render_assembly3d
 
     build_enclosure.export_parts(REPO / "mechanical/build" / build_enclosure.VARIANT)
     fit_drawing.main()
-    legend_color_model.main()
     render_assembly3d.main()
     if do_test:
         subprocess.run([
@@ -130,7 +128,7 @@ def run_variant_on_host(variant, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("variants", nargs="*", help="v2, v3 (or board names when inside a container)")
+    parser.add_argument("variants", nargs="*", help="v3 (or board names when inside a container)")
     parser.add_argument("--boards", nargs="*", default=[], help="subset of boards (e.g. main ui)")
     parser.add_argument("--eda", action="store_true", help="run circuit generation + layout/routing + board renders")
     parser.add_argument("--cad", action="store_true", help="run enclosure + fit + legend + 3MF/embossed + 3D renders")

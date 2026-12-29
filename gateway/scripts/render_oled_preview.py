@@ -1,4 +1,4 @@
-"""Compile OledDisplay.cpp on host and render pixel-accurate SVG previews of all 128x64 and 64x128 OLED screens."""
+"""Compile OledDisplay.cpp on host and render pixel-accurate SVG previews of all 64x128 OLED screens."""
 
 from __future__ import annotations
 
@@ -80,14 +80,10 @@ int main() {
     map_st.gear_faulty.set(14);
     map_st.faulty_gear_count = 2;
 
-    dump("64_overview", OledGeometry::Oled128x64, OledPage::Overview, st);
-    dump("64p_overview", OledGeometry::Oled64x128, OledPage::Overview, st);
-    dump("64_matrix", OledGeometry::Oled128x64, OledPage::DaliMatrix, map_st);
-    dump("64p_matrix", OledGeometry::Oled64x128, OledPage::DaliMatrix, map_st);
-    dump("64_errors", OledGeometry::Oled128x64, OledPage::Errors, st);
-    dump("64p_errors", OledGeometry::Oled64x128, OledPage::Errors, st);
-    dump("64_info", OledGeometry::Oled128x64, OledPage::DeviceInfo, st);
-    dump("64p_info", OledGeometry::Oled64x128, OledPage::DeviceInfo, st);
+    dump("overview", OledGeometry::Oled64x128, OledPage::Overview, st);
+    dump("matrix", OledGeometry::Oled64x128, OledPage::DaliMatrix, map_st);
+    dump("errors", OledGeometry::Oled64x128, OledPage::Errors, st);
+    dump("info", OledGeometry::Oled64x128, OledPage::DeviceInfo, st);
 
     OledSystemState no_wifi = map_st;
     no_wifi.wifi_state = WifiState::Off;
@@ -95,26 +91,45 @@ int main() {
     no_wifi.gear_faulty.reset();
     no_wifi.faulty_gear_count = 0;
     no_wifi.last_error_code = ErrorCode::None;
-    dump("64_wifi_idle", OledGeometry::Oled128x64, OledPage::Overview, no_wifi);
-    dump("64p_wifi_idle", OledGeometry::Oled64x128, OledPage::Overview, no_wifi);
+    dump("wifi_idle", OledGeometry::Oled64x128, OledPage::Overview, no_wifi);
 
     OledSystemState wifi_ap = st;
     wifi_ap.wifi_state = WifiState::Setup;
-    dump("64_modal_wifi", OledGeometry::Oled128x64, OledPage::Overview, wifi_ap);
-    dump("64p_modal_wifi", OledGeometry::Oled64x128, OledPage::Overview, wifi_ap);
+    dump("modal_wifi", OledGeometry::Oled64x128, OledPage::Overview, wifi_ap);
 
     OledSystemState prog = st;
     prog.knx_prog_mode = true;
-    dump("64_modal_prog", OledGeometry::Oled128x64, OledPage::Overview, prog);
-    dump("64p_modal_prog", OledGeometry::Oled64x128, OledPage::Overview, prog);
+    dump("modal_prog", OledGeometry::Oled64x128, OledPage::Overview, prog);
 
     OledSystemState shorted = st;
     shorted.dali_psu_short_tripped = true;
-    dump("64_modal_short", OledGeometry::Oled128x64, OledPage::Overview, shorted);
-    dump("64p_modal_short", OledGeometry::Oled64x128, OledPage::Overview, shorted);
+    dump("modal_short", OledGeometry::Oled64x128, OledPage::Overview, shorted);
     return 0;
 }
 """
+
+
+Screen = tuple[int, int, list[str]]
+
+
+def _svg_open(width: int, height: int) -> list[str]:
+    return [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" shape-rendering="crispEdges">'
+    ]
+
+
+def _screen(screen: Screen, x: int, y: int, scale: int, label: str) -> list[str]:
+    w, h, rows = screen
+    return [
+        f'<text x="{x}" y="{y - 10}" fill="#c9d1d9" font-family="monospace" font-size="11.5" font-weight="bold">{label}</text>',
+        f'<rect x="{x - 4}" y="{y - 4}" width="{w * scale + 8}" height="{h * scale + 8}" rx="4" fill="#05070a" stroke="#30363d" stroke-width="2"/>',
+        *(
+            f'<rect x="{x + px * scale}" y="{y + py * scale}" width="{scale}" height="{scale}" fill="#4ade80"/>'
+            for py, row in enumerate(rows)
+            for px, dot in enumerate(row)
+            if dot == "#"
+        ),
+    ]
 
 
 def main() -> None:
@@ -138,7 +153,7 @@ def main() -> None:
         )
         raw = subprocess.check_output([str(binary)], text=True)
 
-    screens: dict[str, tuple[int, int, list[str]]] = {}
+    screens: dict[str, Screen] = {}
     lines = raw.splitlines()
     idx = 0
     while idx < len(lines):
@@ -153,64 +168,52 @@ def main() -> None:
 
     titles = [
         ("overview", "Page 1 — WiFi Connected (Max IP 255.255.255.255 + 15 Errors)"),
-        ("wifi_idle", "Page 1 — No WiFi Connected (Inline 'NO WIFI: HOLD FUNC 5S' + 0 Errors)"),
-        ("matrix", "Page 2 — Full 64-Ballast Map (Solid=ON, Box=OFF, [X]=ERR, Dot=FREE)"),
-        ("errors", "Page 3 — Recent Error Log (5x7 Header + Dense 3x5 Body, Newest First)"),
+        (
+            "wifi_idle",
+            "Page 1 — No WiFi Connected (Inline 'NO WIFI: HOLD FUNC 5S' + 0 Errors)",
+        ),
+        (
+            "matrix",
+            "Page 2 — Full 64-Ballast Map (Solid=ON, Box=OFF, [X]=ERR, Dot=FREE)",
+        ),
+        (
+            "errors",
+            "Page 3 — Recent Error Log (5x7 Header + Dense 3x5 Body, Newest First)",
+        ),
         ("info", "Page 4 — Device Info (KNX, ON, PWR W, BUS mA, Uptime)"),
-        ("modal_wifi", "Auto-Wake Modal — WiFi Setup Portal Active (After Holding FUNC 5s)"),
+        (
+            "modal_wifi",
+            "Auto-Wake Modal — WiFi Setup Portal Active (After Holding FUNC 5s)",
+        ),
         ("modal_prog", "Auto-Wake Modal — KNX Programming Mode (Max KNX: 15.15.255)"),
-        ("modal_short", "Auto-Wake Modal — DALI Bus Short Latched Off"),
+        ("modal_short", "Auto-Wake Modal — DALI Bus Short, Supply Off"),
     ]
 
     scale = 3
-    px_size = 3
-    w128 = 128 * scale
-    w64 = 64 * scale
-    pair_w = w128 + 24 + w64 + 40
-    total_w = 28 + pair_w * 2
-    row_h = 128 * scale + 56
-    total_h = 80 + 4 * row_h
-
+    cell_w = 64 * scale + 330
+    cell_h = 128 * scale + 56
+    total_w = 28 + cell_w * 4
+    total_h = 80 + 2 * cell_h
     svg = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {total_w} {total_h}" width="{total_w}" height="{total_h}" shape-rendering="crispEdges">',
+        *_svg_open(total_w, total_h),
         '<rect width="100%" height="100%" fill="#0f141c"/>',
         (
             '<text x="28" y="30" fill="#e6edf3" font-family="monospace" font-size="16" font-weight="bold">'
-            'KNX-DALI Gateway 0.96" OLED Screens — V2 (128x64 Landscape) vs V3 (64x128 Portrait)</text>'
+            'KNX-DALI Gateway 0.96" 64×128 OLED Screens</text>'
         ),
         (
             '<text x="28" y="52" fill="#8b949e" font-family="monospace" font-size="12">'
-            'Compiled from gateway/src/device/OledDisplay.cpp | Dot-and-Bar Pagination | 2-Line IP on V3 | Right-Aligned Info Col 2</text>'
+            "Compiled from gateway/src/device/OledDisplay.cpp | Dot-and-Bar Pagination | 2-Line IP | Right-Aligned Info Col 2</text>"
         ),
     ]
-
-    for idx_t, (key, label) in enumerate(titles):
-        grid_col = idx_t % 2
-        grid_row = idx_t // 2
-        base_x = 28 + grid_col * pair_w
-        base_y = 74 + grid_row * row_h
-        svg.append(
-            f'<text x="{base_x}" y="{base_y + 14}" fill="#c9d1d9" font-family="monospace" font-size="11.5" font-weight="bold">{label}</text>'
+    for i, (key, label) in enumerate(titles):
+        svg += _screen(
+            screens[key], 28 + i % 4 * cell_w, 100 + i // 4 * cell_h, scale, label
         )
-        for prefix, dx, color in [("64", 0, "#38bdf8"), ("64p", w128 + 24, "#4ade80")]:
-            w, h, rows = screens[f"{prefix}_{key}"]
-            bx = base_x + dx
-            by = base_y + 26 + ((128 - h) * scale) // 2
-            svg.append(
-                f'<rect x="{bx - 4}" y="{by - 4}" width="{w * scale + 8}" height="{h * scale + 8}" rx="4" fill="#05070a" stroke="#30363d" stroke-width="2"/>'
-            )
-            for py, r in enumerate(rows):
-                for px, ch in enumerate(r):
-                    if ch == "#":
-                        svg.append(
-                            f'<rect x="{bx + px * scale}" y="{by + py * scale}" width="{px_size}" height="{px_size}" fill="{color}"/>'
-                        )
-
     svg.append("</svg>")
     OUT_SVG.write_text("\n".join(svg))
     print(f"Wrote {OUT_SVG}")
 
-    # Also write dedicated V2 (128x64 landscape) and V3 (64x128 portrait) showcase strips for README.md
     strip_items = [
         ("overview", "1. Status"),
         ("matrix", "2. 64-Lamp Map"),
@@ -220,52 +223,18 @@ def main() -> None:
         ("modal_short", "DALI Bus Short"),
     ]
 
-    # V2 (128x64 landscape, 3x2 grid)
-    v2_svg_path = ROOT / "docs" / "oled-v2-landscape.svg"
-    v2_cell_w = 128 * scale + 28
-    v2_cell_h = 64 * scale + 48
-    v2_w = 24 + 3 * v2_cell_w
-    v2_h = 54 + 2 * v2_cell_h
-    v2 = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {v2_w} {v2_h}" width="{v2_w}" height="{v2_h}" shape-rendering="crispEdges">',
-        '<rect width="100%" height="100%" rx="8" fill="#0d1117"/>',
-        '<text x="24" y="30" fill="#e6edf3" font-family="monospace" font-size="14" font-weight="bold">V2 Front Display — 0.96" 128×64 Landscape OLED (SSD1306)</text>',
-    ]
-    for i, (key, lbl) in enumerate(strip_items):
-        col, row = i % 3, i // 3
-        bx = 24 + col * v2_cell_w
-        by = 68 + row * v2_cell_h
-        w, h, rows = screens[f"64_{key}"]
-        v2.append(f'<text x="{bx}" y="{by - 10}" fill="#c9d1d9" font-family="monospace" font-size="11.5" font-weight="bold">{lbl}</text>')
-        v2.append(f'<rect x="{bx - 4}" y="{by - 4}" width="{w * scale + 8}" height="{h * scale + 8}" rx="4" fill="#05070a" stroke="#30363d" stroke-width="2"/>')
-        for py, r in enumerate(rows):
-            for px, ch in enumerate(r):
-                if ch == "#":
-                    v2.append(f'<rect x="{bx + px * scale}" y="{by + py * scale}" width="{px_size}" height="{px_size}" fill="#38bdf8"/>')
-    v2.append("</svg>")
-    v2_svg_path.write_text("\n".join(v2))
-    print(f"Wrote {v2_svg_path}")
-
     # V3 (64x128 portrait, 6-column horizontal strip)
     v3_svg_path = ROOT / "docs" / "oled-v3-portrait.svg"
     v3_cell_w = 64 * scale + 24
     v3_w = 24 + 6 * v3_cell_w
     v3_h = 84 + 128 * scale
     v3 = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {v3_w} {v3_h}" width="{v3_w}" height="{v3_h}" shape-rendering="crispEdges">',
+        *_svg_open(v3_w, v3_h),
         '<rect width="100%" height="100%" rx="8" fill="#0d1117"/>',
         '<text x="24" y="30" fill="#e6edf3" font-family="monospace" font-size="14" font-weight="bold">V3 (1-DIN) Front Display — 0.96" 64×128 Portrait OLED (SSD1312)</text>',
     ]
-    for i, (key, lbl) in enumerate(strip_items):
-        bx = 24 + i * v3_cell_w
-        by = 66
-        w, h, rows = screens[f"64p_{key}"]
-        v3.append(f'<text x="{bx}" y="{by - 10}" fill="#c9d1d9" font-family="monospace" font-size="11.5" font-weight="bold">{lbl}</text>')
-        v3.append(f'<rect x="{bx - 4}" y="{by - 4}" width="{w * scale + 8}" height="{h * scale + 8}" rx="4" fill="#05070a" stroke="#30363d" stroke-width="2"/>')
-        for py, r in enumerate(rows):
-            for px, ch in enumerate(r):
-                if ch == "#":
-                    v3.append(f'<rect x="{bx + px * scale}" y="{by + py * scale}" width="{px_size}" height="{px_size}" fill="#4ade80"/>')
+    for i, (key, label) in enumerate(strip_items):
+        v3 += _screen(screens[key], 24 + i * v3_cell_w, 66, scale, label)
     v3.append("</svg>")
     v3_svg_path.write_text("\n".join(v3))
     print(f"Wrote {v3_svg_path}")
@@ -273,8 +242,7 @@ def main() -> None:
     bmp_py = ROOT.parent / "mechanical" / "scripts" / "oled_page1_bitmap.py"
     bmp_py.write_text(
         '"""Page 1 (Status) OLED pixel bitmaps compiled from gateway/src/device/OledDisplay.cpp."""\n\n'
-        f"PAGE1_128X64 = {screens['64_overview'][2]!r}\n\n"
-        f"PAGE1_64X128 = {screens['64p_overview'][2]!r}\n"
+        f"PAGE1_64X128 = {screens['overview'][2]!r}\n"
     )
     print(f"Wrote {bmp_py}")
 

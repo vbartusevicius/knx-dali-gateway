@@ -5,14 +5,13 @@ portfolio_priority: 2
 commercial_role: "Highest EU B2B/prosumer price umbrella (EUR 200-450+ comps), medium regulatory/licensing friction"
 
 stage: P2_EVT_BRINGUP_AND_FIXES
-physical_units_built: 1 # Early rev C/D boards/prints ordered for rework; current v2/v3 firmware/ETS unvalidated on hardware
+physical_units_built: 1 # Early rev C/D boards/prints ordered for rework; current firmware/ETS unvalidated on hardware
 units_sold: 0
 last_pulse_date: "2026-12-29"
 
 next_action: "Order 5 EVT panels (71.7x92.1 mm, 4L, 1.2 mm, both-side assembly) at JLCPCB: independent audit GO 2026-12-29 for main d90e3b87c3d0, ui a954abacff49, panel 646dc1817309. First commit and tag these files, confirm the rotations in the placement preview and arrange LM5180 (consign or hot air). Then bench bring-up per bench/bringup-v3.md."
 
 open_blockers:
-  - "v2 is not orderable: LEDs fixed 2026-12-27, but 27 v2 hardware tests fail and failed before (main layout and v2 circuit/tests out of step)"
   - "JLCPCB preview must show UI D1-D3 (C52941386) with the chamfered corner on the GND pad"
   - "JLCPCB 3D placement preview must confirm bottom-side rotations (auditor condition; D_CLS CPL = Top/180 deg)"
   - "NCN5130 C513000 thin stock; LM5180 C2868878 out of stock at LCSC -> consign/hand-fit from Mouser/Digi-Key"

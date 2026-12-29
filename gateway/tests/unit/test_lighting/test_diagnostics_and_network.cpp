@@ -174,37 +174,34 @@ void test_tracing_transport_logs_collisions_and_gear_faults() {
     TEST_ASSERT_EQUAL_UINT32(1, trace.size());
 }
 
-void test_oled_display_renders_both_128x64_and_64x128_geometries() {
+void test_oled_display_renders_every_page_and_wakes_on_a_fault() {
     device::OledSystemState state{};
     state.knx_individual_address = 0x1114;  // 1.1.20
     state.present_gear_count = 12;
     state.active_lamp_count = 8;
 
-    device::OledDisplay disp64{device::OledGeometry::Oled128x64};
-    TEST_ASSERT_EQUAL_UINT8(128, disp64.width());
-    TEST_ASSERT_EQUAL_UINT8(64, disp64.height());
-    TEST_ASSERT_EQUAL_UINT32(1024, disp64.framebuffer_bytes());
-    disp64.render(state, 100);
-    TEST_ASSERT_TRUE(disp64.pixel(1, 0));
+    device::OledDisplay display{device::OledGeometry::Oled64x128};
+    TEST_ASSERT_EQUAL_UINT8(64, display.width());
+    TEST_ASSERT_EQUAL_UINT8(128, display.height());
+    TEST_ASSERT_EQUAL_UINT32(1024, display.framebuffer_bytes());
+    display.render(state, 100);
+    TEST_ASSERT_TRUE(display.pixel(1, 0));
 
     // When asleep, first next_page() tap wakes on Overview without skipping to Page 2!
-    disp64.set_page(device::OledPage::DaliMatrix, 100);
-    TEST_ASSERT_TRUE(disp64.sleeping(70'000));
-    disp64.next_page(70'000);
-    TEST_ASSERT_FALSE(disp64.sleeping(70'000));
-    TEST_ASSERT_EQUAL(static_cast<int>(device::OledPage::Overview), static_cast<int>(disp64.page()));
+    display.set_page(device::OledPage::DaliMatrix, 100);
+    TEST_ASSERT_TRUE(display.sleeping(70'000));
+    display.next_page(70'000);
+    TEST_ASSERT_FALSE(display.sleeping(70'000));
+    TEST_ASSERT_EQUAL(static_cast<int>(device::OledPage::Overview), static_cast<int>(display.page()));
 
     // New ballast fault while asleep automatically wakes the screen to Overview!
-    TEST_ASSERT_TRUE(disp64.sleeping(140'000));
+    TEST_ASSERT_TRUE(display.sleeping(140'000));
     state.faulty_gear_count = 1;
     state.gear_faulty.set(7);
-    disp64.render(state, 140'000);
-    TEST_ASSERT_FALSE(disp64.sleeping(140'000));
+    display.render(state, 140'000);
+    TEST_ASSERT_FALSE(display.sleeping(140'000));
 
     device::OledDisplay disp_portrait{device::OledGeometry::Oled64x128};
-    TEST_ASSERT_EQUAL_UINT8(64, disp_portrait.width());
-    TEST_ASSERT_EQUAL_UINT8(128, disp_portrait.height());
-    TEST_ASSERT_EQUAL_UINT32(1024, disp_portrait.framebuffer_bytes());
     for (unsigned p = 0; p < device::oled_page_count; ++p) {
         disp_portrait.render(state, 200 + p * 10);
         disp_portrait.next_page(200 + p * 10);
@@ -388,20 +385,11 @@ void test_lamp_finder_blinks_pulses_and_restores_previous_level() {
     TEST_ASSERT_FALSE(finder.active());
 }
 
-void test_oled_strategy_supplies_ssd1306_registers_and_dimensions() {
-    const auto& s64 = device::select_oled_strategy(device::OledGeometry::Oled128x64);
-    TEST_ASSERT_EQUAL_UINT8(128, s64.width());
-    TEST_ASSERT_EQUAL_UINT8(64, s64.height());
-    TEST_ASSERT_EQUAL_UINT8(0x3F, s64.ssd1306_mux_ratio());
-    TEST_ASSERT_EQUAL_UINT8(0x12, s64.ssd1306_com_pins());
-    TEST_ASSERT_EQUAL_UINT8(0x14, s64.charge_pump_setting());
-
-    const auto& s64p = device::select_oled_strategy(device::OledGeometry::Oled64x128);
-    TEST_ASSERT_EQUAL_UINT8(64, s64p.width());
-    TEST_ASSERT_EQUAL_UINT8(128, s64p.height());
-    TEST_ASSERT_EQUAL_UINT8(0x3F, s64p.ssd1306_mux_ratio());
-    TEST_ASSERT_EQUAL_UINT8(0x12, s64p.ssd1306_com_pins());
-    TEST_ASSERT_EQUAL_UINT8(0x12, s64p.charge_pump_setting());
+void test_oled_strategy_supplies_dimensions() {
+    const auto& portrait = device::select_oled_strategy(device::OledGeometry::Oled64x128);
+    TEST_ASSERT_EQUAL_UINT8(64, portrait.width());
+    TEST_ASSERT_EQUAL_UINT8(128, portrait.height());
+    TEST_ASSERT_EQUAL_PTR(&portrait, &device::select_oled_strategy(device::OledGeometry::Auto));
 
     device::OledSystemState state{};
     state.knx_individual_address = 0x1114;
@@ -418,7 +406,7 @@ void test_oled_strategy_supplies_ssd1306_registers_and_dimensions() {
 
 void test_oled_commands_stay_inside_the_controller_command_set() {
     // SSD1312 rev 1.0 table 1-1: 20h knows no mode 0, multiplex has 6 bits, pages are B0h..B7h.
-    const auto init = device::oled_panel_init(device::select_oled_strategy(device::OledGeometry::Oled64x128));
+    const auto init = device::oled_panel_init();
     TEST_ASSERT_EQUAL_HEX8(0xA8, init[3]);
     TEST_ASSERT_EQUAL_HEX8(0x3F, init[4]);
     TEST_ASSERT_EQUAL_HEX8(0x8D, init[8]);
@@ -431,13 +419,32 @@ void test_oled_commands_stay_inside_the_controller_command_set() {
 }
 
 void test_oled_scan_direction_does_not_mirror_the_picture() {
-    // QG-6428TSWCG01 example code and U8g2's SSD1312 driver reverse one axis only; the SSD1306 needs both.
-    const auto portrait =
-        device::oled_panel_init(device::select_oled_strategy(device::OledGeometry::Oled64x128));
-    const auto landscape =
-        device::oled_panel_init(device::select_oled_strategy(device::OledGeometry::Oled128x64));
-    TEST_ASSERT_EQUAL_HEX8(0xC0, portrait[13]);
-    TEST_ASSERT_EQUAL_HEX8(0xC8, landscape[13]);
+    // QG-6428TSWCG01 example code and U8g2's SSD1312 driver reverse one axis only.
+    const auto init = device::oled_panel_init();
+    TEST_ASSERT_EQUAL_HEX8(0xA1, init[12]);
+    TEST_ASSERT_EQUAL_HEX8(0xC0, init[13]);
+    TEST_ASSERT_EQUAL_HEX8(0xDA, init[14]);
+    TEST_ASSERT_EQUAL_HEX8(0x12, init[15]);
+}
+
+void test_removed_display_and_variant_settings_fall_back() {
+    auto cfg = network::default_network_config();
+    cfg.oled_geometry = static_cast<device::OledGeometry>(1);  // stored by older firmware: landscape
+    network::sanitize_network_config(cfg);
+    TEST_ASSERT_EQUAL(static_cast<int>(device::OledGeometry::Auto), static_cast<int>(cfg.oled_geometry));
+
+    const char json[] = "{\"hardware_variant\":2,\"oled_geometry\":1,\"oled_sleep_seconds\":90}";
+    TEST_ASSERT_TRUE(network::apply_network_config_json(cfg, json, sizeof(json) - 1));
+    TEST_ASSERT_EQUAL(static_cast<int>(device::OledGeometry::Auto), static_cast<int>(cfg.oled_geometry));
+    TEST_ASSERT_EQUAL_UINT16(90, cfg.oled_sleep_seconds);
+
+    char out[1024]{};
+    TEST_ASSERT_GREATER_THAN_UINT32(0, network::format_network_config_json(cfg, out, sizeof(out)));
+    TEST_ASSERT_NULL(std::strstr(out, "hardware_variant"));
+
+    cfg.oled_geometry = device::OledGeometry::Disabled;
+    network::sanitize_network_config(cfg);
+    TEST_ASSERT_EQUAL(static_cast<int>(device::OledGeometry::Disabled), static_cast<int>(cfg.oled_geometry));
 }
 
 void test_oled_reacts_to_knx_loss_once_and_then_stays_usable() {
@@ -477,20 +484,9 @@ void test_oled_portrait_canvas_is_turned_into_the_controller_pages() {
     TEST_ASSERT_GREATER_THAN_UINT32(0, lit);
 }
 
-void test_oled_landscape_canvas_is_sent_unchanged() {
-    const device::OledSystemState state{};
-    device::OledDisplay display{device::OledGeometry::Oled128x64};
-    display.render(state, 100);
-    for (std::uint8_t page = 0; page < device::oled_panel_pages; ++page) {
-        const auto bytes = device::oled_panel_page(display, page);
-        TEST_ASSERT_EQUAL_UINT8_ARRAY(display.buffer().data() + page * bytes.size(), bytes.data(),
-                                      bytes.size());
-    }
-}
-
 void test_oled_button_hints_fit_their_screen_width() {
     // draw_text_medium silently clips at the edge, so every button hint must
-    // fit from its x: portrait (64 px) and landscape (128 px) wording.
+    // fit the 64 px width from its x.
     device::OledCanvas canvas{};
     const auto fits = [&canvas](int width, int x, const char* text) {
         TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(width, x + canvas.measure_text_medium(text), text);
@@ -500,10 +496,6 @@ void test_oled_button_hints_fit_their_screen_width() {
     fits(64, 4, "5S TO EXIT");
     fits(64, 4, "HOLD SCROLL");
     fits(64, 2, "HOLD SCROLL");
-    fits(128, 6, "WEBUI OR TAP RESET");
-    fits(128, 6, "HOLD RESET 5S: EXIT");
-    fits(128, 6, "HOLD SCROLL 5S: EXIT");
-    fits(128, 3, "NO WIFI: SCROLL 5S");
 }
 
 }  // namespace
@@ -515,7 +507,7 @@ void run_diagnostics_and_network_tests() {
     RUN_TEST(test_diagnostic_log_ring_buffer_wraps_cleanly);
     RUN_TEST(test_dali_debug_trace_decodes_frames_and_auto_triggers);
     RUN_TEST(test_tracing_transport_logs_collisions_and_gear_faults);
-    RUN_TEST(test_oled_display_renders_both_128x64_and_64x128_geometries);
+    RUN_TEST(test_oled_display_renders_every_page_and_wakes_on_a_fault);
     RUN_TEST(test_oled_button_hints_fit_their_screen_width);
     RUN_TEST(test_ha_discovery_and_mqtt_command_codec);
     RUN_TEST(test_api_codec_and_reconnect_backoff);
@@ -523,8 +515,8 @@ void run_diagnostics_and_network_tests() {
     RUN_TEST(test_lamp_finder_blinks_pulses_and_restores_previous_level);
     RUN_TEST(test_oled_commands_stay_inside_the_controller_command_set);
     RUN_TEST(test_oled_scan_direction_does_not_mirror_the_picture);
+    RUN_TEST(test_removed_display_and_variant_settings_fall_back);
     RUN_TEST(test_oled_reacts_to_knx_loss_once_and_then_stays_usable);
     RUN_TEST(test_oled_portrait_canvas_is_turned_into_the_controller_pages);
-    RUN_TEST(test_oled_landscape_canvas_is_sent_unchanged);
-    RUN_TEST(test_oled_strategy_supplies_ssd1306_registers_and_dimensions);
+    RUN_TEST(test_oled_strategy_supplies_dimensions);
 }

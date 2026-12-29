@@ -1,7 +1,7 @@
 """Probe the generated case solids as assembled (base and cover together).
 
 - every opening gives a clear line of sight from its part to the outside
-- legs, pegs, standoffs and snap hooks actually touch their board
+- standoffs and snap hooks actually touch the UI board
 - no case material inside either board's volume
 - the main board can drop into the base from the front
 """
@@ -60,13 +60,10 @@ def test_each_led_sits_in_a_closed_baffle(solids):
 
 
 def test_shoulder_openings_clear(solids):
-    names = ("KNX", "FIELD") if ef.VARIANT in ("v3", "v4") else ("KNX", "DALI", "AUX")
-    holes = [h for name in names for h in ef.terminal_holes()[name]]
-    blocked = [h for h in holes if not ((clear_line_y(solids, 2.0, 71.0, ef.HIDDEN_H + 1, h["z"])
-                                         if h["y"] > ef.HIDDEN_H / 2
-                                         else clear_line_y(solids, 2.0, -1, 10.0, h["z"])) if "z" in h
-                                        else clear_line(solids, h["x"], h["y"], be.MAIN_Z + 10.5,
-                                                        ef.SHOULDER_Z[ef.shoulder_of(h["y"])] + 1))]
+    holes = [h for name in ("KNX", "FIELD") for h in ef.terminal_holes()[name]]
+    blocked = [h for h in holes if not (clear_line_y(solids, 2.0, 71.0, ef.HIDDEN_H + 1, h["z"])
+                                        if h["y"] > ef.HIDDEN_H / 2
+                                        else clear_line_y(solids, 2.0, -1, 10.0, h["z"]))]
     assert not blocked
 
 
@@ -74,7 +71,6 @@ SCREWDRIVER_SHAFT = 3.0
 WIRE_WITH_INSULATION = 3.0
 
 
-@pytest.mark.skipif(ef.VARIANT not in ("v3", "v4"), reason="only v3/v4 have the angled field terminal")
 @pytest.mark.parametrize(("kind", "diameter"), [("screw", SCREWDRIVER_SHAFT), ("wire", WIRE_WITH_INSULATION)])
 @pytest.mark.parametrize("deviation", [-1, 0, 1])
 def test_field_terminal_is_reached_straight_along_its_own_axis(solids, kind, diameter, deviation):
@@ -95,30 +91,12 @@ def test_terminal_faces_open_in_the_top_wall(solids):
                 assert not solid_at(solids, x, ef.HIDDEN_H - be.WALL / 2, z), s["ref"]
 
 
-@pytest.mark.skipif(ef.VARIANT in ("v3", "v4"), reason="v3 has no JP1 service jumper")
-def test_jp1_stays_covered(solids):
-    jp1 = ef.components("main")["JP1"]
-    x, y, _z = ef.board_point("main", jp1["x"], jp1["y"])
-    assert not clear_line(solids, x, y, be.MAIN_Z, be.TOTAL_D + 1, steps=200)
-
-
 def test_front_wall_is_solid_between_openings(solids):
     assert solid_at(solids, 0, ef.FRONT_Y_END - be.WALL - 0.5, be.TOTAL_D - be.WALL / 2)
 
 
 def test_blocked_line_is_detected(solids):
     assert not clear_line(solids, 0, ef.FRONT_Y_END - be.WALL - 0.5, be.UI_BOARD_TOP_Z + 4, be.TOTAL_D + 1)
-
-
-def test_legs_touch_the_main_board(solids):
-    bottom = be.MAIN_BOTTOM_Z
-    for leg in ef.legs():
-        assert solid_at(solids, leg["x"], leg["y"], bottom - 0.05)
-
-
-def test_pegs_touch_the_main_board(solids):
-    for peg in ef.pegs():
-        assert solid_at(solids, peg["x"], peg["y"], be.MAIN_Z + 0.05)
 
 
 def test_standoffs_and_snap_hooks_hold_the_ui_board(solids):
@@ -192,7 +170,7 @@ def test_case_misses_every_part(solids):
 
 def test_part_collision_is_detected(solids):
     plug = next(b for b in ef.part_boxes() if (b["board"], b["ref"]) in ef.PLUG_REFS and b["ref"] == "J1")
-    shifted = dict(plug, x0=plug["x0"] - 2, x1=plug["x1"] - 2) if ef.VARIANT in ("v3", "v4") else         dict(plug, x0=plug["x0"] + 4, x1=plug["x1"] + 4)
+    shifted = dict(plug, x0=plug["x0"] - 2, x1=plug["x1"] - 2)
     assert part_hits(solids, [shifted]) == ["J1"]
 
 
@@ -260,36 +238,16 @@ def test_each_printed_part_is_one_piece(solids):
         assert len(part.Solids()) == 1
 
 
-def test_knx_recess_is_open_to_front_and_bottom(solids):
-    x0, x1, y1 = be.knx_recess()
-    x = (x0 + x1) / 2
-    if ef.VARIANT in ("v3", "v4"):
-        for h in ef.terminal_holes()["KNX"]:
-            assert not solid_at(solids, 2.0, be.WALL / 2, h["z"])
-            assert not solid_at(solids, be.WIDTH / 2 - be.WALL / 2, 6.0, h["z"])
-        return
-    assert not solid_at(solids, x, be.WALL / 2, ef.BASE_TOP_Z - 1)
-    assert not solid_at(solids, x, y1 - 1, ef.SHOULDER_Z["bottom"] - be.WALL / 2)
-
-
-def test_case_screws_enter_from_the_wire_sides(solids):
-    base, cover = solids
-    z = be.CASE_SCREW["z"]
-    for tab in ef.screw_tabs():
-        outer, wall_in, _end = be.screw_axis_y(tab)
-        step = 1 if tab["side"] == "bottom" else -1
-        assert not solid_at(solids, tab["x"], outer + step * be.WALL / 2, z)
-        assert not solid_at(solids, tab["x"], wall_in + step * 3, z)
-        assert cover.isInside(cq.Vector(tab["x"] + be.CASE_SCREW["pilot"] / 2 + 0.8, wall_in + step * 3, z))
-        assert base.isInside(cq.Vector(tab["x"] + be.CASE_SCREW["clearance"] / 2 + 0.5, outer + step * be.WALL / 2, z))
+def test_knx_recess_is_open_to_the_right_side_and_bottom(solids):
+    for h in ef.terminal_holes()["KNX"]:
+        assert not solid_at(solids, 2.0, be.WALL / 2, h["z"])
+        assert not solid_at(solids, be.WIDTH / 2 - be.WALL / 2, 6.0, h["z"])
 
 
 def test_field_terminal_has_four_holes_and_solid_wall_at_nc_pole(solids):
-    """v3/v4: J3 has exactly 4 right-wall screwdriver holes (pins 1, 2, 4, 5);
+    """J3 has exactly 4 right-wall screwdriver holes (pins 1, 2, 4, 5);
     the NC pole (pin 3, empty pin number) has no hole — the right wall is
     solid through its full thickness at that position."""
-    if ef.VARIANT not in ("v3", "v4"):
-        return
     holes = ef.terminal_holes()["FIELD"]
     pins = sorted(h["pin"] for h in holes)
     assert pins == ["1", "2", "4", "5"], pins

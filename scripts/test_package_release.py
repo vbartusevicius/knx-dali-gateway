@@ -46,7 +46,7 @@ class PackageReleaseTests(unittest.TestCase):
             staged = package_release(
                 output_dir=out_dir,
                 hardware_dir=REPO / "hardware/releases",
-                variants=("v2", "v3"),
+                variants=("v3",),
                 firmware_dir=fw_dir,
                 knxprod_path=knxprod,
                 notes_out=notes_path,
@@ -57,7 +57,6 @@ class PackageReleaseTests(unittest.TestCase):
                 "firmware-full-usb.bin",
                 "firmware.bin",
                 KNXPROD_NAME,
-                "knx-dali-gateway-v2-hardware.zip",
                 "knx-dali-gateway-v3-hardware.zip",
                 CHECKSUMS_NAME,
             ]
@@ -93,11 +92,8 @@ class PackageReleaseTests(unittest.TestCase):
                         any(n.startswith(f"boards/{board}/") for n in names),
                         f"{variant_name} missing boards/{board}/",
                     )
-                if variant_name == "v3":
-                    self.assertFalse(any(n.startswith("boards/interface/") for n in names))
-                    self.assertTrue(any(n.startswith("rework/") for n in names))
-                else:
-                    self.assertFalse(any(n.startswith("rework/") for n in names))
+                self.assertFalse(any(n.startswith("boards/interface/") for n in names))
+                self.assertTrue(any(n.startswith("rework/") for n in names))
 
             # Verify Markdown release table lists every staged file.
             notes = notes_path.read_text(encoding="utf-8")

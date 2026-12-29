@@ -14,7 +14,7 @@
     black (-) half sits on the left [0, 0] (pin 2) and the red (+) half with
     its coding tab sits on the right [5.75, 0] (pin 1).
   pads: {"2": [0, 0], "1": [5.75, 0]}
-  nets: {"1": [KNX_P, AUX_IN], "2": [GND, GNDA, GNDK]}
+  nets: {"1": KNX_P, "2": GNDK}
 
 "2086-1202/700-000/997-604":
   source: >-
@@ -28,13 +28,6 @@
     "1": [[-1.75, 4.4], [-1.75, -4.4]]
     "2": [[1.75, 4.4], [1.75, -4.4]]
   nets: {"1": DA1, "2": DA2}
-
-WEA012864DWPP3N00003:
-  source: >-
-    Winstar WEA012864D-03 specification p.3 (contour drawing, interface pin
-    function): 4-pin header P2.54, 1 VCC (2.8-5.2 V), 2 GND, 3 SCL, 4 SDA
-  pads: {"1": [0, 0], "2": [2.54, 0], "3": [5.08, 0], "4": [7.62, 0]}
-  nets: {"1": "+3V3", "2": GND, "3": I2C_SCL, "4": I2C_SDA}
 
 QG-6428TSWCG02:
   source: >-
@@ -73,17 +66,6 @@ QG-6428TSWCG02:
     "13": OLED_VCOMH
     "14": OLED_VOUT
 
-REM3-2415S/A/CTRL:
-  source: >-
-    RECOM REM3 datasheet ("A" Pinning, Pin Connections, Single with /CTRL
-    option): 1 CTRL (active-low remote on/off referred to -Vin: open or
-    0-1.2 V = DC-DC ON, 2.2-12 V = DC-DC OFF), 2 -Vin, 11 NC (clip flush if
-    fitted), 14 +Vout, 16 -Vout, 22 +Vin, 23 +Vin; DIP24, 2.54 mm pitch,
-    15.24 mm between rows (top view), 5 kVAC/1 min reinforced (2xMOPP @ 250 VAC,
-    8 mm clearance/creepage).
-  pads: {"1": [0, 0], "2": [0, -2.54], "14": [15.24, -25.4], "16": [15.24, -20.32], "22": [15.24, -5.08], "23": [15.24, -2.54]}
-  names: {"1": CTRL, "2": -Vin, "14": +Vout, "16": -Vout, "22": +Vin, "23": +Vin}
-
 TMR 1-2411:
   source: >-
     TRACO TMR 1 series datasheet (Rev. April 15, 2026, p.4 Outline Dimensions
@@ -92,24 +74,6 @@ TMR 1-2411:
     body end.
   pads: {"1": [0, 0], "2": [2.54, 0], "4": [7.62, 0], "6": [12.7, 0]}
   names: {"1": -Vin, "2": +Vin, "4": +Vout, "6": -Vout}
-
-TRN 3-2411:
-  source: >-
-    TRACO TRN 3 series datasheet (Rev. October 8, 2026, p.4 Outline
-    Dimensions and Pinout, single output): 1 -Vin (GND), 2 +Vin (Vcc),
-    3 +Vout, 5 -Vout (no pin 4); pin 1 1.5 mm from the body end, pitch
-    2.0 / 2.8 / 2.0 / 2.0 mm.
-  pads: {"1": [0, 0], "2": [2.0, 0], "3": [4.8, 0], "5": [8.8, 0]}
-  names: {"1": -Vin, "2": +Vin, "3": +Vout, "5": -Vout}
-
-TMR 2411:
-  source: >-
-    TRACO TMR 2 series datasheet (Rev. April 15, 2026, p.5 Outline Dimensions
-    and Pinout, single output): 1 -Vin (GND), 2 +Vin (Vcc), 3 Remote (open =
-    on, left open), 5 NC, 6 +Vout, 7 -Vout, 8 NC (no pin 4); SIP-8, 2.54 mm
-    pitch, pin 1 2.0 mm from the body end. Connected pins only.
-  pads: {"1": [0, 0], "2": [2.54, 0], "6": [12.7, 0], "7": [15.24, 0]}
-  names: {"1": -Vin, "2": +Vin, "6": +Vout, "7": -Vout}
 
 KF127S-5.08-5P:
   source: >-

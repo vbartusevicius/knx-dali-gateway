@@ -119,13 +119,6 @@ void execute_web_json_payload(const char* buf, std::size_t len) noexcept {
         runtime_state().request_psu_reset();
         return;
     }
-    if (std::strstr(buf, "\"oled_toggle\"")) {
-        runtime_state().toggle_oled_geometry(now_ms());
-        if (g_oled) {
-            g_oled->reconfigure(runtime_state().network_config().oled_geometry);
-        }
-        return;
-    }
     if (std::strstr(buf, "\"reboot\"")) {
         esp_restart();
     }
@@ -256,8 +249,8 @@ esp_err_t handle_api_config_post(httpd_req_t* req) {
         return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid JSON");
     }
     runtime_state().save_network_config(cfg);
-    // DaliSupplyController (KNX task) picks the new supply mode/variant up
-    // within a loop tick; it owns board::dali_supply_off exclusively.
+    // DaliSupplyController (KNX task) picks the new supply mode up
+    // within a loop tick; it owns board::dali_psu_en exclusively.
     if (g_oled) {
         g_oled->reconfigure(cfg.oled_geometry);
     }

@@ -13,12 +13,11 @@ import math
 
 import pcbnew
 import pytest
-from board_variant import VARIANT, layout_path
+from board_variant import layout_path
 
-NCN = {"v2": "U1", "v3": "U2"}[VARIANT]
-CCP_CAP = {"v2": "C1", "v3": "C8"}[VARIANT]
-DECOUPLING = {"v2": [("C5", "40"), ("C6", "30"), ("C15", "16")],
-              "v3": [("C12", "40"), ("C13", "30"), ("C17", "16")]}[VARIANT]
+NCN = "U2"
+CCP_CAP = "C8"
+DECOUPLING = [("C12", "40"), ("C13", "30"), ("C17", "16")]
 
 
 @pytest.fixture(scope="module")
@@ -62,17 +61,6 @@ def test_decoupling_next_to_pin(board, cap, pin):
 
 def test_dc1_switch_node_short(board):
     assert track_length(board, "VSW1") <= 10.0
-
-
-def test_exposed_pad_thermal_vias(board):
-    """v3 keeps the exposed pad's vias out of the front side on purpose
-    (knx.build(thermal_vias=False)): about 0.2 W spreads into the back copper."""
-    u1 = board.FindFootprintByReference(NCN)
-    if not str(u1.GetFPID().GetLibItemName()).endswith("ThermalVias"):
-        pytest.skip("exposed pad without thermal vias by design")
-    vias = [p for p in board.FindFootprintByReference(NCN).Pads()
-            if p.GetNumber() == "41" and p.GetDrillSize().x > 0]
-    assert len(vias) >= 5
 
 
 def test_knx_supply_path_width(board):

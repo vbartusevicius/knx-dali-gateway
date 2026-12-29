@@ -94,7 +94,6 @@ def test_order_elsewhere_holds_only_electronics_lcsc_does_not_sell():
         assert r["Mouser"] or r["Digi-Key"] or r["TME"] or r["Other sources"], r["Item"]
 
 
-@pytest.mark.skipif(release.VARIANT != "v3", reason="v2 has a wire cable, not a flat one")
 def test_ffc_cable_is_the_opposite_side_a_variant():
     import yaml
 

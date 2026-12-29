@@ -23,19 +23,15 @@ CUSTOM_MODELS = {
     "XIAO_ESP32C6_Header",
     "TerminalBlock_Kefa_KF127S-5.08-5P",
     "Transformer_Coilcraft_TA7788",
-    "TerminalBlock_MaiXu_MX126-5.0-02P_1x02_P5.00mm",
     "Fuse_1812_4532Metric",
-    "CP_Radial_D10.0mm_P5.00mm_Horizontal_Bent",
 }
 
 MODEL_SIZES = {
     "XIAO_ESP32C6_Header": (17.8, 21.0, 1.2),
     "TerminalBlock_Kefa_KF127S-5.08-5P": (26.4, 12.0, 11.4),
     "Transformer_Coilcraft_TA7788": (17.07, 10.0, 5.97),
-    "TerminalBlock_MaiXu_MX126-5.0-02P_1x02_P5.00mm": (11.6, 9.1, 8.0),
     "Fuse_1812_4532Metric": (4.5, 3.2, 1.2),
     "Phoenix_PST_1,0-2-5,75_R32_1x02_P5.75mm": (8.55, 2.8, 9.9),
-    "CP_Radial_D10.0mm_P5.00mm_Horizontal_Bent": (10.0, 19.3, 12.0),
 }
 
 
@@ -107,8 +103,8 @@ def test_no_unresolved_3d_models(board):
 
 
 def test_xiao_body_raised():
-    """The XIAO stands on its variant's sockets plus the 2.5 mm header plastic."""
-    raised = {"v2": 8.5, "v3": 5.0}[VARIANT] + 2.5
+    """The XIAO stands on its 5 mm sockets plus the 2.5 mm header plastic."""
+    raised = 5.0 + 2.5
     xiao = [fp for board in BOARDS for fp in pcbnew.LoadBoard(str(_board_path(board))).Footprints()
             if str(fp.GetFPID().GetLibItemName()) == "XIAO_ESP32C6_Header"]
     assert len(xiao) == 1, "exactly one XIAO expected"

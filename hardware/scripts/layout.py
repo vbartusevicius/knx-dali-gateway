@@ -56,13 +56,8 @@ LAYERS = {"F.Cu": pcbnew.F_Cu, "In1.Cu": pcbnew.In1_Cu,
 
 
 MODELS_3D = {
-    "XIAO_ESP32C6_Header": {"v2": ("XIAO_ESP32C6_H8.5.step", 11.0),   # socket + 2.5 mm header plastic
-                            "v3": ("XIAO_ESP32C6_H5.0.step", 7.5)}[VARIANT],
-    "Converter_DCDC_RECOM_REM3_DIP24_CTRL": ("REM3_DIP24.step", 0),
-    "Converter_DCDC_TRACO_TMR2_SIP8": ("TMR2_SIP8.step", 0),
-    "Converter_DCDC_TRACO_TRN3_SIP5": ("TRN3_SIP5.step", 0),
+    "XIAO_ESP32C6_Header": ("XIAO_ESP32C6_H5.0.step", 7.5),   # socket + 2.5 mm header plastic
     "Converter_DCDC_TRACO_TMR1_SIP6": ("TMR1_SIP6.step", 0),
-    "TerminalBlock_MaiXu_MX126-5.0-02P_1x02_P5.00mm": ("TerminalBlock_MaiXu_MX126-5.0-02P.step", 0),
     "TerminalBlock_Kefa_KF142R-5.08-2P": ("TerminalBlock_Kefa_KF142R-5.08-2P.step", 0),
     "TerminalBlock_Kefa_KF350-3.5-2P": ("TerminalBlock_Kefa_KF350-3.5-2P.step", 0),
     "TerminalBlock_Kefa_KF127S-5.08-5P": ("TerminalBlock_Kefa_KF127S-5.08-5P.step", 0),
@@ -70,14 +65,9 @@ MODELS_3D = {
     "TerminalBlock_WAGO_2086-1202_SMD": ("TerminalBlock_WAGO_2086-1202_SMD.step", 0),
     "Fuse_1812_4532Metric": ("Fuse_1812_4532Metric.step", 0),
     "Phoenix_PST_1,0-2-5,75_R32_1x02_P5.75mm": ("Phoenix_PST_1,0-2-5,75_R32.step", 0),
-    "CP_Radial_D10.0mm_P5.00mm_Horizontal_Bent": ("CP_Radial_D10.0mm_P5.00mm_Horizontal_Bent.step", 0),
     "LED_WS2812B-MINI-V6_3.5x3.5mm": ("LED_WS2812B-MINI-V6_3.5x3.5mm.step", 0),
     "FPC_Kinghelm_KH-FPC0.5-H1.2SMT-8P": ("FPC_Kinghelm_KH-FPC0.5-H1.2SMT-8P.step", 0),
     "FPC_XUNPU_FPC-05F-14PH20": ("FPC_XUNPU_FPC-05F-14PH20.step", 0),
-}
-# Parts whose footprint is generic but whose body is not: the OLED brings its own header, pins towards the board
-MODELS_3D_BY_REF = {
-    ("v2", "ui", "J2"): ("OLED_WEA012864D_Header_1x04.step", 0),
 }
 
 
@@ -120,7 +110,7 @@ def dru_rules(domains, isolation, base):
     no condition can exempt an isolator's own pins: where they sit closer than
     the domain distance, a board slot between them lengthens the path."""
     minimum = {frozenset(i["between"]): i["creepage_min"] for i in isolation or []}
-    power = {"SELV-KNX": "KNX-Power", "DALI": "DALI-Power", "SELV-AUX": "AUX-Power", "SELV-SYS": "SYS-Power"}
+    power = {"SELV-KNX": "KNX-Power", "DALI": "DALI-Power", "SELV-SYS": "SYS-Power"}
     rules = [base]
     for i, a in enumerate(domains):
         for b in domains[i + 1:]:
@@ -166,8 +156,7 @@ def add_3d_models(board):
     for fp in board.Footprints():
         lib_name = str(fp.GetFPID().GetLibNickname())
         fpid = str(fp.GetFPID().GetLibItemName())
-        ref_key = (VARIANT, Path(board.GetFileName()).stem, fp.GetReference())
-        model = MODELS_3D_BY_REF.get(ref_key, MODELS_3D.get(fpid))
+        model = MODELS_3D.get(fpid)
         models = fp.Models()
         for i in reversed(range(len(models))):
             fname = str(models[i].m_Filename)
@@ -456,6 +445,7 @@ def cutout_part_rule(refs):
             f"  (condition \"{either}\"))\n")
 
 
+# SELV-AUX has no nets any more; its classes stay because the stored v3 .kicad_pro and .kicad_dru files list them.
 POWER_CLASS = {"SELV-KNX": "KNX-Power", "DALI": "DALI-Power", "SELV-AUX": "AUX-Power", "SELV-SYS": "SYS-Power"}
 
 
@@ -1090,7 +1080,7 @@ def with_net_classes(dsn_text, nets, net_settings, split_seed_nets=False):
     return dsn_text[:start] + "".join(blocks) + "  )\n" + dsn_text[end:]
 
 
-GROUND_NETS = {"GND", "GNDD", "GNDA"}
+GROUND_NETS = {"GND", "GNDD"}
 
 
 def unconnected(board):
@@ -1108,8 +1098,8 @@ def prune_ground_tracks(board):
     """The router gets no pours (see export_dsn), so it routes ground as an
     ordinary net; drop every ground track whose connection the pours already
     make (55-97 tracks on v3 main, measured 2026-11-16). Kept because passing
-    the In1 pours as DSN planes broke routing: fastroute reported GND, GNDA and
-    GNDD connections of both main boards as blocked. Removing tracks leaves
+    the In1 pours as DSN planes broke routing: fastroute reported GND and
+    GNDD connections as blocked. Removing tracks leaves
     grazing ends, which import_ses seats afterwards."""
     candidates = [t for t in board.GetTracks() if t.GetNetname() in GROUND_NETS and t.GetClass() != "PCB_VIA"]
     _DETACHED.extend(candidates)
@@ -1130,7 +1120,7 @@ def prune_ground_tracks(board):
 
 def widen_thin_tracks(board, frame):
     """fastroute necks power tracks below the 0.22 mm power_track_width rule away
-    from the fine-pitch parts (up to 8 on v3 main, 2 on v2 main, measured
+    from the fine-pitch parts (up to 8 on v3 main, measured
     2026-11-16); restore them to it. Kept because both router-side ways break
     routing: --no-neckdown-classes for the power classes left 5-6 connections of
     each main board unrouted and put In2 tracks through THT pads (shorts), and

@@ -55,11 +55,10 @@ U1_CAP_HALO_MM = 0.18
 THT_CLEAR_MM = 0.22
 PAD_DOMAIN_MARGIN_MM = 0.10
 
-PLANE_NETS = {"GND", "GNDA", "GNDD"}
-SUPPLY_RAILS = {"+3V3", "+3V3_1", "+3V3_TRX", "+5V", "+5V_BUCK", "+5V_AUX",
-                "VFILT", "AUX_P", "DALI_ISO15V", "DA_P"}
+PLANE_NETS = {"GND", "GNDD"}
+SUPPLY_RAILS = {"+3V3", "+3V3_1", "+3V3_TRX", "+5V", "VFILT", "DA_P"}
 CRITICAL_NETS = {"KNX_P_PROT", "CCP", "CAV", "CEQ1", "CEQ2", "VSW1", "DC1_MON", "XTAL1", "XTAL2",
-                 "SW", "BUCK5_SW", "+5V_XIAO", "CORE_PFET_G", "CORE_AUX_GOOD",
+                 "BUCK5_SW", "+5V_XIAO",
                  "DALI_GATE", "DALI_GATE_SW", "DALI_SENSE", "RX_LIM_IN", "TX0"}
 
 U1_CRITICAL_CAPS = {"C1", "C2", "C3", "C5", "C6", "C15"}
@@ -260,14 +259,10 @@ def infer_net_domains(board: pcbnew.BOARD, plan: dict) -> dict[str, str]:
         only = domains[0]
         return {str(n): only for n in board.GetNetsByName() if str(n)}
 
-    # Ground/power seeds follow the domains that exist: v2's SYS rail lives in
-    # SELV-KNX, while v3's mandatory-24V SYS rail is its own SELV-SYS domain.
-    sys_dom = "SELV-SYS" if "SELV-SYS" in domains else "SELV-KNX"
     net_dom: dict[str, str] = {
-        "GND": sys_dom, "+3V3": sys_dom, "+5V": sys_dom, "+5V_XIAO": sys_dom,
+        "GND": "SELV-SYS", "+3V3": "SELV-SYS", "+5V": "SELV-SYS", "+5V_XIAO": "SELV-SYS",
         "+3V3_TRX": "SELV-KNX",
-        "GNDA": "SELV-AUX", "AUX_IN": "SELV-AUX", "AUX_FUSED": "SELV-AUX", "AUX_P": "SELV-AUX",
-        "GNDD": "DALI", "DA1": "DALI", "DA2": "DALI", "DA_P": "DALI", "DALI_ISO15V": "DALI",
+        "GNDD": "DALI", "DA1": "DALI", "DA2": "DALI", "DA_P": "DALI",
     }
     regions = frame.get("domain_regions", {})
     locked_refs = {r for r, p in plan["parts"].items() if p.get("locked")}

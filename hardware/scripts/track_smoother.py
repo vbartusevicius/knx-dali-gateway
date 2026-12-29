@@ -31,7 +31,7 @@ HOLE_CLEARANCE_MM = 0.25
 SAFETY_MARGIN_MM = 0.012      # 12 um safety margin above DRC minimums
 SELF_SEP_MM = 0.015           # 15 um minimum separation for non-adjacent same-net tracks
 POWER_TRACK_MIN_MM = 0.22
-PLANE_NETS = {"GND", "GNDA", "GNDD"}
+PLANE_NETS = {"GND", "GNDD"}
 
 
 def _dist_mm(a: tuple[float, float], b: tuple[float, float]) -> float:

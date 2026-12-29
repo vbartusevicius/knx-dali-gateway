@@ -164,22 +164,15 @@ def test_zero_circuit_generator_imports():
 # -1 = manufacturer clockwise numbering (TO-252-2 tab=pin 2 between 1 & 3)
 MPN_WINDING_SIGN: dict[str, tuple[int, set[int]]] = {
     "NCN5130MNTWG": (+1, {41}),            # onsemi QFN-40: pins 1..40 CCW, pad 41 central EPAD
-    "SCT2400TVBR": (+1, set()),            # TSOT-23-6: pins 1..6 CCW
-    "SGM61410XN6G(TOKMAS)": (+1, set()),     # TSOT-23-6: pins 1..6 CCW
     "LM66100DCKR": (+1, set()),            # TI SC-70-6 (DCK): pins 1..6 CCW
     "SN74AHCT1G125DBVR": (+1, set()),      # TI SOT-23-5 (DBV): pins 1..5 CCW
-    "TLV803MDBZR-TP": (+1, set()),         # SOT-23-3: pins 1..3 CCW
     "TLP383(D4BLLTL,E": (+1, set()),       # Toshiba SO-6L: pins 1, 3, 4, 6 CCW
-    "REM3-2415S/A/CTRL": (+1, set()),      # RECOM DIP-24: pins 1, 2, 14, 16, 22, 23 CCW
     "102010636": (+1, set()),              # Seeed XIAO ESP32C6: pins 1..14 CCW
     "BC847B": (+1, set()),                 # SOT-23 NPN: pins 1..3 CCW
-    "BC857C": (+1, set()),                 # SOT-23 PNP: pins 1..3 CCW
     "IRLML0060TRPBF": (+1, set()),         # SOT-23 NMOS: pins 1..3 CCW
     "2N7002": (+1, set()),                 # SOT-23 NMOS: pins 1..3 CCW
     "AO3401A": (+1, set()),                # SOT-23 PMOS: pins 1..3 CCW
     "DF06S-T": (+1, set()),                # Vishay DFS bridge: 1(+), 2(-), 3(~), 4(~) CCW
-    "MJD45H11": (-1, set()),               # JEDEC TO-252-2: 1=left, 2=top tab, 3=right -> CW
-    "MJD45H11J": (-1, set()),              # JEDEC TO-252-2: 1=left, 2=top tab, 3=right -> CW
     "WS2812B-MINI-V6": (+1, set()),        # Worldsemi datasheet V1.1 p.2, top view: 1=TL, 2=BL, 3=BR (chamfer), 4=TR -> CCW
     "AOD444": (-1, set()),                 # TO-252-2: 1=left, 2=tab, 3=right -> CW
     "LM5180NGUR": (+1, {9}),               # TI WSON-8 NGU: pins 1..8 CCW, pad 9 EP
@@ -189,16 +182,8 @@ MPN_WINDING_SIGN: dict[str, tuple[int, set[int]]] = {
 }
 
 LINEAR_ROW_MPNS: dict[str, set[int]] = {
-    "TMR 2411": set(),
-    "TRN 3-2411": set(),
     "KH-FPC0.5-H1.2SMT-8P-QCHF": {9, 10},
-    "BM10B-SRSS-TB(LF)(SN)": set(),
     "QG-6428TSWCG02": set(),
-    "WEA012864DWPP3N00003": set(),
-    "KH-2.54FH-1X4P-H8.5": set(),
-    "KH-2.54PH180-1X4P-L11.5": set(),
-    "KH-2.54FH-1X3P-H8.5": set(),
-    "2.54-1*3P": set(),
 }
 
 
@@ -261,8 +246,8 @@ def test_chirality_catches_mirrored_bcu_footprint():
 # 2. Standalone datasheet-audited MPN pin-role verification
 # ---------------------------------------------------------------------------
 
-NCN5130_EXPECTED_NETS = ({
-    # v3 (U2): NCN5130 ground pins return to the KNX-domain GNDK
+NCN5130_EXPECTED_NETS = {
+    # NCN5130 ground pins return to the KNX-domain GNDK
     "1": "GNDK", "2": "GNDK", "3": "TX0", "4": "CCP", "5": "CAV",
     "6": "KNX_P_PROT", "7": "CEQ1", "8": "CEQ2", "9": "VFILT", "10": "VFILT",
     "11": "+3V3_TRX", "14": "GNDK",
@@ -272,29 +257,14 @@ NCN5130_EXPECTED_NETS = ({
     "31": "GNDK", "33": "GNDK", "34": "XTAL2", "35": "XTAL1",
     "36": "NCN_SAVEB", "38": "FANIN", "40": "+3V3_TRX",
     "41": "GNDK",
-} if VARIANT == "v3" else {
-    "1": "GND", "2": "GND", "3": "TX0", "4": "CCP", "5": "CAV",
-    "6": "KNX_P_PROT", "7": "CEQ1", "8": "CEQ2", "9": "VFILT", "10": "VFILT",
-    "11": "+3V3_TRX", "12": "", "13": "", "14": "GND", "15": "",
-    "16": "VFILT", "17": "VSW1", "18": "GND", "19": "+3V3_TRX", "20": "DC1_MON",
-    "21": "GND", "22": "", "23": "GND", "24": "GND", "25": "GND",
-    "26": "GND", "28": "KNX_TXD", "29": "GND", "30": "+3V3_TRX",
-    "31": "GND", "32": "", "33": "GND", "34": "XTAL2", "35": "XTAL1",
-    "36": "NCN_SAVEB", "37": "", "38": "FANIN", "39": "", "40": "+3V3_TRX",
-    "41": "GND",
-})
+}
 
-XIAO_EXPECTED_NETS = ({
+XIAO_EXPECTED_NETS = {
     "1": "LED_DATA", "2": "DALI_PSU_EN", "3": "BTN_LADDER", "4": "",
     "5": "I2C_SDA", "6": "I2C_SCL", "7": "KNX_RXD_SYS", "8": "KNX_TXD_SYS",
     "9": "DALI_RX", "10": "KNX_SAVEB", "11": "DALI_TX", "12": "+3V3",
     "13": "GND", "14": "+5V_XIAO",
-} if VARIANT == "v3" else {
-    "1": "LED_DATA", "2": "DALI_SUPPLY_OFF", "3": "BTN_LADDER", "4": "",
-    "5": "I2C_SDA", "6": "I2C_SCL", "7": "KNX_RXD", "8": "KNX_TXD",
-    "9": "DALI_RX", "10": "NCN_SAVEB", "11": "DALI_TX", "12": "+3V3",
-    "13": "GND", "14": "+5V_XIAO",
-})
+}
 
 
 def test_independent_mpn_pin_roles(assembly):
@@ -319,46 +289,6 @@ def test_independent_mpn_pin_roles(assembly):
                 assert any(val.startswith("1k") and other == "KNX_RXD" for _, val, other in r_sdi), (
                     f"{board}:{ref} pin 27 SDI/RXD missing 1k series resistor to KNX_RXD: {r_sdi}"
                 )
-
-            elif mpn in ("SCT2400TVBR", "SGM61410XN6G(TOKMAS)"):
-                # TSOT-23-6: 1=BST, 2=GND, 3=FB, 4=EN, 5=VIN, 6=SW
-                assert nets["2"] == "GND"
-                assert nets["5"] == "VFILT"
-                assert nets["6"] in ("SW", "BUCK5_SW")
-                # BST (1) -> 100n cap to SW (6)
-                bst_caps = two_pin_other(two_pins, nets["1"], "C")
-                assert any("100n" in v and o == nets["6"] for _, v, o in bst_caps), f"SCT2400 BST cap bad: {bst_caps}"
-                # FB (3) -> 51k to +5V_BUCK, 10k to GND
-                fb_res = two_pin_other(two_pins, nets["3"], "R")
-                assert any(v.startswith("51k") and o == "+5V_BUCK" for _, v, o in fb_res)
-                assert any(v.startswith("10k") and o == "GND" for _, v, o in fb_res)
-                # EN (4) -> 100k to VFILT, 10k to GND
-                en_res = two_pin_other(two_pins, nets["4"], "R")
-                assert any(v.startswith("100k") and o == "VFILT" for _, v, o in en_res)
-                assert any(v.startswith("10k") and o == "GND" for _, v, o in en_res)
-
-            elif mpn == "REM3-2415S/A/CTRL":
-                # DIP-24 A-pinning: 1=CTRL, 2=-Vin, 14=+Vout, 16=-Vout, 22=+Vin, 23=+Vin
-                assert nets["2"] == "GNDA"
-                assert nets["14"] == "DALI_ISO15V"
-                assert nets["16"] == "GNDD"
-                assert nets["22"] == "AUX_P" and nets["23"] == "AUX_P"
-                assert nets["1"] not in ("", "GNDA", "AUX_P", "GND")
-
-            elif mpn == "TMR 2411":
-                # SIP-8: 1=-Vin, 2=+Vin, 3=Remote(NC), 6=+Vout, 7=-Vout
-                assert nets["1"] == "GNDA" and nets["2"] == "AUX_P"
-                assert nets.get("3", "") == ""
-                assert nets["6"] == "+5V_AUX" and nets["7"] == "GND"
-
-            elif mpn == "TRN 3-2411":
-                # SIP-5: 1=-Vin, 2=+Vin, 3=+Vout, 5=-Vout
-                assert nets["1"] == "GNDA" and nets["2"] == "AUX_P"
-                assert nets["3"] == "+5V_AUX" and nets["5"] == "GND"
-
-            elif mpn == "TLV803MDBZR-TP":
-                # SOT-23-3: 1=GND, 2=RESET#, 3=VCC
-                assert nets == {"1": "GND", "2": "CORE_AUX_GOOD", "3": "+5V_AUX"}
 
             elif mpn == "LM66100DCKR":
                 # SC-70-6: 1=VIN, 2=GND, 3=CE# (tied to VOUT for RCB), 4=ST(NC), 5=NC, 6=VOUT
@@ -386,12 +316,7 @@ def test_independent_mpn_pin_roles(assembly):
                     assert nets["3"] == "NCN_SAVEB" and nets["4"] == "GND"
                     # NCN5130 SAVEB sinks at most 4 mA: (3.3 V - 1.2 V) / 680R = 3.1 mA
                     assert any(v.startswith("680R") and o == "+3V3_TRX" for _, v, o in two_pin_other(two_pins, nets["1"], "R"))
-                elif VARIANT == "v2":  # DALI supply-off CTRL opto
-                    assert nets["3"] == "GND"
-                    assert any(v.startswith("330R") and o == "DALI_SUPPLY_OFF" for _, v, o in two_pin_other(two_pins, nets["1"], "R"))
-                    assert any(v.startswith("10k") and o == "AUX_P" for _, v, o in two_pin_other(two_pins, nets["6"], "R"))
-                    assert any("5V6" in v and o == "GNDA" for _, v, o in two_pin_other(two_pins, nets["4"], "D"))
-                else:  # v3 SRC/hiccup opto: A via 4k7 to DALI_ISO16V, K to
+                else:  # SRC/hiccup opto: A via 4k7 to DALI_ISO16V, K to
                     # DALI_TRIP_K (ATL431 trip), E=GND, C discharges DALI_EN
                     assert nets["3"] == "DALI_TRIP_K"
                     assert nets["4"] == "GND" and nets["6"] == "DALI_EN"
@@ -403,18 +328,6 @@ def test_independent_mpn_pin_roles(assembly):
                     if pin == "12" and actual in ("+3V3", "+3V3_1"):
                         continue
                     assert actual == exp, f"{board}:{ref} XIAO pin {pin} -> {actual!r} != {exp!r}"
-
-            elif mpn in ("MJD45H11", "MJD45H11J"):
-                # TO-252-2 PNP: 1=Base, 2=Collector, 3=Emitter
-                assert nets["2"] == "DALI_SUPPLY_SW"
-                assert any(v.startswith("3R3") and o == "DALI_ISO15V" for _, v, o in two_pin_other(two_pins, nets["3"], "R"))
-                assert any(v.startswith("4k7") and o == "GNDD" for _, v, o in two_pin_other(two_pins, nets["1"], "R"))
-
-            elif mpn == "BC857C":
-                # SOT-23 PNP sense: 1=Base (after 3R3), 2=Emitter (DALI_ISO15V), 3=Collector (Q_pass Base)
-                assert nets["2"] == "DALI_ISO15V"
-                assert any(v.startswith("3R3") and o == "DALI_ISO15V" for _, v, o in two_pin_other(two_pins, nets["1"], "R"))
-                assert any(v.startswith("4k7") and o == "GNDD" for _, v, o in two_pin_other(two_pins, nets["3"], "R"))
 
             elif mpn == "IRLML0060TRPBF":
                 # SOT-23 NMOS: 1=Gate, 2=Source, 3=Drain
@@ -441,23 +354,16 @@ def test_independent_mpn_pin_roles(assembly):
 
             elif mpn == "2N7002":
                 # SOT-23 NMOS: 1=Gate, 2=Source, 3=Drain
-                if VARIANT == "v3":
-                    # v3 Q_DIS: fast EN discharge while the supply is disabled.
-                    assert nets == {"1": "DALI_ENGATE", "2": "GND", "3": "DALI_EN"}, nets
-                else:
-                    assert nets == {"1": "CORE_AUX_GOOD", "2": "GND", "3": "CORE_PFET_G"}
+                # Q_DIS: fast EN discharge while the supply is disabled.
+                assert nets == {"1": "DALI_ENGATE", "2": "GND", "3": "DALI_EN"}, nets
 
             elif mpn == "AO3401A":
                 # SOT-23 PMOS: 1=Gate, 2=Source, 3=Drain
-                if VARIANT == "v3":
-                    # v3 DALI EN PMOS: S on +5V, G on DALI_ENGATE, D feeds EN via 180k.
-                    assert nets["1"] == "DALI_ENGATE" and nets["2"] == "+5V", nets
-                    assert any(v.startswith("180k") and o == "DALI_EN"
-                               for _, v, o in two_pin_other(two_pins, nets["3"], "R")), (
-                        f"{board}:{ref} drain must feed DALI_EN through 180k: {nets}")
-                else:
-                    # 2=Source (+5V rail), 3=Drain (+5V_AUX so body diode points AUX -> rail)
-                    assert nets == {"1": "CORE_PFET_G", "2": "+5V", "3": "+5V_AUX"}
+                # DALI EN PMOS: S on +5V, G on DALI_ENGATE, D feeds EN via 180k.
+                assert nets["1"] == "DALI_ENGATE" and nets["2"] == "+5V", nets
+                assert any(v.startswith("180k") and o == "DALI_EN"
+                           for _, v, o in two_pin_other(two_pins, nets["3"], "R")), (
+                    f"{board}:{ref} drain must feed DALI_EN through 180k: {nets}")
 
             elif mpn == "DF06S-T":
                 assert nets["1"] == "DA_P" and nets["2"] == "GNDD"
@@ -521,13 +427,9 @@ def test_independent_mpn_pin_roles(assembly):
         "BC847B", "2N7002", "AO3401A", "DF06S-T",
         "TAXM16M2QLFCDT1T", "WS2812B-MINI-V6",
         "LM66100DCKR", "SN74AHCT1G125DBVR",
-    } | ({
-        "SGM61410XN6G(TOKMAS)", "REM3-2415S/A/CTRL", "MJD45H11J",
-        "BC857C", "IRLML0060TRPBF", "TLV803MDBZR-TP",
-    } if VARIANT == "v2" else {
         "LM5180NGUR", "SCT2601TVBR", "ISO7721DR", "TA7788-ALD", "AOD444",
         "ATL431AIDBZR", "KF127S-5.08-5P",
-    })
+    }
     assert required <= seen_mpns, f"unchecked MPNs: {required - seen_mpns}"
 
 
@@ -566,17 +468,10 @@ def test_bus_lines_not_swapped_and_chains_intact(assembly):
     assert d3.get("2", "") == ""
 
     # 2. OLED I2C SDA/SCL non-swapped at J2 and pulled up to +3V3 on MCU board
-    j2_mpn = boms["ui"]["J2"]["mpn"]
+    assert boms["ui"]["J2"]["mpn"] == "QG-6428TSWCG02"
     j2_nets = pad_nets_of(ui_pcb.FindFootprintByReference("J2"))
-    if j2_mpn == "WEA012864DWPP3N00003":
-        assert j2_nets["1"] == "+3V3" and j2_nets["2"] == "GND"
-        assert j2_nets["3"] == "I2C_SCL" and j2_nets["4"] == "I2C_SDA"
-    elif j2_mpn == "QG-6428TSWCG02":
-        assert j2_nets["7"] == "GND" and j2_nets["8"] == "+3V3"
-        assert j2_nets["10"] == "I2C_SCL" and j2_nets["11"] == "I2C_SDA"
-    else:
-        pytest.fail(f"unexpected OLED MPN {j2_mpn}")
-    assert j2_nets["10" if j2_mpn == "QG-6428TSWCG02" else "3"] != j2_nets["11" if j2_mpn == "QG-6428TSWCG02" else "4"]
+    assert j2_nets["7"] == "GND" and j2_nets["8"] == "+3V3"
+    assert j2_nets["10"] == "I2C_SCL" and j2_nets["11"] == "I2C_SDA"
 
     mcu_board = next(b for b, bom in boms.items() if any(p["mpn"] == "102010636" for p in bom.values()))
     mcu_two_pins = build_two_pin_index(pcbs[mcu_board], boms[mcu_board])
@@ -636,13 +531,11 @@ def test_diode_and_cap_dc_bias_and_silkscreen_cathode_marks(assembly):
             nets = pad_nets_of(fp)
 
             # 1. DC Anode (pad 2) vs Cathode (pad 1) electrical bias checks
-            if mpn in ("SS16", "B5819W SL"):
+            if mpn == "SS16":
                 # Forward Schottky rectifiers: (Anode -> Cathode)
                 valid_pairs = {
                     ("KNX_P", "KNX_P_PROT"),
-                    ("AUX_FUSED", "AUX_P"),
                     ("DA_P", "DALI_BOOT"),
-                    ("+5V_BUCK", "+5V"),
                 }
                 pair = (nets["2"], nets["1"])
                 assert pair in valid_pairs, f"{board}:{ref} ({mpn}) reversed Schottky (A, K)={pair}"
@@ -652,30 +545,24 @@ def test_diode_and_cap_dc_bias_and_silkscreen_cathode_marks(assembly):
                 k_net, a_net = nets["1"], nets["2"]
                 if mpn == "SMAJ33A":
                     # clamps the 24 V field input to its own ground
-                    assert (k_net, a_net) == (("+24V", "GND") if VARIANT == "v3" else ("AUX_P", "GNDA"))
+                    assert (k_net, a_net) == ("+24V", "GND")
                 elif mpn == "SMAJ24A":
                     assert (k_net, a_net) == ("DA_P", "GNDD")
                 elif mpn == "MMSZ12T1G":
                     assert (k_net, a_net) == ("DALI_GATE", "GNDD")
                 elif mpn == "MMSZ5V6T1G":
-                    if k_net == "DA_P":
-                        # RX threshold zener: K on DA_P, A feeding opto LED anode
-                        assert a_net not in ("GNDD", "GND", "DA_P")
-                    else:
-                        # REC3 CTRL 5.6 V clamp: K on CTRL, A on GNDA
-                        assert a_net == "GNDA" and k_net not in ("GNDA", "AUX_P")
+                    # RX threshold zener: K on DA_P, A feeding opto LED anode
+                    assert k_net == "DA_P" and a_net not in ("GNDD", "GND", "DA_P")
 
             elif mpn == "SMAJ40CA":
                 # Bidirectional KNX-bus TVS across KNX_P and the KNX-domain
-                # return (v3: GNDK, v2: GND).
-                knx_gnd = "GNDK" if VARIANT == "v3" else "GND"
-                assert {nets["1"], nets["2"]} == {"KNX_P", knx_gnd}
+                # return.
+                assert {nets["1"], nets["2"]} == {"KNX_P", "GNDK"}
 
-            elif mpn in ("RYRVT35V470UF10*10", "KMG35V470M10*16 LO"):
+            elif mpn == "RYRVT35V470UF10*10":
                 # Polarized 470 uF storage capacitor: pad 1 (+) on VFILT, pad 2 (-)
-                # returns to the KNX-domain ground (v3: GNDK, v2: GND).
-                gnd_ret = "GNDK" if (VARIANT == "v3" and board == "main") else "GND"
-                assert (nets["1"], nets["2"]) == ("VFILT", gnd_ret), (
+                # returns to the KNX-domain ground.
+                assert (nets["1"], nets["2"]) == ("VFILT", "GNDK"), (
                     f"{board}:{ref} polarized cap reversed: {nets}")
 
             # 2. Physical silkscreen cathode / '+' / pin-1 mark proximity check
@@ -701,13 +588,12 @@ def test_diode_and_cap_dc_bias_and_silkscreen_cathode_marks(assembly):
 # ---------------------------------------------------------------------------
 
 def _released_boards_with_ui():
-    """Released ui and panel .kicad_pcb paths for every variant that has them."""
+    """Released ui and panel .kicad_pcb paths."""
     boards = []
-    for variant in ("v2", "v3"):
-        for board in ("ui", "panel"):
-            pcb = REPO / "hardware/releases" / variant / board / f"{board}.kicad_pcb"
-            if pcb.exists():
-                boards.append((variant, board, pcb))
+    for board in ("ui", "panel"):
+        pcb = RELEASE_ROOT / board / f"{board}.kicad_pcb"
+        if pcb.exists():
+            boards.append((VARIANT, board, pcb))
     return boards
 
 

@@ -1,10 +1,5 @@
 """What only this project knows (see boardkit.project)."""
 
-from pathlib import Path
-
-import yaml
-
-REPO = Path(__file__).resolve().parents[2]
 LIBRARY = "gateway"
 
 PASSIVES = {
@@ -79,10 +74,10 @@ PASSIVES = {
 }
 
 
-def derived(variant):
+def derived(_variant):
     from blocks import mcu_xiao  # the blocks import this file through common
 
-    return {"mcu_pins": mcu_xiao.MCU_PINS_V3 if variant == "v3" else mcu_xiao.MCU_PINS}
+    return {"mcu_pins": mcu_xiao.MCU_PINS}
 
 
 def assembly_parts(variant, spec, parts):
@@ -98,16 +93,15 @@ def assembly_parts(variant, spec, parts):
                 entry["locs"].append(f"{b} {p['ref']}")
 
     items = []
-    # 1. Hand-fitted board parts (XIAO, REM3, PST 1,0 pin strips, THT OLED)
+    # 1. Hand-fitted board parts (XIAO, LM5180, flyback transformer, terminals)
     if "102010636" in hand_by_mpn:
         locs = ", ".join(hand_by_mpn["102010636"]["locs"])
-        sock_h = "5.0 mm" if variant == "v3" else "8.5 mm"
         items.append({
             "item": "MCU module (hand-fitted into sockets)",
             "qty": len(hand_by_mpn["102010636"]["locs"]),
             "kind": "electronics",
             "part": "Seeed Studio XIAO ESP32C6 Pre-Soldered (SKU 102010636)",
-            "description": f"ESP32-C6 module with pre-soldered 2x7 pin headers; plugs into the two {sock_h} female sockets ({locs})",
+            "description": f"ESP32-C6 module with pre-soldered 2x7 pin headers; plugs into the two 5.0 mm female sockets ({locs})",
             "mouser": "713-102010636 (or 713-113991254)",
             "digikey": "1597-102010636-ND (or 1597-113991254-ND)",
             "tme": "SEEED-113991254",
@@ -117,30 +111,15 @@ def assembly_parts(variant, spec, parts):
             "item": "XIAO sockets (hand-soldered)",
             "qty": 2 * len(hand_by_mpn["102010636"]["locs"]),
             "kind": "electronics",
-            "part": "1x7 2.54 mm female header, 5.0 mm tall (CST 1165SDIG-07, LCSC C2886701; or E-Tec BB1-107-S500-55)" if variant == "v3"
-                    else "PM2.54-1x7PZZ-H8.5 (LCSC C54876729)",
-            "description": f"1x7 female header, 2.54 mm, {sock_h} tall, soldered into {locs}; the XIAO stays detachable"
-                + (" — E-Tec BB1-107-S500-55 verified: 5.00 mm body, 3.00 mm tail, accepts 0.64 mm sq pins (doc PC74);"
-                   " Samtec SLW-107-01-G-S is NOT a substitute (4.57 mm body)" if variant == "v3" else ""),
-            "mouser": "- (E-Tec BB1-107-S500-55 via e-tec.co.uk; Valcon B23-1x7-BG1-G via Toby)" if variant == "v3" else "200-SSW10701GS (or 855-M20-7820746)",
-            "digikey": "- (E-Tec BB1-107-S500-55 via e-tec.co.uk)" if variant == "v3" else "SAM1123-07-ND (or S7040-ND)",
-            "tme": "-" if variant == "v3" else "ZL262-7SG (LCSC C54876729)",
+            "part": "1x7 2.54 mm female header, 5.0 mm tall (CST 1165SDIG-07, LCSC C2886701; or E-Tec BB1-107-S500-55)",
+            "description": f"1x7 female header, 2.54 mm, 5.0 mm tall, soldered into {locs}; the XIAO stays detachable"
+                " — E-Tec BB1-107-S500-55 verified: 5.00 mm body, 3.00 mm tail, accepts 0.64 mm sq pins (doc PC74);"
+                " Samtec SLW-107-01-G-S is NOT a substitute (4.57 mm body)",
+            "mouser": "- (E-Tec BB1-107-S500-55 via e-tec.co.uk; Valcon B23-1x7-BG1-G via Toby)",
+            "digikey": "- (E-Tec BB1-107-S500-55 via e-tec.co.uk)",
+            "tme": "-",
             "source": "Mouser / Digi-Key / TME / LCSC",
         })
-    for dcdc_mpn in ("REM3-2415S/A/CTRL",):
-        if dcdc_mpn in hand_by_mpn:
-            locs = ", ".join(hand_by_mpn[dcdc_mpn]["locs"])
-            items.append({
-                "item": "Isolated DALI DC-DC converter (hand-soldered)",
-                "qty": len(hand_by_mpn[dcdc_mpn]["locs"]),
-                "kind": "electronics",
-                "part": "RECOM REM3-2415S/A/CTRL (or REM3-2415SW/A/CTRL 9-36 V wide input)",
-                "description": f"24 V -> 15 V 3 W reinforced isolated DC-DC converter (5 kVAC/1 min, 2xMOPP @ 250 VAC, 8 mm creepage), DIP-24 A-pinning with pin 1 CTRL ({locs}; clip unused pin 11 flush if fitted)",
-                "mouser": "919-REM3-2415SACTRL (or 919-REM3-2415SWACTRL)",
-                "digikey": "REM3-2415S/A/CTRL-ND (or REM3-2415SW/A/CTRL-ND)",
-                "tme": "-",
-                "source": "Mouser / Digi-Key / Newark (40Y1254) / RECOM",
-            })
     for dcdc_mpn in ("LM5180NGUR",):
         if dcdc_mpn in hand_by_mpn:
             locs = ", ".join(hand_by_mpn[dcdc_mpn]["locs"])
@@ -173,37 +152,6 @@ def assembly_parts(variant, spec, parts):
                 "tme": "-",
                 "source": "Mouser / Digi-Key / Coilcraft",
             })
-    for mpn, part_text, mouser, digikey, tme in (
-            ("TRN 3-2411", "TRACO TRN 3-2411 (18-36 V in, 5 V 600 mA, 1.6 kVDC, SIP 11.9 x 7.7 x 11.0)",
-             "-", "-", "-"),
-            ("TMR 2411", "TRACO TMR 2411 (18-36 V in, 5 V 400 mA, 1.6 kVDC, SIP-8; or TMR 3-2411, same package)",
-             "495-TMR-2411", "1951-2741-ND", "-")):
-        if mpn in hand_by_mpn:
-            locs = ", ".join(hand_by_mpn[mpn]["locs"])
-            items.append({
-                "item": "AUX-to-core isolated DC-DC converter (hand-soldered)",
-                "qty": len(hand_by_mpn[mpn]["locs"]),
-                "kind": "electronics",
-                "part": part_text,
-                "description": f"powers the gateway core from the AUX input, ORed with the KNX buck ({locs})",
-                "mouser": mouser,
-                "digikey": digikey,
-                "tme": tme,
-                "source": "Newark 47AC2160 / LCSC C5987491" if mpn == "TRN 3-2411" else "Mouser / Digi-Key / TME",
-            })
-    if "WEA012864DWPP3N00003" in hand_by_mpn:
-        locs = ", ".join(hand_by_mpn["WEA012864DWPP3N00003"]["locs"])
-        items.append({
-            "item": "OLED display module (hand-soldered)",
-            "qty": len(hand_by_mpn["WEA012864DWPP3N00003"]["locs"]),
-            "kind": "electronics",
-            "part": "Winstar WEA012864DWPP3N00003 / Midas MDOB128064V2V-WI / Display Elektronik DEP 128064F1-W / Raystar REA012864DWPP3N00003",
-            "description": f"0.96 in 128x64 SSD1306 I2C OLED module (27.3 x 27.3 mm), 4-pin header (1 VCC, 2 GND, 3 SCL, 4 SDA); sits face-down in the cover pocket and solders into {locs}",
-            "mouser": "-",
-            "digikey": "3086-MDOB128064V2V-WI-ND (RS 225-6202)",
-            "tme": "DEP128064F1-W (or DEP128064F1-Y)",
-            "source": "RS / TME / Digi-Key / Mouser / AliExpress (VCC-GND-SCL-SDA 4-pin)",
-        })
     if "KF127S-5.08-5P" in hand_by_mpn:
         locs = hand_by_mpn["KF127S-5.08-5P"]["locs"]
         items.append({
@@ -252,7 +200,7 @@ def assembly_parts(variant, spec, parts):
     if "1574200" in hand_by_mpn:
         locs = hand_by_mpn["1574200"]["locs"]
         items.append({
-            "item": "KNX / AUX PCB pin strips (hand-soldered)" if len(locs) > 1 else "KNX PCB pin strip (hand-soldered)",
+            "item": "KNX PCB pin strip (hand-soldered)",
             "qty": len(locs),
             "kind": "electronics",
             "part": "Phoenix Contact PST 1,0/ 2-5,75 R32 (1574200)",
@@ -273,18 +221,6 @@ def assembly_parts(variant, spec, parts):
             "tme": "",
             "source": "Phoenix Contact / Digi-Key / Mouser / WAGO",
         })
-        if any(loc.endswith("J2") for loc in locs):
-            items.append({
-                "item": "AUX 20-32 V plug (yellow/white)",
-                "qty": 1,
-                "kind": "electronics",
-                "part": "Phoenix Contact PTS 0,5/ 2-PH-5,75 GY35YE (1574299) or WAGO 243-212",
-                "description": "yellow/grey auxiliary-voltage connector mating the rear PST 1,0/2-5,75 pin strip (main J2; 20-32 V for the internal DALI supply and the AUX core converter)",
-                "mouser": "651-1574299",
-                "digikey": "277-1574299-ND",
-                "tme": "WAGO 243-212",
-                "source": "Phoenix Contact / Digi-Key / Mouser / WAGO",
-            })
 
     # 2. 0.96" 64x128 SSD1312 OLED + mounting tape (when QG-6428TSWCG02 or FPC-05F-14PH20 is on ui)
     if any(p["mpn"] in ("QG-6428TSWCG02", "FPC-05F-14PH20") for _, p in all_parts):
@@ -329,7 +265,6 @@ def assembly_parts(variant, spec, parts):
 
     # 3. Board-to-board cables from spec["boards"]["interconnects"]
     ffc_links = [lk for lk in spec["boards"].get("interconnects", []) if lk.get("type") == "ffc"]
-    cable_links = [lk for lk in spec["boards"].get("interconnects", []) if lk.get("type") == "cable"]
     if ffc_links:
         pairs = ", ".join(f"{lk['from']} {lk.get('refs', {}).get(lk['from'], 'J4')} <-> {lk['to']} {lk.get('refs', {}).get(lk['to'], 'J1')}" for lk in ffc_links)
         items.append({
@@ -344,56 +279,10 @@ def assembly_parts(variant, spec, parts):
             "contact_side": "opposite",
             "source": "Mouser / Digi-Key / TME / LCSC",
         })
-    if cable_links:
-        pairs = ", ".join(f"{lk['from']} {lk.get('refs', {}).get(lk['from'], 'J4')} <-> {lk['to']} {lk.get('refs', {}).get(lk['to'], 'J1')}" for lk in cable_links)
-        items.append({
-            "item": "Main-to-UI cable",
-            "qty": len(cable_links),
-            "kind": "electronics",
-            "part": "JST A10SR10SR30K102A",
-            "description": f"SH 1.0 mm 10-position jumper, 101.6 mm, 1:1 (pin 1 to pin 1); {pairs}",
-            "mouser": "-",
-            "digikey": "455-3667-ND",
-            "tme": "CAB-JST-SH-10P",
-            "source": "Digi-Key / Mouser; any 1:1 JST-SH 10P cable of 80-120 mm works",
-        })
 
-    # 4. DALI supply jumper caps
-    if any(p["ref"] == "JP1" for _, p in all_parts):
-        items.append({
-            "item": "DALI supply jumper caps",
-            "qty": 2,
-            "kind": "electronics",
-            "part": "Wuerth 60900213421 / Sullins SPC02SYAN (LCSC C100114)",
-            "description": "2.54 mm closed jumper cap, 3 A; both on main JP1 = internal DALI supply on",
-            "mouser": "710-60900213421",
-            "digikey": "732-2703-ND (or S9001-ND)",
-            "tme": "MJ-0-6 (LCSC C100114)",
-            "source": "Mouser / Digi-Key / TME / LCSC",
-        })
-
-    # 5. Case screws (when enclosure.screw_tabs or layout_main case.screw_tabs is non-empty) and printed case parts
-    layout_main = yaml.safe_load(
-        (REPO / f"hardware/circuits/variants/{variant}/layout_main.yaml").read_text()
-    )
-    screws = spec.get("enclosure", {}).get("screw_tabs", None)
-    if screws is None:
-        screws = layout_main.get("case", {}).get("screw_tabs", [])
-    if screws:
-        items.append({
-            "item": "Case screws",
-            "qty": len(screws),
-            "kind": "utility",
-            "part": "2.5 x 10 mm thread-forming screw for plastics, pan head (e.g. EJOT PT K25x10 or Wuerth WUEPLAST 2.5x10)",
-            "description": "through the top and bottom walls (the wire sides) into the cover's screw tabs (2.2 mm pilot)",
-            "mouser": "710-97790803111",
-            "digikey": "H742-ND",
-            "tme": "B2.5X10/BN13257",
-            "source": "any",
-        })
-    snap_note = " (snap-fit, no screws)" if not screws else ""
+    # 4. Printed case parts
     items.append({
-        "item": f"Case base{snap_note}",
+        "item": "Case base (snap-fit, no screws)",
         "qty": 1,
         "kind": "printed",
         "part": "enclosure/base.stl",
@@ -404,13 +293,12 @@ def assembly_parts(variant, spec, parts):
         "source": "printed",
     })
     items.append({
-        "item": f"Case cover{snap_note}",
+        "item": "Case cover (snap-fit, no screws)",
         "qty": 1,
         "kind": "printed",
-        "part": "enclosure/cover.stl" + ("" if variant == "v3" else " (or cover_embossed.stl)"),
-        "description": "PETG or ASA, 0.2 mm layers, front face down" + (
-            " (no front text: the left button bump is plain, the right one carries an X)" if variant == "v3"
-            else " (cover.stl plain smooth, cover_embossed.stl 0.6 mm recessed text)"),
+        "part": "enclosure/cover.stl",
+        "description": "PETG or ASA, 0.2 mm layers, front face down"
+                       " (no front text: the left button bump is plain, the right one carries an X)",
         "mouser": "-",
         "digikey": "-",
         "tme": "-",

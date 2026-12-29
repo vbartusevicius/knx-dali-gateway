@@ -28,11 +28,10 @@ def frame(board):
 
 ISOLATED_BOARDS = [b for b in BOARDS if len(frame(b)["domains"]) > 1]
 DOMAIN_OF_CLASS = {"SELV-KNX": "KNX", "KNX-Power": "KNX", "DALI": "DALI",
-                   "DALI-Power": "DALI", "SELV-AUX": "SYS", "SELV-SYS": "SYS",
-                   "AUX-Power": "SYS", "SYS-Power": "SYS"}
+                   "DALI-Power": "DALI", "SELV-SYS": "SYS", "SYS-Power": "SYS"}
 # Minimum spacings from the spec (user 2026-11-11: DALI reinforced 5.5 mm per
-# IEC 60664-1 230 V OVC III PD2; SELV-SYS/AUX | SELV-KNX functional).
-_SHORT = {"SELV-KNX": "KNX", "SELV-AUX": "SYS", "SELV-SYS": "SYS", "DALI": "DALI"}
+# IEC 60664-1 230 V OVC III PD2; SELV-SYS | SELV-KNX functional).
+_SHORT = {"SELV-KNX": "KNX", "SELV-SYS": "SYS", "DALI": "DALI"}
 _ISOLATION = SPEC["boards"]["main"]["isolation"]
 REQUIRED = {tuple(sorted(_SHORT[d] for d in i["between"])): i["creepage_min"] for i in _ISOLATION}
 COPPER = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
@@ -63,7 +62,7 @@ def net_domains(board_name):
 
 
 def collect_copper(board, domains, isolators):
-    shared = {"KNX": [], "DALI": [], "AUX": [], "SYS": []}
+    shared = {"KNX": [], "DALI": [], "SYS": []}
     isolator_pads = []
     for fp in board.Footprints():
         for pad in fp.Pads():
@@ -187,7 +186,6 @@ def test_transformer_cores_do_not_bridge_the_domain_spacing(name):
         assert gap >= REQUIRED[pair], f"{ref}: {gap:.2f} mm from DALI to SYS copper across the core"
 
 
-@pytest.mark.skipif(VARIANT != "v3", reason="only v3 has a bare-core transformer")
 def test_the_flyback_transformer_is_checked_for_its_core():
     assert [ref for ref, _ in exposed_cores(pcbnew.LoadBoard(str(layout_path("main"))))] == ["T1"]
 
