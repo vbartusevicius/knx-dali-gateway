@@ -282,7 +282,7 @@ def assembly_parts(variant, spec, parts):
 
     # 4. Printed case parts
     items.append({
-        "item": "Case base (snap-fit, no screws)",
+        "item": "Case base (hooks and two screws)",
         "qty": 1,
         "kind": "printed",
         "part": "enclosure/base.stl",
@@ -293,7 +293,7 @@ def assembly_parts(variant, spec, parts):
         "source": "printed",
     })
     items.append({
-        "item": "Case cover (snap-fit, no screws)",
+        "item": "Case cover (hooks and two screws)",
         "qty": 1,
         "kind": "printed",
         "part": "enclosure/cover.stl",
@@ -303,5 +303,13 @@ def assembly_parts(variant, spec, parts):
         "digikey": "-",
         "tme": "-",
         "source": "printed",
+    })
+    items.append({
+        "item": "Case cover screws",
+        "qty": 2,
+        "kind": "utility",
+        "part": "M2 x 4 mm pan-head self-tapping screw for plastic",
+        "description": "through the cover's front shoulders into the base; heads end flush. Never longer: the upper one sits over T1",
+        "source": "any",
     })
     return items

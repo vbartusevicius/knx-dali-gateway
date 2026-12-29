@@ -126,7 +126,7 @@ flowchart LR
 | Power | mandatory `24 V` input (`SCT2601` buck); the KNX bus powers only its transceiver |
 | Field / KNX terminals | `Kefa KF127S-5.08-5P` 5-pole screw terminal (`DA2` / `DA1` / `NC` / `0V` / `+24V` (pins 1-5)) · Phoenix `PST 1,0` KNX |
 | Display &amp; link | `0.96"` `64×128` portrait `SSD1312` · 8-pin `0.5 mm` FFC |
-| Case | Side-opening snap-fit clamshell |
+| Case | Side-opening clamshell, three hooks and two `M2 × 4` screws |
 | Release package | [`hardware/releases/v3/`](hardware/releases/v3/README.md) |
 
 <details>
@@ -159,7 +159,8 @@ Reference docs: [Design facts &amp; pin table](hardware/docs/variants.md) · [Re
 
 1. Lay the OLED face down in the cover recess, fold its flex tail through the UI board's top notch and solder to `J2`, place the `4 mm` foam pad on `ui`, and snap `ui` in.
 2. Slide `main` into `base` from the open left side so the KNX pins enter the right-side pocket and `J3` seats in the top opening.
-3. Connect the 8-pin FFC between `main J4` and `ui J1`, then close the cover until all four side snaps lock.
+3. Connect the 8-pin FFC between `main J4` and `ui J1`, then hook the cover's three tabs into the slots along the base's open left edge and swing it shut without pinching the FFC.
+4. Fit the two `M2 × 4` self-tapping screws from the front, by hand and only until snug. Do not use longer ones: the upper screw sits over the transformer `T1`, which touches the DALI side.
 
 </details>
 

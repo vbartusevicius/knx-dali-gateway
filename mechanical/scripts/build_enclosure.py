@@ -14,7 +14,8 @@ cover  left side wall with ribs behind the main board, shoulder plates and the
        four standoffs.
 
 Assembly: slide the main board into the base, plug the UI cable, snap the UI
-board into the cover, click the cover onto the base's six snap keepers.
+board into the cover, hook the cover's three tabs into the base's floor,
+swing it shut and fit its two M2 x 4 screws from the front.
 Coordinates: x centred, y up from the bottom, z from the rail's front face.
 """
 
@@ -74,7 +75,7 @@ BUTTON_HOLE = 2.6
 SCREW_HOLE = 4.0   # a 3.0 mm screwdriver or wire, plus the terminal's height tolerance
 LIP = {"thickness": 1.2, "depth": 2.0}
 SNAP = {"overlap": 0.5, "width": 6.0, "slot": 0.5, "hook_height": 1.8, "free_end_below_board": 1.8,
-        "y": (FRONT_Y_START + 12, FRONT_Y_END - 12)}
+        "y": (FRONT_Y_START + 18, FRONT_Y_END - 12)}
 
 BOARD_EDGE_CLEARANCE = 0.2
 RIB = {"half_y": 0.4, "half_z": 1.5, "gap": 0.1}
@@ -85,8 +86,10 @@ RIB = {"half_y": 0.4, "half_z": 1.5, "gap": 0.1}
 # contrast that survives, by eye and by touch.
 BUTTON_MARK = {"SW1": "dot", "SW2": "cross"}
 BUTTON_CROSS = {"bar": 0.5, "depth": 0.35}
-BUTTON_TAB = {"pad": 2.6, "arm": 2.0, "root_x": 0.9, "slot": 0.45, "thickness": 0.7, "nub": 1.4,
-              "nub_gap": 0.1, "boss": 2.0, "boss_height": 0.6, "boss_round": 0.25}
+BUTTON_TAB = {"pad": 2.6, "arm": 2.6, "recess": 0.9, "pad_inward": 1.1, "slot": 0.45, "thickness": 0.55, "nub": 1.6,
+              "nub_inward": 1.6,  # pressing swings the nub 0.8 mm outwards; it must still cover the switch
+              "nub_gap": 0.2,  # the switch may be 0.15 mm higher; a held button is a factory reset
+              "boss": 2.0, "boss_height": 0.6, "boss_round": 0.2}
 
 RAIL = {"centre": HIDDEN_H / 2, "slot": 35.4, "lip": 1.0, "clearance": 0.1}
 BACK_DEPTH = 5.0
@@ -177,42 +180,55 @@ def latch_parts():
     return pocket, latch.cut(hole)
 
 
-SIDE_SNAPS = {"right_y": (16.8, 63.3), "left_z": ((15.0, 21.0), (33.0, 39.0)), "half": 1.4}
+FIT_CLEAR = 0.2   # per side, between the two printed parts
+HINGE = {"ys": ((16.0, 23.0), (38.0, 45.0), (62.0, 69.0)), "x": (-7.2, -6.0), "foot": 1.6, "depth": 0.8, "pocket": 1.0}
+# M2 x 4 pan head, self-tapping, head flush with the shoulder. The upper one sits over T1, whose core may carry DALI
+# potential: its pilot hole must stay closed at the bottom, and a longer screw must not fit.
+COVER_SCREW = {"at": ((4.9, 15.5), (3.1, 65.4)), "pilot": 1.7, "clearance": 2.3, "head": 4.2, "pad": 1.2, "length": 4.0,
+               "half": 2.2, "spare": 0.2}
 
 
-def shoulder_snap_bodies():
-    """The base is open on the left side (-x) so the vertical main board
-    slides in from the left; the cover carries the left side wall and clicks
-    onto the base with six snap hooks: two on the right side wall (clear of
-    the plug block and the DALI terminal) and two pairs on the left edge
-    of the top and bottom walls, so the cover cannot pivot about one edge."""
-    bodies = []
-    half = SIDE_SNAPS["half"]
-    for y_c in SIDE_SNAPS["right_y"]:
-        tongue = box(INNER_W / 2 - 1.1, INNER_W / 2, y_c - half, y_c + half, 39.2, BASE_TOP_Z + 0.4)
-        barb = box(INNER_W / 2 - 1.1, INNER_W / 2 + 0.5, y_c - half, y_c + half, 39.2, 40.4)
-        bodies.append(tongue.union(barb))
-    for y_wall, d in ((WALL, 1), (HIDDEN_H - WALL, -1)):
-        y0, y1 = sorted((y_wall, y_wall + d * 1.1))
-        yb0, yb1 = sorted((y_wall - d * 0.5, y_wall + d * 1.1))
-        for z0, z1 in SIDE_SNAPS["left_z"]:
-            tongue = box(-WIDTH / 2, -INNER_W / 2 + 1.2, y0, y1, z0, z1)
-            barb = box(-INNER_W / 2, -INNER_W / 2 + 1.2, yb0, yb1, z0, z1)
-            bodies.append(tongue.union(barb))
-    return bodies
+def hinge_tab_bodies():
+    """Tabs on the rail-side edge of the cover's left wall that drop into pockets in the base's floor behind its left
+    edge, so nothing pushed into a terminal can force the wall off. The cover swings about that edge, which lifts the
+    tabs out."""
+    x0, x1 = HINGE["x"]
+    z_wall = WALL + FIT_CLEAR
+    return [box(-INNER_W / 2 - 0.01, x1, y0, y1, z_wall, z_wall + HINGE["foot"])
+            .union(box(x0, x1, y0, y1, WALL - HINGE["depth"], z_wall + 0.01)) for y0, y1 in HINGE["ys"]]
 
 
-def shoulder_snap_keepers():
-    """Matching keeper recesses in the base: right side wall and the left
-    rims of the top and bottom walls."""
-    half = SIDE_SNAPS["half"] + 0.2
-    keepers = [box(INNER_W / 2 - 0.1, INNER_W / 2 + 0.6, y_c - half, y_c + half, 39.0, 40.6)
-               for y_c in SIDE_SNAPS["right_y"]]
-    for z0, z1 in SIDE_SNAPS["left_z"]:
-        keepers += [box(-INNER_W / 2 - 0.1, -INNER_W / 2 + 1.3, WALL - 0.6, WALL + 0.1, z0 - 0.2, z1 + 0.2),
-                    box(-INNER_W / 2 - 0.1, -INNER_W / 2 + 1.3, HIDDEN_H - WALL - 0.1, HIDDEN_H - WALL + 0.6,
-                        z0 - 0.2, z1 + 0.2)]
-    return keepers
+def hinge_pockets():
+    x0, x1 = HINGE["x"]
+    return [box(x0 - FIT_CLEAR, x1 + 0.3, y0 - PART_AIR, y1 + PART_AIR, WALL - HINGE["pocket"], WALL + 1)
+            for y0, y1 in HINGE["ys"]]
+
+
+def cover_screw_bosses():
+    """Bosses under the cover's shoulders. The lower one is a block on the right wall, sloped below to print without
+    supports. The upper one reaches its screw from below the J3 screwdriver holes, which cross the corner beside it."""
+    c = COVER_SCREW
+    top, wall = BASE_TOP_Z - c["pad"], INNER_W / 2 + 0.01
+    (x, y), _ = c["at"]
+    left, low = x - 2.0, top - c["length"]
+    profile = cq.Workplane("XZ").polyline([(left, top), (wall, top), (wall, low - (wall - left)), (left, low)]).close()
+    lower = profile.extrude(2 * c["half"]).translate((0, y + c["half"], 0))
+    z0 = max(b["z1"] for b in part_boxes("body") if b["ref"] == "T1") + PART_AIR
+    upper = box(-1.0, wall, 57.5, 62.3, z0, top).union(box(-1.0, 5.4, 62.2, 67.8, z0, top))
+    pilots = [cylinder(px, py, top - (c["length"] - c["pad"]) - c["spare"], top + 1, c["pilot"]) for px, py in c["at"]]
+    return [boss.cut(pilot) for boss, pilot in zip((lower, upper), pilots)]
+
+
+def cover_screw_pads():
+    c = COVER_SCREW
+    return [box(x - c["half"], x + c["half"], y - c["half"], y + c["half"], BASE_TOP_Z - c["pad"], BASE_TOP_Z + 0.01)
+            for x, y in c["at"]]
+
+
+def cover_screw_holes():
+    c = COVER_SCREW
+    return [cylinder(x, y, BASE_TOP_Z - c["pad"] - 1, BASE_TOP_Z + 2, c["clearance"])
+            .union(cylinder(x, y, BASE_TOP_Z, BASE_TOP_Z + 2, c["head"])) for x, y in c["at"]]
 
 
 PLUG_CLEARANCE = 0.3
@@ -318,7 +334,7 @@ def rib_bodies():
 def back_part_reliefs():
     """Channels in the cover's left wall over back-side parts of the vertical
     main board that reach closer than PART_AIR to the wall; open towards the
-    front because the cover slides on along -z."""
+    front."""
     wall_in = -INNER_W / 2
     reliefs = []
     for b in part_boxes():
@@ -365,16 +381,47 @@ def button_top_z(ref):
     return UI_BOARD_TOP_Z + components("ui")[ref]["height"]
 
 
+def button_lever_root(hole):
+    """x where the lever stops bending: the end of the recess behind the front skin, inside the side wall."""
+    return math.copysign(INNER_W / 2 + BUTTON_TAB["recess"], hole["x"])
+
+
+def button_pad_x(hole):
+    """The finger pad sits nearer the middle than its switch, for a longer lever."""
+    return hole["x"] - math.copysign(BUTTON_TAB["pad_inward"], hole["x"])
+
+
 def button_tab_outline(hole, grow=0.0):
-    """Front outline of a C-shaped button tab (or of its slot with grow =
-    slot): a round pad over the button and an arm towards the middle of the
-    front face, where both tabs root on one bridge. The left tab reads as a C,
-    the right one as a mirrored C. Returns (pad circle (x, y, d), arm box
-    (x0, x1, y0, y1))."""
+    """Front outline of a button's spring lever (or of its slot with grow = slot): a round pad (x, y, d) and an arm
+    (x0, x1, y0, y1) that runs over the switch to the inner face of the side wall."""
     t = BUTTON_TAB
-    root = math.copysign(t["root_x"], hole["x"])
-    return ((hole["x"], hole["y"], t["pad"] + 2 * grow),
-            (*sorted((hole["x"], root)), hole["y"] - t["arm"] / 2 - grow, hole["y"] + t["arm"] / 2 + grow))
+    x, y = button_pad_x(hole), hole["y"]
+    return ((x, y, t["pad"] + 2 * grow),
+            (*sorted((x, math.copysign(INNER_W / 2, hole["x"]))), y - t["arm"] / 2 - grow, y + t["arm"] / 2 + grow))
+
+
+def button_lever(hole, grow, z0, z1):
+    (cx, cy, d), (x0, x1, y0, y1) = button_tab_outline(hole, grow)
+    return cylinder(cx, cy, z0, z1, d).union(box(x0, x1, y0, y1, z0, z1))
+
+
+def button_nub(hole, grow, z0, z1):
+    half = BUTTON_TAB["nub"] / 2 + grow
+    inner = hole["x"] - math.copysign(BUTTON_TAB["nub_inward"] + grow, hole["x"])
+    return box(*sorted((inner, hole["x"] + math.copysign(half, hole["x"]))), hole["y"] - half, hole["y"] + half, z0, z1)
+
+
+def button_lever_cuts(hole):
+    """Slot around the lever, the space behind it, and a recess that lets the skin beside the lever bend with it. The
+    recess makes the lever longer without a slot showing in the side wall."""
+    t = BUTTON_TAB
+    tab_back = TOTAL_D - t["thickness"]
+    z0, z1 = FRONT_INNER_Z - 1, TOTAL_D + 1
+    slot = button_lever(hole, t["slot"], z0, z1).cut(button_lever(hole, 0.0, z0, z1))
+    half = t["arm"] / 2 + t["slot"]
+    recess = box(*sorted((math.copysign(INNER_W / 2 - 0.01, hole["x"]), button_lever_root(hole))),
+                 hole["y"] - half, hole["y"] + half, tab_back - MIN_PRINT_GAP, tab_back)
+    return [slot, button_lever(hole, 0.0, z0, tab_back), recess]
 
 
 def button_cross(x, y, top_z):
@@ -390,26 +437,36 @@ def button_cross(x, y, top_z):
 
 def button_tab(ref, hole):
     """Spring tab in the front wall over a button that does not reach the
-    front face: the C-shaped slot frees a pad and arm, both thinned to
-    BUTTON_TAB thickness, so the pad flexes on the arm rooted at the middle
-    bridge; a rounded bump on the front takes the finger and a plunger behind
-    the pad ends just above the actuator. Returns (cuts, bodies)."""
+    front face: the slot frees a pad and its arm, both thinned to BUTTON_TAB
+    thickness; a rounded bump on the pad takes the finger and a plunger over
+    the switch ends just above the actuator. Returns (cuts, bodies)."""
     t = BUTTON_TAB
-
-    def solid(grow, z0, z1):
-        (cx, cy, d), (x0, x1, y0, y1) = button_tab_outline(hole, grow)
-        return cylinder(cx, cy, z0, z1, d).union(box(x0, x1, y0, y1, z0, z1))
-
-    through = (FRONT_INNER_Z - 1, TOTAL_D + 1)
     tab_back = TOTAL_D - t["thickness"]
-    slot = solid(t["slot"], *through).cut(solid(0.0, *through))
-    thin = solid(0.0, FRONT_INNER_Z - 1, tab_back)
-    bump = cylinder(hole["x"], hole["y"], TOTAL_D - 0.01, TOTAL_D + t["boss_height"], t["boss"]) \
+    pad_x = button_pad_x(hole)
+    bump = cylinder(pad_x, hole["y"], TOTAL_D - 0.01, TOTAL_D + t["boss_height"], t["boss"]) \
         .faces(">Z").edges().fillet(t["boss_round"])
     if BUTTON_MARK[ref] == "cross":
-        bump = bump.cut(button_cross(hole["x"], hole["y"], TOTAL_D + t["boss_height"]))
-    plunger = cylinder(hole["x"], hole["y"], button_top_z(ref) + t["nub_gap"], tab_back + 0.01, t["nub"])
-    return [slot, thin], [plunger, bump]
+        bump = bump.cut(button_cross(pad_x, hole["y"], TOTAL_D + t["boss_height"]))
+    plunger = button_nub(hole, 0.0, button_top_z(ref) + t["nub_gap"], tab_back + 0.01)
+    return button_lever_cuts(hole), [plunger, bump]
+
+
+FILLER_BEVEL = (3.0, 0.6)   # x, z: the bar's inner front edge rises by this much while the cover swings shut
+
+
+def slot_filler_bodies():
+    """Bars on the cover's left wall that close each terminal slot beside the terminal. The slot is open to the left
+    because the terminal sits in the end wall and the populated board slides in along +x."""
+    board_top = board_slab("main")["y1"]
+    bodies = []
+    for s in wire_entries():
+        y0, y1 = board_top + BOARD_EDGE_CLEARANCE, HIDDEN_H
+        z0, z1, x1 = s["z0"] + FIT_CLEAR, s["z1"] - FIT_CLEAR, s["x0"] - FIT_CLEAR
+        run, drop = FILLER_BEVEL
+        bevel = cq.Workplane("XZ").polyline([(x1 - run, z1), (x1 + 1, z1 - drop * (run + 1) / run), (x1 + 1, z1)]).close()
+        bar = box(-WIDTH / 2, x1, y0, y1, z0, z1).cut(bevel.extrude(y1 - y0 + 2).translate((0, y1 + 1, 0)))
+        bodies.append(bar.union(box(-WIDTH / 2, -INNER_W / 2, HIDDEN_H - WALL - 0.5, y0 + 0.01, z0, z1)))
+    return bodies
 
 
 def field_bore(axis):
@@ -432,7 +489,7 @@ def build_base():
     pocket, latch = latch_parts()
     base = base.cut(pocket).union(latch)
     for slot in wire_entries():
-        base = base.cut(box(slot["x0"], slot["x1"], HIDDEN_H - WALL - 1, HIDDEN_H + 1, slot["z0"], slot["z1"]))
+        base = base.cut(box(-WIDTH / 2 - 1, slot["x1"], HIDDEN_H - WALL - 1, HIDDEN_H + 1, slot["z0"], slot["z1"]))
     # J1 (KNX red/black): pins point +x, wire entries face down (-y); the
     # plug sits on its PST strip in a pocket open to the right side and
     # the bottom (plug_block). The left side is open so main slides in
@@ -442,18 +499,17 @@ def build_base():
     base = base.union(plug_block())
     for opening in plug_openings():
         base = base.cut(opening)
-    # Flat-screwdriver pry recesses at the left-side top/bottom snap seams
-    base = base.cut(box(-INNER_W / 2 - 0.1, -INNER_W / 2 + 1.4, -0.1, 0.8, 16.5, 19.5))
-    base = base.cut(box(-INNER_W / 2 - 0.1, -INNER_W / 2 + 1.4, HIDDEN_H - 0.8, HIDDEN_H + 0.1, 16.5, 19.5))
     # Three passive convection micro-louvers on top and bottom walls
     for vx in (-2.2, 0.0, 2.2):
         base = base.cut(box(vx - 0.45, vx + 0.45, -0.1, WALL + 0.1, 7.5, 12.5))
         base = base.cut(box(vx - 0.45, vx + 0.45, HIDDEN_H - WALL - 0.1, HIDDEN_H + 0.1, 7.5, 12.5))
+    for boss in cover_screw_bosses():
+        base = base.union(boss)
     for axis in field_axes("screw") + field_axes("wire"):
         base = base.cut(field_bore(axis))
     for body in post_bodies():
         base = base.union(walls_clip(body))
-    for cut in shoulder_snap_keepers() + board_edge_reliefs() + front_part_reliefs():
+    for cut in hinge_pockets() + board_edge_reliefs() + front_part_reliefs():
         base = base.cut(cut)
     for cut in side_legend_cuts():
         base = base.cut(cut)
@@ -474,9 +530,8 @@ def standoff_bodies():
     z1 = FRONT_INNER_Z + STACK.pocket_depth + 0.1
     bodies = [box(p["x"] - p["w"] / 2, p["x"] + p["w"] / 2, p["y"] - p["h"] / 2, p["y"] + p["h"] / 2,
                   UI_BOARD_TOP_Z, z1) for p in standoffs()]
-    # Locating ledges just below the OLED panel's bottom edge (enc y 31.75)
-    for sx in (-5.8, 5.8):
-        bodies.append(box(sx - 1.1, sx + 1.1, 30.85, 31.65, FRONT_INNER_Z - 1.5, z1))
+    # Locating ledge just below the OLED panel's bottom edge (enc y 31.75), between the button levers
+    bodies.append(box(-1.4, 1.4, 30.85, 31.65, FRONT_INNER_Z - 1.5, z1))
     return bodies
 
 
@@ -517,15 +572,13 @@ def snap_bodies():
 
 
 LIP_BOND = {"over_wall": 0.6, "height": 1.2}
-SNAP_FREE = 0.6
 
 
 def lip_bodies():
     """Locating lip on the inside of the base's right side wall. It hangs
     0.15 mm inside the base wall, so a LIP_BOND bridge on top ties it into the
     cover's side wall along its whole length. It is interrupted where a part
-    passes, around the side snap tongues (so those stay free to flex) and over
-    the plug block."""
+    passes, at the screw bosses, at the board's posts and over the plug block."""
     x_out = INNER_W / 2 - 0.15
     z0 = BASE_TOP_Z - LIP["depth"]
     top = BASE_TOP_Z + LIP_BOND["height"]
@@ -537,8 +590,9 @@ def lip_bodies():
     notches = [box(b["x0"] - PART_AIR, b["x1"] + PART_AIR, b["y0"] - PART_AIR, b["y1"] + PART_AIR, z0 - 1, top + 1)
                 for b in part_boxes("body")
                 if b["board"] == "main" and b["z1"] > z0 and (b["x1"] > reach or b["x0"] < -reach)]
-    free = SIDE_SNAPS["half"] + SNAP_FREE
-    notches += [box(-WIDTH / 2, WIDTH / 2, y - free, y + free, z0 - 1, top + 1) for y in SIDE_SNAPS["right_y"]]
+    for blocker in cover_screw_bosses() + [post for post in post_bodies() if post.val().BoundingBox().zmax > z0]:
+        b = blocker.val().BoundingBox()
+        notches.append(box(-WIDTH / 2, WIDTH / 2, b.ymin - PART_AIR, b.ymax + PART_AIR, z0 - 1, BASE_TOP_Z))
     bb = plug_block().val().BoundingBox()
     notches.append(box(-WIDTH / 2, WIDTH / 2, -1, bb.ymax + PART_AIR, z0 - 1, top + 1))
     for notch in notches:
@@ -563,12 +617,14 @@ def build_cover():
     cover = cover.union(box(-WIDTH / 2, -INNER_W / 2, WALL - 0.01, HIDDEN_H - WALL + 0.01, WALL, BASE_TOP_Z + 0.01))
     for relief in back_part_reliefs() + terminal_reliefs() + protrusion_part_reliefs():
         cover = cover.cut(relief)
-    for body in lip_bodies() + standoff_bodies() + shoulder_snap_bodies() + baffle_bodies() + rib_bodies():
+    for body in lip_bodies() + standoff_bodies() + hinge_tab_bodies() + cover_screw_pads() + slot_filler_bodies() + baffle_bodies() + rib_bodies():
         cover = cover.union(body)
     for slot, tongue in snap_geometry():
         cover = cover.cut(slot).union(tongue)
     for axis in field_axes("screw"):
         cover = cover.cut(field_bore(axis))
+    for hole in cover_screw_holes():
+        cover = cover.cut(hole)
     front = (FRONT_INNER_Z - 1, TOTAL_D + 1)
     for w in led_windows():
         cover = cover.cut(cylinder(w["x"], w["y"], FRONT_INNER_Z - 1, TOTAL_D - STACK.led_skin_mm, LED_WINDOW))

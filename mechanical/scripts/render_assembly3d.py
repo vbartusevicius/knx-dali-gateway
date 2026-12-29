@@ -74,7 +74,7 @@ def fitted_parts():
 
 
 def support_solids():
-    bodies = be.shoulder_snap_bodies() + be.standoff_bodies() + be.snap_bodies() + be.baffle_bodies()
+    bodies = be.hinge_tab_bodies() + be.cover_screw_pads() + be.standoff_bodies() + be.snap_bodies() + be.baffle_bodies()
     return [(b, SUPPORT, 1.0) for b in bodies]
 
 

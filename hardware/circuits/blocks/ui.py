@@ -70,7 +70,7 @@ def status_leds(gnd, v5, led_data, led=LED_RGB):
             d["DOUT"] += data
 
 
-# Omron B3U-1000P (1.6 mm): pressed through a C-shaped spring tab in the cover front with a plunger
+# Omron B3U-1000P (1.6 mm): pressed through a spring lever in the cover front with a plunger
 BUTTON_B3U = {"footprint": "Button_Switch_SMD:SW_SPST_B3U-1000P", "mpn": "B3U-1000P",
               "mfr": "Omron", "lcsc": "C231329"}
 

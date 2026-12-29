@@ -12,7 +12,7 @@ the git history (`38a1903`).
 | Field terminal | Cixi Kefa `KF127S-5.08-5P` (`C2974927`) 5-pole 5.08 mm vertical THT screw terminal (300 V / 12 A; pin 1 `DA2`, 2 `DA1`, 3 `NC` barrier gap, 4 `0V`, 5 `+24V`; top wire entry, right-wall M2.5 screw holes) |
 | KNX terminal | one Phoenix `PST 1,0` pin strip on `main` (red/black, right-side pocket) |
 | Display | `QG-6428TSWCG02`, flex `NFP1312-34A` or `NFP1312-15AY`: 0.96" `64×128` portrait `SSD1312` (`14 × 28 mm`, 14-pin 0.62 mm solder FPC), same as esp-measurement-platform |
-| Case | side-opening clamshell with 6 side snap-clicks + UI snaps |
+| Case | side-opening clamshell, 3 hooks on the left and 2 `M2 × 4` screws from the front, UI snaps |
 
 ## Unified XIAO ESP32-C6 Pin Map
 
@@ -70,4 +70,4 @@ X-grooved (RESET).
 
 - **PCB surface finish & stackup (`v3`):** **4-layer `1.2 mm` FR-4**, **Lead-Free HASL (`HASL-LF`)** (`ENIG` optional; `1.2 mm` thickness is mandatory for the 1-DIN enclosure card guides).
 - **Conformal coating:** None required (dry indoor electrical distribution cabinet).
-- **3D-printed enclosure (`enclosure/`):** **Indoor `PETG`** (own FDM or Craftcloud EU) or **MJF/SLS `PA12`** (`JLC3DP` / Craftcloud EU; `0.15 mm` precision matches the `v3` side snap-clicks). For commercial CE/LVD volume in distribution cabinets, use **UL94 V-0 `PC-FR` or `PA12-FR`**.
+- **3D-printed enclosure (`enclosure/`):** **Indoor `PETG`** (own FDM or Craftcloud EU) or **MJF/SLS `PA12`** (`JLC3DP` / Craftcloud EU; `0.15 mm` precision suits the `v3` hooks and button levers). For commercial CE/LVD volume in distribution cabinets, use **UL94 V-0 `PC-FR` or `PA12-FR`**.

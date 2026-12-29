@@ -63,21 +63,6 @@ def test_cover_lips_are_bonded_to_the_side_wall_along_their_length(solids):
     assert not loose, f"lip not tied into the wall at y = {loose[:6]}"
 
 
-def test_side_snap_tongues_are_free_to_flex(solids):
-    _, cover = solids
-    half = be.SIDE_SNAPS["half"]
-    for y in be.SIDE_SNAPS["right_y"]:
-        for side in (-1, 1):
-            for z in (39.6, 41.0, ef.BASE_TOP_Z - 0.2):
-                assert not inside(cover, be.INNER_W / 2 - 0.5, y + side * (half + 0.3), z), (y, z)
-
-
-def test_cover_clicks_on_at_both_ends_of_both_sides():
-    assert len(be.SIDE_SNAPS["right_y"]) >= 2 and len(be.SIDE_SNAPS["left_z"]) >= 2
-    right = sorted(be.SIDE_SNAPS["right_y"])
-    assert right[0] < ef.HIDDEN_H / 3 and right[-1] > 2 * ef.HIDDEN_H / 3
-
-
 PLUG_REFS = sorted(ref for _, ref in ef.PLUG_REFS)
 
 

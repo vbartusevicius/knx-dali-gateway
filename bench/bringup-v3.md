@@ -52,4 +52,4 @@ Log every capture (oscilloscope CSV/PNG, ETS log, serial trace) under `bench/res
    - Assign physical address via right-button `RESET` 5 s hold (KNX programming mode), execute full Application Download over TP bus, verify Group Object switching/dimming/DT8 status feedback.
    - Test ETS online-button JavaScript API (`DaliGateway.script.js`) — confirm API names work in real ETS (currently unverified).
 2. **UI & Enclosure Fit:**
-   - Verify OLED rotation, 3x `WS2812B` colors, left/right `B3U-1000P` ADC ladder button taps/holds through printed spring tabs, and `1-DIN` neighbor rail fit + thermal soak (`Q1`, `U5`, `T1`, `NCN5130` < `75 °C` closed case at `25 °C` ambient).
+   - Verify OLED rotation, 3x `WS2812B` colors, left/right `B3U-1000P` ADC ladder button taps/holds through the printed spring levers (they click and spring back), the cover hooks and its two `M2 × 4` screws, and `1-DIN` neighbor rail fit + thermal soak (`Q1`, `U5`, `T1`, `NCN5130` < `75 °C` closed case at `25 °C` ambient).

@@ -125,7 +125,7 @@
   tme: 05-08-D-0050-A (LCSC C5242661 / alt C42416274)
   contact_side: opposite
   source: Mouser / Digi-Key / TME / LCSC
-- item: Case base (snap-fit, no screws)
+- item: Case base (hooks and two screws)
   qty: 1
   kind: printed
   part: enclosure/base.stl
@@ -134,7 +134,7 @@
   digikey: '-'
   tme: '-'
   source: printed
-- item: Case cover (snap-fit, no screws)
+- item: Case cover (hooks and two screws)
   qty: 1
   kind: printed
   part: enclosure/cover.stl
@@ -144,3 +144,10 @@
   digikey: '-'
   tme: '-'
   source: printed
+- item: Case cover screws
+  qty: 2
+  kind: utility
+  part: M2 x 4 mm pan-head self-tapping screw for plastic
+  description: 'through the cover''s front shoulders into the base; heads end flush.
+    Never longer: the upper one sits over T1'
+  source: any

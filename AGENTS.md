@@ -163,7 +163,7 @@ GitHub Releases are packaged solely by `scripts/package_release.py` (used by `.g
 
 ## Mechanical rules (`mechanical/`)
 
-- Enclosures are built from the board exports (`components_<board>.json`, STEP) and checked with exact solids: `test_fit.py`, `test_enclosure_solids.py`, `test_board_stack.py`, `test_print_rules.py`, `test_front_legend.py`. Do not weaken them; heights come from `hardware/product/package_heights.yaml`.
+- Enclosures are built from the board exports (`components_<board>.json`, STEP) and checked with exact solids: `test_fit.py`, `test_enclosure_solids.py`, `test_board_stack.py`, `test_print_rules.py`, `test_front_legend.py`, and `test_assembly_path.py` for every step of putting the case together. Do not weaken them; heights come from `hardware/product/package_heights.yaml`.
 - Print rules learnt from the first printed case: gaps ≥ `MIN_PRINT_GAP` (0.6 mm), latch strain ≤ 2.5 %, legend letters ≥ 3 mm and 0.6 mm deep, every printed part one solid, air between parts and case per spec `checks.component_to_cover_min_gap`.
 - Fastening never requires PCB changes. v3 has no front text; v3 connector names are engraved on the base's right side.
 - Board views and fit drawings are SVG only; 3D renders come from `render_assembly3d.py`.
