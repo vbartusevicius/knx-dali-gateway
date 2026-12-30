@@ -1,7 +1,7 @@
 # KNX-DALI gateway hardware v3 (1 DIN, two boards)
 
 **Revision D — post-audit fix (2026-12-27).** Single mandatory 24 V field
-input on a 5-pole screw terminal, LM5180NGUR PSR flyback + Coilcraft
+input on a 2-pole screw terminal, LM5180NGUR PSR flyback + Coilcraft
 TA7788-ALD reinforced transformer generating the isolated ~17 V DALI
 supply, SCT2601 5 V buck, ISO7721DR (functional) UART isolation, TLP383
 SAVEB optocoupler. Second independent audit **GO for 5 EVT boards
@@ -35,7 +35,7 @@ either board no longer matches this release.
 | Board | Size | Layers | Thickness | Position in the case | Folder |
 |---|---|---|---|---|---|
 | **Breakaway Panel (`panel`)** | **71.6 x 92.0 mm** | **4** | **1.2 mm** | **Combined `main` + `ui` on one PCB with mouse-bite breakaway tabs (1 PCB + 1 PCBA order)** | **`panel/`** |
-| Main (`main`) | 39.8 x 78.0 mm | 4 | 1.2 mm | vertical along the left side wall (two-sided): tall parts on the front (+x: KNX pin strip, 5-pole field terminal, 470 uF cap, 220 uH inductor, XIAO on 5 mm sockets with 5 V buck underneath, LM5180 + TA7788 flyback, DALI bridge/pass transistor/optocouplers, UI FFC), low SMD parts on the back (-x: NCN5130 + crystal + passives, DALI TX/RX passives & transistors) | `main/` |
+| Main (`main`) | 39.8 x 78.0 mm | 4 | 1.2 mm | vertical along the left side wall (two-sided): tall parts on the front (+x: KNX pin strip, 2-pole field terminals, 470 uF cap, 220 uH inductor, XIAO on 5 mm sockets with 5 V buck underneath, LM5180 + TA7788 flyback, DALI bridge/pass transistor/optocouplers, UI FFC), low SMD parts on the back (-x: NCN5130 + crystal + passives, DALI TX/RX passives & transistors) | `main/` |
 | UI (`ui`) | 13.8 x 40.5 mm | 4 | 1.2 mm | snapped into the cover protrusion: 0.96" 64x128 portrait SSD1312 OLED (QG-6428TSWCG02 / JLX12864OLED-S096W / NFP1312-15AY, 14.0 x 28.0 mm) soldered to the 14-pad 0.62 mm pitch hotbar on the back, two Omron B3U-1000P buttons, three RGB LEDs, 8-pin FFC to main | `ui/` |
 
 A single 8-pin 0.5 mm **opposite-side-contact** FFC cable connects
@@ -77,7 +77,7 @@ cable maps pin 1 to pin 1.
   `651-1574200`, Digi-Key `277-1574200CT-ND`) — hand-soldered THT; the
   KNX plug (Phoenix `PTS 1574300`, DK `277-1574300-ND`, or WAGO
   `243-211`) seats on it.
-- `J3` **Cixi Kefa KF127S-5.08-5P** (LCSC `C2974927`) — hand-soldered
+- `J2`, `J3` **Degson DG127-5.08-02P-14-02A(H)** (LCSC `C691860`, two per device) — hand-soldered
   THT; trim leads to `<= 1.5 mm`. **Pin order seen from the front:
   `+24V, GND, -(NC), DA1, DA2`** (pad 5 = +24V, pad 1 = DA2).
 - `U12` **Seeed XIAO ESP32C6 Pre-Soldered** (SKU `102010636`) plugs into
@@ -88,7 +88,7 @@ cable maps pin 1 to pin 1.
 
 The internal supply is **limited to ~160–185 mA** into a hard short
 (`166 mA` nominal: ATL431 2 x 2.5 V / 30 Ohm, LM5180 hiccup above that).
-The rated `160 mA` need `20.4 V` or more at `J3` (24 V - 15 %)
+The rated `160 mA` need `20.4 V` or more at `J2` (24 V - 15 %)
 (`test_flyback_tolerances.py`). Never parallel it with another DALI supply. The firmware looks for an
 external supply only at start-up, so switch the gateway off before you
 connect one; it cannot feed back into the board
@@ -97,7 +97,7 @@ connect one; it cannot feed back into the board
 ## First power-up sequence (bench)
 
 1. Current-limit the bench PSU to **`0.5 A` at `24 V`**; connect ONLY
-   `J3` (+24V/0V). Nothing else connected — no KNX, no DALI, no USB, no
+   `J2` (+24V/0V). Nothing else connected — no KNX, no DALI, no USB, no
    FFC yet.
 2. Check rails: `+5V` present, `+3V3` present, **DALI supply OFF**
    (`VISO ≈ 0 V`, `DALI_EN` low with unprogrammed MCU).
@@ -116,7 +116,8 @@ The panel is sold with flex `NFP1312-15AY` or `NFP1312-34A`. Photos of both show
 14 pads in the same direction, pad 6 unconnected and pad 7 on the ground copper,
 but the maker's drawing of `NFP1312-34A` is not available. Before soldering the
 first panel, set a multimeter to diode test, put the red probe on pad 7 (GND) and
-the black probe on pads 8, 9, 10 and 11 in turn: each should read about 0.4-0.8 V.
+the black probe on pads 8, 9, 10 and 11 in turn (display face up, tail
+pointing up: pad 1 is the rightmost; never count again from the other end): each should read about 0.4-0.8 V.
 Pad 6 should read open. If not, do not solder it: a different or mirrored
 order swaps `+3V3` and GND. One `NFP1312-34A` panel passed this test on 2026-12-29.
 

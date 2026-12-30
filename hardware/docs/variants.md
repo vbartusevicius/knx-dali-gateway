@@ -6,13 +6,13 @@ the git history (`38a1903`).
 | Topic | Fact |
 |---|---|
 | Boards | `main` two-sided vertical, `ui` single-sided `F.Cu` SMT + `B.Cu` hotbar `J2` |
-| Power | mandatory `24 V` input on `J3`; the KNX bus powers only the `NCN5130`, behind an isolator |
+| Power | mandatory `24 V` input on `J2`; the KNX bus powers only the `NCN5130`, behind an isolator |
 | DALI supply | **LM5180 PSR flyback** (Coilcraft `TA7788-ALD`, reinforced, 8 mm creepage, ~17 V) with a hardware current limiter: **max 160 mA for DALI gear and input devices** (64 gear × 2 mA is 128 mA; the limiter window is 163–185 mA) |
 | Main-to-UI link | 8-pin 0.5 mm opposite-side-contact FFC (`50 mm`, `C5242661` / alt `C42416274`) through a `1.6 × 6.0 mm` UI slot |
-| Field terminal | Cixi Kefa `KF127S-5.08-5P` (`C2974927`) 5-pole 5.08 mm vertical THT screw terminal (300 V / 12 A; pin 1 `DA2`, 2 `DA1`, 3 `NC` barrier gap, 4 `0V`, 5 `+24V`; top wire entry, right-wall M2.5 screw holes) |
+| Field terminals | two Degson `DG127-5.08-02P-14-02A(H)` (`C691860`) 2-pole 5.08 mm THT screw terminals (IEC 250 V / 15 A, `1.5 mm²`): `J2` = 1 `0V`, 2 `+24V`; `J3` = 1 `DA2`, 2 `DA1`; wires enter from the top, screws face round holes in the right wall |
 | KNX terminal | one Phoenix `PST 1,0` pin strip on `main` (red/black, right-side pocket) |
 | Display | `QG-6428TSWCG02`, flex `NFP1312-34A` or `NFP1312-15AY`: 0.96" `64×128` portrait `SSD1312` (`14 × 28 mm`, 14-pin 0.62 mm solder FPC), same as esp-measurement-platform |
-| Case | side-opening clamshell, 3 hooks on the left and 2 `M2 × 4` screws from the front, UI snaps |
+| Case | side-opening clamshell, 3 hooks on the left and 2 `M2 × 6` screws from the front, UI snaps |
 
 ## Unified XIAO ESP32-C6 Pin Map
 
@@ -33,7 +33,7 @@ the git history (`38a1903`).
 | **13 (`GND`)** | — | `GND` | Ground | SELV-SYS ground |
 | **14 (`5V`)** | — | `+5V_XIAO` | Power in | Fed from the `24 V` `SCT2601` buck (`+5V`) through the `LM66100` ideal diode so USB-C power cannot back-feed the buck. |
 
-Core rail: the mandatory `24 V` field input (`J3` pin 5) feeds F1 PTC + `D2` reverse block + `D1` `SMAJ33A` TVS into the `SCT2601` buck for `+5V`.
+Core rail: the mandatory `24 V` field input (`J2` pin 2) feeds F1 PTC + `D2` reverse block + `D1` `SMAJ33A` TVS into the `SCT2601` buck for `+5V`.
 
 ## Addressable Status LEDs (`D0 / GPIO0 = LED_DATA`)
 

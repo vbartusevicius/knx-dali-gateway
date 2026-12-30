@@ -152,22 +152,20 @@ def assembly_parts(variant, spec, parts):
                 "tme": "-",
                 "source": "Mouser / Digi-Key / Coilcraft",
             })
-    if "KF127S-5.08-5P" in hand_by_mpn:
-        locs = hand_by_mpn["KF127S-5.08-5P"]["locs"]
+    if "DG127-5.08-02P-14-02A(H)" in hand_by_mpn:
+        locs = hand_by_mpn["DG127-5.08-02P-14-02A(H)"]["locs"]
         items.append({
-            "item": "5-pole field terminal (hand-soldered, THT)",
+            "item": "Field terminals 24 V and DALI (hand-soldered, THT)",
             "qty": len(locs),
             "kind": "electronics",
-            "part": "Cixi Kefa KF127S-5.08-5P (LCSC C2974927)",
-            "description": f"5-pole 5.08 mm vertical THT screw terminal (300 V / 15 A class): "
-                           f"seen from the front = +24V, 0V, NC spare, DA1, DA2 "
-                           f"(pad 5=+24V, 4=0V, 3=NC, 2=DA1, 1=DA2); solder onto "
-                           f"{', '.join(locs)} with the square wire openings towards the board "
-                           f"edge and the round screw openings towards T1, and trim leads to <= 1.5 mm",
+            "part": "Degson DG127-5.08-02P-14-02A(H) (LCSC C691860)",
+            "description": f"2-pole 5.08 mm THT screw terminal (IEC 250 V / 15 A, 1.5 mm2, strip 5 mm, M2.5 slotted "
+                           f"screws, 0.4 N m); seen from the front = +24V, 0V on J2, then DA1, DA2 on J3; solder onto "
+                           f"{', '.join(locs)} with the wire openings towards the board edge and trim leads to <= 1.5 mm",
             "mouser": "-",
             "digikey": "-",
             "tme": "-",
-            "source": "LCSC C2974927",
+            "source": "LCSC C691860",
         })
     if "KF350-3.5-2P" in hand_by_mpn:
         locs = hand_by_mpn["KF350-3.5-2P"]["locs"]
@@ -256,7 +254,7 @@ def assembly_parts(variant, spec, parts):
             "kind": "utility",
             "part": "flush cutters",
             "description": f"after soldering, cut every through-hole lead on main to <= {trim} mm above the back "
-                           "copper (KF127S terminal, PST pin strips, XIAO sockets); the cover wall is 2.0 mm away",
+                           "copper (DG127 terminals, PST pin strips, XIAO sockets); the cover wall is 2.0 mm away",
             "mouser": "-",
             "digikey": "-",
             "tme": "-",
@@ -297,8 +295,8 @@ def assembly_parts(variant, spec, parts):
         "qty": 1,
         "kind": "printed",
         "part": "enclosure/cover.stl",
-        "description": "PETG or ASA, 0.2 mm layers, front face down"
-                       " (no front text: the left button bump is plain, the right one carries an X)",
+        "description": "PETG or ASA, 0.2 mm layers, front face down with supports from the build plate: the two button bumps"
+                       " stand proud (no front text: the left button bump is plain, the right one carries an X)",
         "mouser": "-",
         "digikey": "-",
         "tme": "-",
@@ -308,8 +306,8 @@ def assembly_parts(variant, spec, parts):
         "item": "Case cover screws",
         "qty": 2,
         "kind": "utility",
-        "part": "M2 x 4 mm pan-head self-tapping screw for plastic",
-        "description": "through the cover's front shoulders into the base; heads end flush. Never longer: the upper one sits over T1",
+        "part": "M2 x 6 mm pan-head self-tapping screw for plastic",
+        "description": "through the cover's front shoulders into the base, by hand until the heads are flush",
         "source": "any",
     })
     return items

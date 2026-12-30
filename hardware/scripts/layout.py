@@ -60,7 +60,7 @@ MODELS_3D = {
     "Converter_DCDC_TRACO_TMR1_SIP6": ("TMR1_SIP6.step", 0),
     "TerminalBlock_Kefa_KF142R-5.08-2P": ("TerminalBlock_Kefa_KF142R-5.08-2P.step", 0),
     "TerminalBlock_Kefa_KF350-3.5-2P": ("TerminalBlock_Kefa_KF350-3.5-2P.step", 0),
-    "TerminalBlock_Kefa_KF127S-5.08-5P": ("TerminalBlock_Kefa_KF127S-5.08-5P.step", 0),
+    "TerminalBlock_Degson_DG127-5.08-02P": ("TerminalBlock_Degson_DG127-5.08-02P.step", 0),
     "Transformer_Coilcraft_TA7788": ("Transformer_Coilcraft_TA7788.step", 0),
     "TerminalBlock_WAGO_2086-1202_SMD": ("TerminalBlock_WAGO_2086-1202_SMD.step", 0),
     "Fuse_1812_4532Metric": ("Fuse_1812_4532Metric.step", 0),

@@ -1759,59 +1759,6 @@
       },
       "has_board_cutout": false
     },
-    "C2974927": {
-      "record": {
-        "componentModelEn": "KF127S-5.08-5P",
-        "componentBrandEn": "Cixi Kefa Elec",
-        "componentSpecificationEn": "Plugin,P=5.08mm",
-        "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2203031730_Cixi-Kefa-Elec-KF127S-5-08-5P_C2974927.pdf",
-        "componentLibraryType": "expand",
-        "componentProductType": 0,
-        "attributes": [
-          {
-            "attribute_name_en": "Operating Temperature",
-            "component_code": "C2974927",
-            "attribute_value_name": "-40℃~+105℃"
-          }
-        ]
-      },
-      "footprint": "CONN-TH_5P-P5.08-KF127S-5.08-5P",
-      "pads": [
-        [
-          "3",
-          0.0,
-          -0.0
-        ],
-        [
-          "2",
-          -5.08,
-          -0.0
-        ],
-        [
-          "1",
-          -10.16,
-          -0.0
-        ],
-        [
-          "4",
-          5.08,
-          -0.0
-        ],
-        [
-          "5",
-          10.16,
-          -0.0
-        ]
-      ],
-      "pin_names": {
-        "1": "1",
-        "2": "2",
-        "3": "3",
-        "4": "4",
-        "5": "5"
-      },
-      "has_board_cutout": false
-    },
     "C3002263": {
       "record": {
         "componentModelEn": "TLP383(D4BLLTL,E",
@@ -2845,6 +2792,41 @@
         "1": "G",
         "2": "S",
         "3": "D"
+      },
+      "has_board_cutout": false
+    },
+    "C691860": {
+      "record": {
+        "componentModelEn": "DG127-5.08-02P-14-02A(H)",
+        "componentBrandEn": "DEGSON",
+        "componentSpecificationEn": "Plugin,P=5.08mm",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2006232120_DEGSON-DG127-5-08-02P-14-02A-H_C691860.pdf",
+        "componentLibraryType": "expand",
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C691860",
+            "attribute_value_name": "-40℃~+105℃"
+          }
+        ]
+      },
+      "footprint": "CONN-TH_DG127-5.08-02P-14-02A",
+      "pads": [
+        [
+          "1",
+          -2.54,
+          -0.0
+        ],
+        [
+          "2",
+          2.54,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2"
       },
       "has_board_cutout": false
     },

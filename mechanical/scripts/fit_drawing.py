@@ -74,7 +74,7 @@ def front_view():
                 ax.text(x + bw / 2, y + bh / 2, f"{board}:{ref}", fontsize=6, ha="center",
                         va="center", color=colour)
     for name, holes in ef.terminal_holes().items():
-        size = 10.6 if name == "KNX" else 4.0
+        size = 10.6 if name == "KNX" else 3.0
         for h in holes:
             rect(ax, h["x"] - size / 2, h["y"] - size / 2, size, size, fc="#ff7043", alpha=0.45, ec="#d84315")
     for h in ef.led_windows():
@@ -131,7 +131,7 @@ def side_view():
     for yc in (14.8, 64.5):
         rect(ax, 39.2, yc - 1.4, lo - WALL - 39.2, 2.8, fc="#6a1b9a", alpha=0.45, ec="#6a1b9a")
     for name, holes in ef.terminal_holes().items():
-        size = 10.6 if name == "KNX" else 4.0
+        size = 10.6 if name == "KNX" else 3.0
         for h in holes:
             face = ef.SHOULDER_Z[ef.shoulder_of(h["y"])]
             ax.plot([face, face], [h["y"] - size / 2, h["y"] + size / 2], color="#ff7043", lw=4)

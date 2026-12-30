@@ -49,6 +49,20 @@ def test_latch_gaps_do_not_fuse_in_a_powder_print(solids):
     assert not inside(base, tab_x, -l["gap"] / 2, z), "tab must stay MIN_PRINT_GAP below the case"
 
 
+def test_snap_tongues_are_free_on_both_sides(solids):
+    """Moving a hook once joined it to the locating rib beside it, so it could not bend."""
+    _, cover = solids
+    z0, z1 = be.UI_BOARD_Z - be.SNAP["free_end_below_board"], be.FRONT_INNER_Z - 0.5
+    half, gap = be.SNAP["width"] / 2, be.MIN_PRINT_GAP
+    tip = be.UI_W / 2 - be.SNAP["overlap"]
+    for y in be.SNAP["y"]:
+        for side in (1, -1):
+            x0, x1 = sorted((side * tip, side * be.WIDTH / 2))
+            for y0, y1 in ((y - half - gap, y - half), (y + half, y + half + gap)):
+                slot = be.box(x0, x1, y0 + 0.01, y1 - 0.01, z0, z1).val()
+                assert cover.intersect(slot).Volume() < 1e-3, (side, y0, y1)
+
+
 def test_cover_lips_are_bonded_to_the_side_wall_along_their_length(solids):
     """The first cover's lip hung 0.15 mm inside the wall and held on only at
     the two snap tongues."""
@@ -56,7 +70,8 @@ def test_cover_lips_are_bonded_to_the_side_wall_along_their_length(solids):
     lip_x = be.INNER_W / 2 - 0.15 - be.LIP["thickness"] / 2
     z_lip, z_bond = ef.BASE_TOP_Z - be.LIP["depth"] / 2, ef.BASE_TOP_Z + be.LIP_BOND["height"] / 2
     ys = [y / 2 for y in range(int(2 * be.WALL) + 2, int(2 * (ef.HIDDEN_H - be.WALL)) - 2)]
-    lip_ys = [y for y in ys if inside(cover, lip_x, y, z_lip)]
+    screw_pads = [pad.val().BoundingBox() for pad in be.cover_screw_pads()]
+    lip_ys = [y for y in ys if inside(cover, lip_x, y, z_lip) and not any(p.ymin <= y <= p.ymax for p in screw_pads)]
     assert lip_ys, "no lip"
     loose = [y for y in lip_ys if not (inside(cover, lip_x, y, z_bond) and
                                        inside(cover, be.INNER_W / 2 + 0.3, y, z_bond))]
@@ -114,27 +129,15 @@ def test_cover_side_wall_is_backed_at_least_every_40_mm():
 
 
 def test_field_terminal_wire_entry_and_screwdriver_holes_are_open(solids):
-    """J3 (Kefa KF127S-5.08-5P): wire entries open through the top wall; every
-    connected pole screw is accessible through a Ø SCREW_HOLE right-wall (+X)
-    bore along the screw axis at 5.08 mm pitch with a printable >= 0.6 mm solid web between
-    neighbours. The NC pole (pin 3) has no hole — the wall is solid there."""
-    j3 = next(b for b in ef.part_boxes("body") if (b["board"], b["ref"]) == ("main", "J3"))
-    slot = ef.wire_entries()[0]
-    assert slot["x0"] <= j3["x0"] and j3["x1"] <= slot["x1"] and slot["z0"] <= j3["z0"] and j3["z1"] <= slot["z1"]
-    for x in (j3["x0"] + 0.3, (j3["x0"] + j3["x1"]) / 2, j3["x1"] - 0.3):
-        for z in (j3["z0"] + 0.3, (j3["z0"] + j3["z1"]) / 2, j3["z1"] - 0.3):
-            assert not any(inside(s, x, ef.HIDDEN_H - be.WALL / 2, z) for s in solids), (x, z)
-    holes = sorted(ef.field_axes("screw"), key=lambda axis: axis.z)
-    assert len(holes) == 4, holes  # one screwdriver hole per connected pole (NC pole has none)
+    for slot, body in zip(ef.wire_entries(), ef.field_terminals()):
+        for x in (body["x0"] + 0.3, (body["x0"] + body["x1"]) / 2, body["x1"] - 0.3):
+            for z in (body["z0"] - 0.5, (body["z0"] + body["z1"]) / 2, body["z1"] - 0.3):
+                assert not any(inside(s, x, ef.HIDDEN_H - be.WALL / 2, z) for s in solids), (slot["ref"], x, z)
+    holes = sorted(ef.terminal_holes()["FIELD"], key=lambda h: h["z"])
     x_wall = ef.WIDTH / 2 - be.WALL / 2
-    for h in holes:
-        assert not any(inside(s, x_wall, h.at_x(x_wall), h.z) for s in solids), h
     for a, b in pairwise(holes):
-        pitch = b.z - a.z
-        assert pitch == pytest.approx(5.08, abs=0.05) or pitch == pytest.approx(10.16, abs=0.05), (a, b)
-        assert pitch - be.SCREW_HOLE >= 0.6, f"web between field screw holes {pitch - be.SCREW_HOLE:.2f} < 0.6"
-        assert any(inside(s, x_wall, a.at_x(x_wall), (a.z + b.z) / 2) for s in solids), \
-            f"solid web missing between screw holes at z {a.z:.2f}/{b.z:.2f}"
+        assert b["z"] - a["z"] - be.SCREW_HOLE >= 0.6
+        assert any(inside(s, x_wall, a["y"], (a["z"] + b["z"]) / 2) for s in solids), "no web between the screw holes"
 
 
 def test_reset_bump_carries_a_recessed_x_and_scroll_stays_plain():

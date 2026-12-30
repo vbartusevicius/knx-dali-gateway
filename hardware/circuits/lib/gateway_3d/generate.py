@@ -112,16 +112,20 @@ def make_wago_2086():
     _export_asm("TerminalBlock_WAGO_2086-1202_SMD", [(body, C_CHARCOAL), (l1, C_ORANGE), (l2, C_ORANGE)])
 
 
-def make_kf127s():
-    # Kefa KF127S-5.08 drawing (LCSC C2974927): P x 5.08 + 1.0 long, 12.0 deep,
-    # 10.9 +/-0.5 high (drawn at the maximum). Wire entries in the 4.1 mm wide
-    # flank (-y), recessed screws in the steeper 2.8 mm one, both 4.2 mm high.
-    # Origin = body centre (layout.py model_offset).
-    length, half, height = 26.4, 12.0 / 2, 11.4
-    body = (cq.Workplane("YZ", origin=(-length / 2, 0, 0))
-            .polyline([(-half, 0), (half, 0), (half, height - 4.2), (half - 2.8, height),
-                       (-half + 4.1, height), (-half, height - 4.2)]).close().extrude(length))
-    _export_asm("TerminalBlock_Kefa_KF127S-5.08-5P", [(body, C_GREEN_TERM)])
+def make_dg127():
+    # Degson DG127-5.08-02P drawing rev D0: 10.16 x 8.1 mm, 10.1 mm high, pin row (origin) 3.9 mm from the rear face,
+    # wire entries at -y, screws 3.93 mm behind the entry face.
+    pitch, front, depth, height, screw_y = 5.08, -4.2, 8.1, 10.1, -0.27
+    body = (cq.Workplane("XY").box(2 * pitch, depth, height, centered=(True, False, False)).translate((0, front, 0))
+            .edges(">Z and <Y").chamfer(1.2))
+    metal = []
+    for x in (-pitch / 2, pitch / 2):
+        body = body.cut(cq.Workplane("XY").box(3.8, 3.0, 4.2, centered=(True, False, False)).translate((x, front, 0.9)))
+        body = body.cut(cq.Workplane("XY").circle(1.9).extrude(1.5).translate((x, screw_y, height - 1.5)))
+        slot = cq.Workplane("XY").box(3.4, 0.6, 0.5, centered=(True, True, False)).translate((x, screw_y, height - 0.9))
+        metal.append(cq.Workplane("XY").circle(1.7).extrude(1.0).translate((x, screw_y, height - 1.4)).cut(slot))
+        metal.append(cq.Workplane("XY").box(3.0, 0.4, 3.0, centered=(True, False, False)).translate((x, front + 2.6, 1.5)))
+    _export_asm("TerminalBlock_Degson_DG127-5.08-02P", [(body, C_GREEN_TERM), *((part, C_SILVER) for part in metal)])
 
 
 def make_ta7788():
@@ -172,7 +176,7 @@ def main():
     make_traco_sip("TMR1_SIP6", 17.0, 6.0, 10.2)
     make_kf142r()
     make_kf350()
-    make_kf127s()
+    make_dg127()
     make_ta7788()
     make_wago_2086()
     make_phoenix_pst()

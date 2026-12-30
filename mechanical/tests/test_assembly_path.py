@@ -17,6 +17,8 @@ TOUCH = 0.05                           # mm3
 ROUNDING = 0.02                        # mm, faces that touch are modelled 0.01 mm into each other
 TAIL = 1.5                             # solder tails are trimmed to this length (assembly parts list)
 REINFORCED = 5.5                       # mm, DALI to anything a user can touch (AGENTS.md)
+CORE_TO_DALI = 3.1
+DALI_PARTS = {"J3", "D16", "D17", "Q4", "Q7", "Q8", "R41"}   # those near the upper cover screw
 
 
 def compound(boxes):
@@ -117,19 +119,13 @@ def test_cover_screws_line_up_and_can_be_driven_from_the_front(base, cover, x, y
     assert overlap(driver, cover) < TOUCH
 
 
-def test_upper_screw_is_insulated_from_the_transformer(base):
-    """T1's core may carry DALI potential and the screw's head can be touched: solid plastic below the screw, and the
-    way around that plastic through the air at least the reinforced distance."""
+def test_cover_screws_keep_the_reinforced_distance_from_dali():
+    """T1's bare core counts as a conductor 3.1 mm from DALI copper (layout_main.yaml); the screw heads can be touched."""
     c = be.COVER_SCREW
-    x, y = c["at"][1]
-    t1 = next(b for b in ef.part_boxes("body") if b["ref"] == "T1")
-    tip = ef.BASE_TOP_Z - c["length"] - c["spare"]
-    floor = be.cylinder(x, y, t1["z1"] + be.PART_AIR + 0.01, tip - 0.01, 4.0).val()
-    assert overlap(floor, base) == pytest.approx(floor.Volume(), rel=0.01), "the pilot hole is open at the bottom"
-    assert tip - t1["z1"] - be.PART_AIR >= 0.4
-    top = ef.BASE_TOP_Z - c["pad"]
-    solid = base
-    reach = REINFORCED - (top - t1["z1"])
-    for dx, dy in ((-1, 0), (0, -1)):
-        far = c["pilot"] / 2 + reach
-        assert solid.isInside(cq.Vector(x + dx * far, y + dy * far, top - 0.1)), "the plastic is too narrow"
+    boxes = [b for b in ef.part_boxes("body") if b["board"] == "main"]
+    t1 = compound(b for b in boxes if b["ref"] == "T1")
+    dali = compound(b for b in boxes if b["ref"] in DALI_PARTS)
+    for x, y in c["at"]:
+        screw = be.cylinder(x, y, ef.BASE_TOP_Z - c["length"], ef.BASE_TOP_Z, 2.0).val()
+        assert CORE_TO_DALI + screw.distance(t1) >= REINFORCED
+        assert screw.distance(dali) >= REINFORCED

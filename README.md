@@ -109,7 +109,7 @@ flowchart LR
 <br>
 
 - **KNX side:** An onsemi `NCN5130` transceiver (TP1, 9-bit UART) charges a `470 µF` store and is the only part the bus powers; an `ISO7721` isolator carries its UART to the ESP32.
-- **Core supply:** the mandatory `24 V` input (`J3` pin 5, via PTC + reverse-blocking diode + `SMAJ33A` TVS) feeds an `SCT2601` buck to `5 V`; a TI `LM66100` blocks USB backfeed.
+- **Core supply:** the mandatory `24 V` input (`J2`, via PTC + reverse-blocking diode + `SMAJ33A` TVS) feeds an `SCT2601` buck to `5 V`; a TI `LM66100` blocks USB backfeed.
 - **DALI supply:** the 24 V input feeds an LM5180 PSR flyback (Coilcraft TA7788-ALD, reinforced 8 mm) giving an isolated ~17 V rail with a `~166 mA` hardware limiter + hiccup — rated **max 160 mA for gear and input devices** (the 64-gear line is 128 mA). The firmware switches it via `DALI_PSU_EN` (active-high): the [`DaliSupplyController`](docs/dali-supply-controller.md) detects external supplies, trips shorts with back-off, and never enables the internal supply into a live bus.
 - **DALI transceiver:** MOSFET TX sink with bootstrap gate drive and `275–350 mA` fault clamp + zener/constant-current RX detector crossing a `5.5 mm` reinforced (IEC 60664-1 230 V OVC III) milled barrier through `TLP383` optocouplers.
 
@@ -124,9 +124,9 @@ flowchart LR
 | Width | `1 DIN` (`18 mm`) |
 | Boards | `2`: two-sided vertical `main`, front `ui` |
 | Power | mandatory `24 V` input (`SCT2601` buck); the KNX bus powers only its transceiver |
-| Field / KNX terminals | `Kefa KF127S-5.08-5P` 5-pole screw terminal (`DA2` / `DA1` / `NC` / `0V` / `+24V` (pins 1-5)) · Phoenix `PST 1,0` KNX |
+| Field / KNX terminals | two `Degson DG127-5.08-02P` screw terminals: `J2` = `+24V` `0V`, `J3` = `DA` `DA` · Phoenix `PST 1,0` KNX |
 | Display &amp; link | `0.96"` `64×128` portrait `SSD1312` · 8-pin `0.5 mm` FFC |
-| Case | Side-opening clamshell, three hooks and two `M2 × 4` screws |
+| Case | Side-opening clamshell, three hooks and two `M2 × 6` screws |
 | Release package | [`hardware/releases/v3/`](hardware/releases/v3/README.md) |
 
 <details>
@@ -149,7 +149,7 @@ Reference docs: [Design facts &amp; pin table](hardware/docs/variants.md) · [Re
 ## Building One
 
 1. **Order PCBs + SMT (JLCPCB or any fab):** Upload `panel/panel_gerbers.zip`, `panel/panel_bom_jlc.csv`, and `panel/panel_cpl_jlc.csv` from `hardware/releases/v3/` (**both sides**, 4 layers, `71.7 × 92.1 mm`, `1.2 mm`). ODB++, generic BOM/CPL, and per-board folders are also included.
-2. **Order hand-fitted electronics:** `order_elsewhere.csv` and `assembly_parts.csv` list Mouser/Digi-Key/TME SKUs for the XIAO ESP32-C6 + sockets, Coilcraft `TA7788-ALD` flyback transformer + `LM5180`, the `KF127S-5.08-5P` field terminal, Phoenix `PST` headers/plugs, OLED, and FFC cable.
+2. **Order hand-fitted electronics:** `order_elsewhere.csv` and `assembly_parts.csv` list Mouser/Digi-Key/TME SKUs for the XIAO ESP32-C6 + sockets, Coilcraft `TA7788-ALD` flyback transformer + `LM5180`, the two `DG127-5.08-02P` field terminals, Phoenix `PST` headers/plugs, OLED, and FFC cable.
 3. **3D-print the DIN case:** Print `enclosure/base.stl` and `cover.stl` in PETG or ASA at `0.2 mm` layers.
 
 <details>
@@ -158,9 +158,10 @@ Reference docs: [Design facts &amp; pin table](hardware/docs/variants.md) · [Re
 <br>
 
 1. Lay the OLED face down in the cover recess, fold its flex tail through the UI board's top notch and solder to `J2`, place the `4 mm` foam pad on `ui`, and snap `ui` in.
-2. Slide `main` into `base` from the open left side so the KNX pins enter the right-side pocket and `J3` seats in the top opening.
+2. Slide `main` into `base` from the open left side so the KNX pins enter the right-side pocket and `J2` and `J3` seat in the top openings.
 3. Connect the 8-pin FFC between `main J4` and `ui J1`, then hook the cover's three tabs into the slots along the base's open left edge and swing it shut without pinching the FFC.
-4. Fit the two `M2 × 4` self-tapping screws from the front, by hand and only until snug. Do not use longer ones: the upper screw sits over the transformer `T1`, which touches the DALI side.
+4. Fit the two `M2 × 6` self-tapping screws from the front, by hand, until their heads are flush.
+5. Wire `J2` and `J3` before the next device goes on the rail: wires up to `1.5 mm²`, stripped `5 mm`, enter from the top; the screws (`2.5 mm` flat blade, at most `0.4 N·m`) are behind the round holes in the right side.
 
 </details>
 

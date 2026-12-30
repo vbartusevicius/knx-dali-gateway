@@ -414,13 +414,9 @@ def test_independent_mpn_pin_roles(assembly):
                 assert nets["1"] in ("DALI_LIM_GATE", "DALI_TRIP_K")
                 assert nets["2"] in ("DALI_LIM_REF", "DALI_TRIP_REF")
 
-            elif mpn == "KF127S-5.08-5P":
-                # Kefa 5-pole terminal, 5.08 mm pitch; v3 pin map (spec.yaml,
-                # mirrored 2026-12-26): 1=DA2, 2=DA1, 3=NC barrier (no copper
-                # pad), 4=0V, 5=+24V raw input — front reads +24V 0V - DA1 DA2.
-                assert nets["5"] == "VIN_RAW" and nets["4"] == "GND"
-                assert nets.get("3", "") == ""      # barrier pole: no pad, no net
-                assert nets["1"] == "DA2" and nets["2"] == "DA1"
+            elif mpn == "DG127-5.08-02P-14-02A(H)":
+                expected = {"J2": {"1": "GND", "2": "VIN_RAW"}, "J3": {"1": "DA2", "2": "DA1"}}
+                assert nets == expected[ref]
 
     required = {
         "NCN5130MNTWG", "TLP383(D4BLLTL,E", "102010636",
@@ -428,7 +424,7 @@ def test_independent_mpn_pin_roles(assembly):
         "TAXM16M2QLFCDT1T", "WS2812B-MINI-V6",
         "LM66100DCKR", "SN74AHCT1G125DBVR",
         "LM5180NGUR", "SCT2601TVBR", "ISO7721DR", "TA7788-ALD", "AOD444",
-        "ATL431AIDBZR", "KF127S-5.08-5P",
+        "ATL431AIDBZR", "DG127-5.08-02P-14-02A(H)",
     }
     assert required <= seen_mpns, f"unchecked MPNs: {required - seen_mpns}"
 

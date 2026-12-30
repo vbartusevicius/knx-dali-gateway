@@ -16,19 +16,19 @@ gates are listed under "Pending gates".
 | DALI limiter | MJD45H11 + BC857 PNP pair, ~2.7 W in a sustained short | 2× AOD444 + ATL431A limiter in the transformer return ≈166 mA (rated: ≥160 mA guaranteed, ≤185 mA — lead re-rate for TA7788 Isat) + separate DA2 blocking FET + continuous-limit hiccup on LM5180 EN |
 | KNX↔MCU UART | direct (1 k series R only) | TI ISO7721DR digital isolator (1 fwd + 1 rev, 3000 Vrms — D package; DW would be 5000 Vrms) |
 | SAVEB | direct | TLP383, same polarity (low = save request) |
-| Connectors | J2 AUX 2-pin + J3 DALI 2-pin + JP1 | J3 = KF127S-5.08-5P: 1=DA2, 2=DA1, 3=NC (copper-free gap), 4=GND, 5=+24 V (mirrored 2026-12-26; front reads +24V 0V - DA1 DA2) |
+| Connectors | J2 AUX 2-pin + J3 DALI 2-pin + JP1 | J2 (24 V) = 1 GND, 2 +24 V; J3 (DALI) = 1 DA2, 2 DA1; both DG127-5.08-02P since 2026-12-30 (front reads +24V 0V DA1 DA2) |
 | Domains | GND / GNDA / GNDD | GND (SYS) / GNDK (KNX) / GNDD (DALI); GNDK↔GND bridged only by U3, U4; GNDD↔GND only by T1, U7, U8, U9 |
 
 ## 2. Blocks
 
-- `blocks/sys24.py` — J3.5/4 input → F1 PTC 1.1 A/33 V → D2 SS36 reverse block
+- `blocks/sys24.py` — J2.2/1 input → F1 PTC 1.1 A/33 V → D2 SS36 reverse block
   → `+24V` → D1 SMAJ33A TVS → SCT2601 buck → `+5V`.
 - `blocks/knx_iso.py` — NCN5130 on the bus only; ISO7721DR UART crossing;
   TLP383 SAVEB crossing.
 - `blocks/dali_psu.py` — LM5180 flyback (+24V → ~17.0 V @ GNDD), ZDC primary
   clamp (SMAJ22A + US1J), default-off EN chain, SS110/AOD444/ATL431
   feed+limiter, TLP383 hiccup, unchanged bridge/TX/RX interface.
-- `variants/v3/main.py` — wires the four blocks + 5-pole J3.
+- `variants/v3/main.py` — wires the four blocks + terminals J2 and J3.
 
 ## 3. Key numbers
 
@@ -134,7 +134,7 @@ gates are listed under "Pending gates".
 | D1 | SMAJ33A | C113966 | input TVS |
 | D2,D9 | SS36 | C16015 | rev-polarity + catch |
 | D_FLY,D_SER | SS110 | C2482 | 100 V diodes |
-| J3 | KF127S-5.08-5P | C2974927 | 5.08 mm 5-pole |
+| J2, J3 | DG127-5.08-02P-14-02A(H) | C691860 | 5.08 mm 2-pole |
 
 ## 6. Verification status
 
@@ -182,7 +182,6 @@ the 2 W Si828x example rating is output power, not a thermal limit.
 
 - **LM5180 Extended + hand-fit WSON** — LCSC stock 0; DigiKey/Mouser stocked.
 - **TA7788-ALD not on JLC** — external/consignment line (Mouser/DigiKey).
-- **J3 5.08 mm pitch** — envelope check pending with mech.
 - **Min-limit margin** — resolved: 1.26× at 20.4 V (≥1.15 required).
 - **BOM delta**: −REM3 (~€9), −JP1, −MJD45H11+BC857, −TMR/TRN+TPS2121+TLV803;
   +LM5180 (~€2.5), +T1 TA7788-ALD (~€3-4 est.), +ISO7721 (~€0.5), +3×AOD444,

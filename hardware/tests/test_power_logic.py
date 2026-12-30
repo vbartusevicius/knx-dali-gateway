@@ -538,17 +538,12 @@ def test_isolator_wiring_and_failsafe():
     assert (ISO_REF, "2") in _net_members("KNX_RXD")
 
 
-def test_terminal_j3():
-    """5-pole terminal: 1=DA2, 2=DA1, 3=NC (copper-free), 4=GND, 5=+24V raw.
-
-    Mirrored in the 2026-12-26 placement so +24V sits at the board's left
-    edge, away from the KNX terminals (KF127S pad 1 is the DALI side)."""
-    assert ("J3", "5") in _net_members("VIN_RAW")
-    assert ("J3", "4") in _net_members("GND")
-    assert ("J3", "2") in _net_members("DA1")
+def test_field_terminals():
+    """Front reads +24V 0V DA1 DA2: +24V at the board's left edge, away from the DALI terminal."""
+    assert ("J2", "1") in _net_members("GND")
+    assert ("J2", "2") in _net_members("VIN_RAW")
     assert ("J3", "1") in _net_members("DA2")
-    for net, members in NETS.items():
-        assert ("J3", "3") not in members, f"J3 pin 3 must be unconnected, found on {net}"
+    assert ("J3", "2") in _net_members("DA1")
 
 
 def test_buck_pins_follow_the_sct2601_datasheet():

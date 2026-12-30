@@ -24,7 +24,7 @@ def test_input_reverse_polarity_and_surge_clamping(sys_ext: StitchedSystem):
     sim = ngspice()
     n_knx_in = sys_ext.global_pad_node[("main", "J1", "1")]
     n_knx_prot = find_mpn_pad_node(sys_ext, "NCN5130MNTWG", "6", "main")
-    n_vin = sys_ext.global_pad_node[("main", "J3", "5")]
+    n_vin = sys_ext.global_pad_node[("main", "J2", "2")]
     n_24v = find_mpn_pad_node(sys_ext, "SCT2601TVBR", "5", "main")
     n_gnda = sys_ext.gnda_node
 
@@ -76,7 +76,7 @@ def test_sct2601_buck_uvlo_regulation_and_usb_reverse_blocking(sys_ext: Stitched
     5 V buck inside the 18-32 V spec, regulates +5V ~5.0 V, and LM66100 blocks
     USB 5 V back-feed into the system rail."""
     sim = ngspice()
-    n_vin = sys_ext.global_pad_node[("main", "J3", "5")]
+    n_vin = sys_ext.global_pad_node[("main", "J2", "2")]
     n_gnda = sys_ext.gnda_node
     n_knx_in = sys_ext.global_pad_node[("main", "J1", "1")]
     n_5v = find_mpn_pad_node(sys_ext, "LM66100DCKR", "1")
@@ -126,7 +126,7 @@ def test_dali_flyback_supply_enable_and_loop(sys_ext: StitchedSystem):
     - EN = 3.3 V -> VISO ~16.8 V behind the SS110 feed, idle DA bus in the
       DALI forward-window, and 160 mA bus load still >= 9.5 V."""
     sim = ngspice()
-    n_vin = sys_ext.global_pad_node[("main", "J3", "5")]
+    n_vin = sys_ext.global_pad_node[("main", "J2", "2")]
     n_gnda = sys_ext.gnda_node
     n_knx_in = sys_ext.global_pad_node[("main", "J1", "1")]
     n_da1 = sys_ext.global_pad_node[("main", "J3", "2")]
@@ -177,7 +177,7 @@ def test_dali_external_supply_blocking(sys_ext: StitchedSystem):
     A ramp in time, not a .dc sweep: at some voltages ngspice's DC solver returns a point that breaks
     Kirchhoff's current law (21 A into the +24 V node with no path out), at others on x86-64 than on arm64."""
     sim = ngspice()
-    n_vin = sys_ext.global_pad_node[("main", "J3", "5")]
+    n_vin = sys_ext.global_pad_node[("main", "J2", "2")]
     n_gnda = sys_ext.gnda_node
     n_knx_in = sys_ext.global_pad_node[("main", "J1", "1")]
     n_da1 = sys_ext.global_pad_node[("main", "J3", "2")]
@@ -211,7 +211,7 @@ def test_dali_short_circuit_limit(sys_ext: StitchedSystem):
     160..185 mA (2 x 2.5 V / 30 R = 166 mA nominal incl. ATL431-A +-1% +
     R_s 1%; DALI absolute max 250 mA, spec minimum deliverable 160 mA)."""
     sim = ngspice()
-    n_vin = sys_ext.global_pad_node[("main", "J3", "5")]
+    n_vin = sys_ext.global_pad_node[("main", "J2", "2")]
     n_gnda = sys_ext.gnda_node
     n_knx_in = sys_ext.global_pad_node[("main", "J1", "1")]
     n_da1 = sys_ext.global_pad_node[("main", "J3", "2")]
@@ -273,7 +273,7 @@ def test_ac_filter_stability_and_adc_ladder_noise(sys_ext: StitchedSystem):
     corner (~159 Hz, >30 dB HF rejection at 100 kHz, zero peaking) and integrated RMS noise."""
     sim = ngspice()
     n_knx_in = sys_ext.global_pad_node[("main", "J1", "1")]
-    n_aux_in = sys_ext.global_pad_node[("main", "J3", "5")]
+    n_aux_in = sys_ext.global_pad_node[("main", "J2", "2")]
     n_btn = sys_ext.global_pad_node[("main", "U12", "3")]
 
     # 1. AC frequency response from +3V3 rail into BTN_LADDER ADC input (10k + 100nF -> fc ~ 159 Hz)
@@ -343,7 +343,7 @@ def test_dali_rx_thresholds_and_tx_low_bit(sys_ext: StitchedSystem):
     - TX path (DALI_TX GPIO -> TLP383 U9 -> Q7/Q8 IRLML0060 on DA_P): pulls
       the bus below 4.5 V for a low bit and releases it."""
     sim = ngspice()
-    n_vin = sys_ext.global_pad_node[("main", "J3", "5")]
+    n_vin = sys_ext.global_pad_node[("main", "J2", "2")]
     n_gnda = sys_ext.gnda_node
     n_knx_in = sys_ext.global_pad_node[("main", "J1", "1")]
     n_da1 = sys_ext.global_pad_node[("main", "J3", "2")]
@@ -482,7 +482,7 @@ def test_ui_button_ladder_states_and_ws2812b_5v_level_shifter(sys_ext: StitchedS
     states (>= 280 mV separation) and 3.3 V -> 5.0 V WS2812B data level shifting."""
     sim = ngspice()
     n_knx_in = sys_ext.global_pad_node[("main", "J1", "1")]
-    n_aux_in = sys_ext.global_pad_node[("main", "J3", "5")]
+    n_aux_in = sys_ext.global_pad_node[("main", "J2", "2")]
     n_btn = sys_ext.global_pad_node[("main", "U12", "3")]
     n_d1_din = sys_ext.global_pad_node[("ui", "D1", "4")]
 

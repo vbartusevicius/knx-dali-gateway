@@ -15,7 +15,7 @@ cover  left side wall with ribs behind the main board, shoulder plates and the
 
 Assembly: slide the main board into the base, plug the UI cable, snap the UI
 board into the cover, hook the cover's three tabs into the base's floor,
-swing it shut and fit its two M2 x 4 screws from the front.
+swing it shut and fit its two M2 x 6 screws from the front.
 Coordinates: x centred, y up from the bottom, z from the rail's front face.
 """
 
@@ -44,7 +44,6 @@ from enclosure_features import (
     board_slab,
     button_holes,
     components,
-    field_axes,
     front_posts,
     knx_plug,
     led_windows,
@@ -54,6 +53,7 @@ from enclosure_features import (
     part_boxes,
     standoffs,
     tall_front_parts,
+    terminal_holes,
     wire_entries,
 )
 from ui_stackup import compute_ui_stackup
@@ -72,9 +72,10 @@ FRONT_INNER_Z = TOTAL_D - WALL
 LED_WINDOW = 2.2
 BAFFLE_WALL = 0.6   # >= 0.6 mm for a powder print; tubes 3.4 mm OD at 4.1 mm pitch
 BUTTON_HOLE = 2.6
-SCREW_HOLE = 4.0   # a 3.0 mm screwdriver or wire, plus the terminal's height tolerance
+SCREW_HOLE = 3.0   # a 2.5 mm screwdriver; the terminal's screw heads stay inside the wall
 LIP = {"thickness": 1.2, "depth": 2.0}
-SNAP = {"overlap": 0.5, "width": 6.0, "slot": 0.5, "hook_height": 1.8, "free_end_below_board": 1.8,
+MIN_PRINT_GAP = 0.6       # MJF/SLS: narrower gaps between separate features fuse
+SNAP = {"overlap": 0.5, "width": 6.0, "slot": MIN_PRINT_GAP, "hook_height": 1.8, "free_end_below_board": 1.8,
         "y": (FRONT_Y_START + 18, FRONT_Y_END - 12)}
 
 BOARD_EDGE_CLEARANCE = 0.2
@@ -94,7 +95,6 @@ BUTTON_TAB = {"pad": 2.6, "arm": 2.6, "recess": 0.9, "pad_inward": 1.1, "slot": 
 RAIL = {"centre": HIDDEN_H / 2, "slot": 35.4, "lip": 1.0, "clearance": 0.1}
 BACK_DEPTH = 5.0
 HOOK_REACH = 1.5
-MIN_PRINT_GAP = 0.6       # MJF/SLS: narrower gaps between separate features fuse
 LATCH_MAX_STRAIN = 0.025  # PA12 / PETG flexure, repeated use
 LATCH = {"half_width": 1.8, "tab_half_width": 3.0, "gap": 0.7,
          "tab_bottom": -6.0, "beam": 0.6, "y0": 3.0, "skin": 1.0, "hole": (3.0, 1.6), "hole_y": -4.0,
@@ -182,10 +182,8 @@ def latch_parts():
 
 FIT_CLEAR = 0.2   # per side, between the two printed parts
 HINGE = {"ys": ((16.0, 23.0), (38.0, 45.0), (62.0, 69.0)), "x": (-7.2, -6.0), "foot": 1.6, "depth": 0.8, "pocket": 1.0}
-# M2 x 4 pan head, self-tapping, head flush with the shoulder. The upper one sits over T1, whose core may carry DALI
-# potential: its pilot hole must stay closed at the bottom, and a longer screw must not fit.
-COVER_SCREW = {"at": ((4.9, 15.5), (3.1, 65.4)), "pilot": 1.7, "clearance": 2.3, "head": 4.2, "pad": 1.2, "length": 4.0,
-               "half": 2.2, "spare": 0.2}
+COVER_SCREW = {"at": ((4.9, 15.5), (4.9, 70.0)), "pilot": 1.7, "clearance": 2.3, "head": 4.2, "pad": 1.2, "length": 6.0,
+               "half": 2.2, "spare": 0.3}   # M2 x 6 pan head, self-tapping, head flush with the shoulder
 
 
 def hinge_tab_bodies():
@@ -205,18 +203,17 @@ def hinge_pockets():
 
 
 def cover_screw_bosses():
-    """Bosses under the cover's shoulders. The lower one is a block on the right wall, sloped below to print without
-    supports. The upper one reaches its screw from below the J3 screwdriver holes, which cross the corner beside it."""
+    """Bosses on the base's right wall under the cover's shoulders, sloped below to print without supports."""
     c = COVER_SCREW
     top, wall = BASE_TOP_Z - c["pad"], INNER_W / 2 + 0.01
-    (x, y), _ = c["at"]
-    left, low = x - 2.0, top - c["length"]
-    profile = cq.Workplane("XZ").polyline([(left, top), (wall, top), (wall, low - (wall - left)), (left, low)]).close()
-    lower = profile.extrude(2 * c["half"]).translate((0, y + c["half"], 0))
-    z0 = max(b["z1"] for b in part_boxes("body") if b["ref"] == "T1") + PART_AIR
-    upper = box(-1.0, wall, 57.5, 62.3, z0, top).union(box(-1.0, 5.4, 62.2, 67.8, z0, top))
-    pilots = [cylinder(px, py, top - (c["length"] - c["pad"]) - c["spare"], top + 1, c["pilot"]) for px, py in c["at"]]
-    return [boss.cut(pilot) for boss, pilot in zip((lower, upper), pilots)]
+    low = top - c["length"]
+    bosses = []
+    for x, y in c["at"]:
+        left = x - 2.0
+        profile = cq.Workplane("XZ").polyline([(left, top), (wall, top), (wall, low - (wall - left)), (left, low)]).close()
+        boss = profile.extrude(2 * c["half"]).translate((0, y + c["half"], 0))
+        bosses.append(boss.cut(cylinder(x, y, BASE_TOP_Z - c["length"] - c["spare"], top + 1, c["pilot"])))
+    return bosses
 
 
 def cover_screw_pads():
@@ -469,17 +466,16 @@ def slot_filler_bodies():
     return bodies
 
 
-def field_bore(axis):
-    """Way through the case for a screwdriver or a wire into one pole of J3."""
-    return cq.Solid.makeCylinder(SCREW_HOLE / 2, 2 * WIDTH, cq.Vector(*axis.start, axis.z),
-                                 cq.Vector(*axis.direction, 0))
+def field_screw_holes():
+    """Screwdriver holes through the right wall, straight above the screws of J2 and J3."""
+    return [cq.Workplane("YZ").center(h["y"], h["z"]).circle(SCREW_HOLE / 2).extrude(WALL + 1.01)
+            .translate((INNER_W / 2 - 0.01, 0, 0)) for h in terminal_holes()["FIELD"]]
 
 
 def field_screw_holes_y():
-    """(lowest, highest) y of the J3 screwdriver holes on the outer right face."""
-    axis = field_axes("screw")[0]
-    half = SCREW_HOLE / 2 / axis.direction[0]
-    return axis.at_x(WIDTH / 2) - half, axis.at_x(WIDTH / 2) + half
+    """(lowest, highest) y of the screwdriver holes in the right wall."""
+    ys = [h["y"] for h in terminal_holes()["FIELD"]]
+    return min(ys) - SCREW_HOLE / 2, max(ys) + SCREW_HOLE / 2
 
 
 def build_base():
@@ -505,8 +501,8 @@ def build_base():
         base = base.cut(box(vx - 0.45, vx + 0.45, HIDDEN_H - WALL - 0.1, HIDDEN_H + 0.1, 7.5, 12.5))
     for boss in cover_screw_bosses():
         base = base.union(boss)
-    for axis in field_axes("screw") + field_axes("wire"):
-        base = base.cut(field_bore(axis))
+    for hole in field_screw_holes():
+        base = base.cut(hole)
     for body in post_bodies():
         base = base.union(walls_clip(body))
     for cut in hinge_pockets() + board_edge_reliefs() + front_part_reliefs():
@@ -587,7 +583,7 @@ def lip_bodies():
                WALL + 1, HIDDEN_H - WALL - 1, BASE_TOP_Z - 0.01, top)
     lip = lip.union(bond)
     reach = x_out - LIP["thickness"] - PART_AIR
-    notches = [box(b["x0"] - PART_AIR, b["x1"] + PART_AIR, b["y0"] - PART_AIR, b["y1"] + PART_AIR, z0 - 1, top + 1)
+    notches = [box(-WIDTH / 2, WIDTH / 2, b["y0"] - PART_AIR, b["y1"] + PART_AIR, z0 - 1, top + 1)
                 for b in part_boxes("body")
                 if b["board"] == "main" and b["z1"] > z0 and (b["x1"] > reach or b["x0"] < -reach)]
     for blocker in cover_screw_bosses() + [post for post in post_bodies() if post.val().BoundingBox().zmax > z0]:
@@ -621,8 +617,6 @@ def build_cover():
         cover = cover.union(body)
     for slot, tongue in snap_geometry():
         cover = cover.cut(slot).union(tongue)
-    for axis in field_axes("screw"):
-        cover = cover.cut(field_bore(axis))
     for hole in cover_screw_holes():
         cover = cover.cut(hole)
     front = (FRONT_INNER_Z - 1, TOTAL_D + 1)

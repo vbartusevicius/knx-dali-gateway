@@ -26,12 +26,13 @@ class Label:
     x: float
     y: float
     height: float
+    angle: float = 0.0   # 90 = reading upwards
 
     def path(self):
         raw = TextPath((0, 0), self.text, size=self.height, prop=FONT)
         ext = raw.get_extents()
-        return raw.transformed(Affine2D().translate(self.x - ext.x0 - ext.width / 2,
-                                                    self.y - ext.y0 - ext.height / 2))
+        return raw.transformed(Affine2D().translate(self.x - ext.x0 - ext.width / 2, self.y - ext.y0 - ext.height / 2)
+                               .rotate_deg_around(self.x, self.y, self.angle))
 
     def box(self):
         ext = self.path().get_extents()
@@ -54,20 +55,22 @@ def side_to_enc(u, v):
     return -u, v
 
 
+FIELD_POLES = {("J2", "2"): "24V", ("J2", "1"): "0V", ("J3", "2"): "DA", ("J3", "1"): "DA"}
+
+
 def side_labels():
-    """Connector names on the right side face: KNX above its plug pocket,
-    24V and DALI below the 5-pole field terminal J3's screw holes, centred
-    over their poles (+24V/0V = pins 4-5, DA1/DA2 = pins 1-2; pin 3 is the
-    unpopulated NC barrier with no screwdriver hole — J3's pin order was
-    mirrored in the 2026-12-26 placement so the front reads +24V, 0V, -,
-    DA1, DA2 left to right). Label coordinates are (u, v) = (-z, y)."""
+    """Connector names on the right side face: KNX above its plug pocket, each field terminal pole's name reading
+    upwards below its screw hole, and DALI below its two poles. Label coordinates are (u, v) = (-z, y)."""
     above_pockets = be.plug_block().val().BoundingBox().ymax + SIDE_GAP + LABEL_H / 2
     p = be.plug_pocket("J1")
     labels = [Label("KNX", -(p["z0"] + p["z1"]) / 2, above_pockets, LABEL_H)]
     holes = ef.terminal_holes()["FIELD"]
-    below = be.field_screw_holes_y()[0] - SIDE_GAP - LABEL_H / 2
-    by_pin = {h["pin"]: h["z"] for h in holes}
-    groups = {"24V": (by_pin["4"], by_pin["5"]), "DALI": (by_pin["1"], by_pin["2"])}
-    for text, (za, zb) in groups.items():
-        labels.append(Label(text, -(za + zb) / 2, below, LABEL_H))
-    return labels
+    top = be.field_screw_holes_y()[0] - SIDE_GAP
+    poles = []
+    for hole in holes:
+        label = Label(FIELD_POLES[hole["ref"], hole["pin"]], -hole["z"], 0.0, LABEL_H, angle=90)
+        label.y = top - (label.box()[3] - label.box()[1]) / 2
+        poles.append(label)
+    dali = [label for label in poles if label.text == "DA"]
+    below = min(label.box()[1] for label in dali) - SIDE_GAP - LABEL_H / 2
+    return [*labels, *poles, Label("DALI", sum(label.x for label in dali) / len(dali), below, LABEL_H)]

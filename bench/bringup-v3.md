@@ -9,7 +9,7 @@ Log every capture (oscilloscope CSV/PNG, ETS log, serial trace) under `bench/res
 - Use a dedicated bench KNX PSU (e.g. `29 V` bus with choke) and an isolated bench DALI ballast/load — never point test harnesses at a live building KNX installation.
 
 ## Equipment Required
-- Bench DC PSU (`24–30 V`, current-limited, set `0.5 A`) for the mandatory `24 V` field input (`J3`) + bench KNX TP PSU (`29 V` + choke) + USB/IP KNX interface for ETS 5.7/6
+- Bench DC PSU (`24–30 V`, current-limited, set `0.5 A`) for the mandatory `24 V` field input (`J2`) + bench KNX TP PSU (`29 V` + choke) + USB/IP KNX interface for ETS 5.7/6
 - Oscilloscope (`>= 100 MHz`, 4-ch, isolated differential probe or battery-powered scope when probing DALI side)
 - DMM + thermal camera (or thermocouple) + 1–2 real DALI-2 / DT8 ballasts + `68 Ω / 10 W` load resistor (simulating 220–250 mA DALI bus short)
 
@@ -29,8 +29,8 @@ Log every capture (oscilloscope CSV/PNG, ETS log, serial trace) under `bench/res
 
 | Finding | Test Procedure | Pass Window / Target | Evidence to Commit |
 | --- | --- | --- | --- |
-| **E14 (KNX loss must not stop the DALI supply)** | Power `24 V` at `J3` + KNX at `29 V`, enable the internal DALI supply, then disconnect the KNX bus. Verify `SAVEB` pulses low and reads high again once the `NCN5130` is unpowered, the KNX LED blinks red within `6 s`, the firmware logs & flushes WITHOUT releasing `DALI_PSU_EN`, and `DaliPsuMonitor` stays active. | DALI bus stays up (`VISO ~17 V`) continuously across the KNX outage; DALI short protection still trips on fault | `e14_knx_outage_log.txt` |
-| **E15 (UART TX back-power into unpowered NCN5130)** | Power the system rail only (`24 V` on `J3`), KNX bus disconnected. Measure voltage on `+3V3_TRX` and current through `R9` (`1 kΩ` on `GPIO16` / `KNX_RXD`). Reconnect KNX bus and verify clean `NCN5130` POR and TP communication recovery. | `+3V3_TRX < 0.3 V` when `GPIO16` is driven low/input on `SAVEB` low; 10/10 clean KNX reconnects | `e15_ncn_backpower.csv` |
+| **E14 (KNX loss must not stop the DALI supply)** | Power `24 V` at `J2` + KNX at `29 V`, enable the internal DALI supply, then disconnect the KNX bus. Verify `SAVEB` pulses low and reads high again once the `NCN5130` is unpowered, the KNX LED blinks red within `6 s`, the firmware logs & flushes WITHOUT releasing `DALI_PSU_EN`, and `DaliPsuMonitor` stays active. | DALI bus stays up (`VISO ~17 V`) continuously across the KNX outage; DALI short protection still trips on fault | `e14_knx_outage_log.txt` |
+| **E15 (UART TX back-power into unpowered NCN5130)** | Power the system rail only (`24 V` on `J2`), KNX bus disconnected. Measure voltage on `+3V3_TRX` and current through `R9` (`1 kΩ` on `GPIO16` / `KNX_RXD`). Reconnect KNX bus and verify clean `NCN5130` POR and TP communication recovery. | `+3V3_TRX < 0.3 V` when `GPIO16` is driven low/input on `SAVEB` low; 10/10 clean KNX reconnects | `e15_ncn_backpower.csv` |
 
 ---
 
@@ -52,4 +52,4 @@ Log every capture (oscilloscope CSV/PNG, ETS log, serial trace) under `bench/res
    - Assign physical address via right-button `RESET` 5 s hold (KNX programming mode), execute full Application Download over TP bus, verify Group Object switching/dimming/DT8 status feedback.
    - Test ETS online-button JavaScript API (`DaliGateway.script.js`) — confirm API names work in real ETS (currently unverified).
 2. **UI & Enclosure Fit:**
-   - Verify OLED rotation, 3x `WS2812B` colors, left/right `B3U-1000P` ADC ladder button taps/holds through the printed spring levers (they click and spring back), the cover hooks and its two `M2 × 4` screws, and `1-DIN` neighbor rail fit + thermal soak (`Q1`, `U5`, `T1`, `NCN5130` < `75 °C` closed case at `25 °C` ambient).
+   - Verify OLED rotation, 3x `WS2812B` colors, left/right `B3U-1000P` ADC ladder button taps/holds through the printed spring levers (they click and spring back), the cover hooks and its two `M2 × 6` screws, and `1-DIN` neighbor rail fit + thermal soak (`Q1`, `U5`, `T1`, `NCN5130` < `75 °C` closed case at `25 °C` ambient).

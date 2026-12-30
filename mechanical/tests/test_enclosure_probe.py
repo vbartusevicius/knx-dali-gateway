@@ -67,20 +67,22 @@ def test_shoulder_openings_clear(solids):
     assert not blocked
 
 
-SCREWDRIVER_SHAFT = 3.0
-WIRE_WITH_INSULATION = 3.0
+def test_field_terminal_screws_are_reached_straight_from_the_right_side(solids):
+    """A 2.5 mm screwdriver, square to the board, reaches every screw head; the head stays inside the wall."""
+    holes = ef.terminal_holes()["FIELD"]
+    assert len(holes) == 4
+    for h in holes:
+        tool = cq.Solid.makeCylinder(1.25, 25, cq.Vector(h["body_x1"] + 0.05, h["y"], h["z"]), cq.Vector(1, 0, 0))
+        assert sum(tool.intersect(s).Volume() for s in solids) < 1e-3, h
+        assert ef.WIDTH / 2 - h["body_x1"] >= 1.5, "a finger could touch the screw head"
 
 
-@pytest.mark.parametrize(("kind", "diameter"), [("screw", SCREWDRIVER_SHAFT), ("wire", WIRE_WITH_INSULATION)])
-@pytest.mark.parametrize("deviation", [-1, 0, 1])
-def test_field_terminal_is_reached_straight_along_its_own_axis(solids, kind, diameter, deviation):
-    height = ef.FIELD_TERMINAL["nominal_height"] + deviation * ef.FIELD_TERMINAL["height_tolerance"]
-    for axis in ef.field_axes(kind, height):
-        (x, y), (dx, dy) = axis.start, axis.direction
-        tool = cq.Solid.makeCylinder(diameter / 2, 25, cq.Vector(x + 0.5 * dx, y + 0.5 * dy, axis.z),
-                                     cq.Vector(dx, dy, 0))
-        blocked = sum(tool.intersect(s).Volume() for s in solids)
-        assert blocked < 1e-3, f"J3 pin {axis.pin}: {blocked:.2f} mm3 of the case is in the way"
+def test_wires_go_straight_into_the_field_terminals(solids):
+    """3 mm over the insulation, 1 to 5 mm above the board, along the rail's cross direction."""
+    for h in ef.terminal_holes()["FIELD"]:
+        x = ef.board_slab("main")["x1"] + 3.0
+        wire = cq.Solid.makeCylinder(1.5, 20, cq.Vector(x, ef.HIDDEN_H - 0.05, h["z"]), cq.Vector(0, 1, 0))
+        assert sum(wire.intersect(s).Volume() for s in solids) < 1e-3, h
 
 
 def test_terminal_faces_open_in_the_top_wall(solids):
@@ -242,24 +244,3 @@ def test_knx_recess_is_open_to_the_right_side_and_bottom(solids):
     for h in ef.terminal_holes()["KNX"]:
         assert not solid_at(solids, 2.0, be.WALL / 2, h["z"])
         assert not solid_at(solids, be.WIDTH / 2 - be.WALL / 2, 6.0, h["z"])
-
-
-def test_field_terminal_has_four_holes_and_solid_wall_at_nc_pole(solids):
-    """J3 has exactly 4 right-wall screwdriver holes (pins 1, 2, 4, 5);
-    the NC pole (pin 3, empty pin number) has no hole — the right wall is
-    solid through its full thickness at that position."""
-    holes = ef.terminal_holes()["FIELD"]
-    pins = sorted(h["pin"] for h in holes)
-    assert pins == ["1", "2", "4", "5"], pins
-    nc = ef.nc_pole_pos()
-    assert nc is not None, "NC pole position not found"
-    _nx, _ny, nz = nc
-    screw = ef.field_axes("screw")[0]
-    # probe through the right-wall thickness (INNER_W/2 .. WIDTH/2);
-    # every point within the wall material must be solid (no hole cut)
-    x_inner = ef.WIDTH / 2 - be.WALL + 0.1
-    x_outer = ef.WIDTH / 2 - 0.1
-    steps = 8
-    for i in range(steps + 1):
-        x = x_inner + (x_outer - x_inner) * i / steps
-        assert solid_at(solids, x, screw.at_x(x), nz), (x, screw.at_x(x), nz)

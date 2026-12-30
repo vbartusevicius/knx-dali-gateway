@@ -112,10 +112,8 @@ PLUG_RECESS_MAX = 3.0
 
 
 def test_connector_faces_flush_with_the_top_and_bottom_faces():
-    """Terminals end 0.2 mm short of the top face: their pads need 0.3 mm to
-    the board edge."""
     faces = ef.connector_faces()
-    assert abs(faces["J3"] - ef.HIDDEN_H) <= FLUSH_TOLERANCE
+    assert all(abs(faces[ref] - ef.HIDDEN_H) <= FLUSH_TOLERANCE for ref in ("J2", "J3"))
     # the plug sits where its sockets meet the pins (measured WAGO 243-211),
     # wire entries a little inside the open bottom of its pocket
     assert 0 <= faces["J1"] <= PLUG_RECESS_MAX
@@ -204,7 +202,7 @@ def test_button_holes_follow_the_buttons(ref, hole):
     assert abs(h["x"] - x) <= 0.01 and abs(h["y"] - y) <= 0.01
 
 
-THROUGH_WALL = {"main": {"J1", "J3"}, "ui": set()}
+THROUGH_WALL = {"main": {"J1", "J2", "J3"}, "ui": set()}
 
 
 def wall_crossings(board, comps):
@@ -246,10 +244,13 @@ def test_wall_check_catches_a_part_overhanging_the_top_edge():
 
 
 def slot_misses(slots, comps):
-    pads_z = [ef.board_point("main", x, y)[2] for x, y in ef.pad_points(comps["J3"])]
-    slot = slots[0]
-    return [] if (slot["z0"] <= min(pads_z) and max(pads_z) <= slot["z1"]
-                  and slot["x0"] >= SPEC["boards"]["main"]["x"] and slot["x1"] <= ef.WIDTH / 2) else ["J3"]
+    misses = []
+    for slot in slots:
+        pads_z = [ef.board_point("main", x, y)[2] for x, y in ef.pad_points(comps[slot["ref"]])]
+        if not (slot["z0"] <= min(pads_z) and max(pads_z) <= slot["z1"]
+                and slot["x0"] >= SPEC["boards"]["main"]["x"] and slot["x1"] <= ef.WIDTH / 2):
+            misses.append(slot["ref"])
+    return misses
 
 
 def test_wire_slots_face_the_terminal_wire_openings():

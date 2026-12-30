@@ -14,7 +14,6 @@ so a board point maps to the enclosure by a translation only.
 import json
 import math
 import sys
-from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
 
@@ -117,68 +116,38 @@ def bbox_centre(comp):
     return (b["x0"] + b["x1"]) / 2, (b["y0"] + b["y1"]) / 2
 
 
+FIELD_TERMINAL_REFS = ("J2", "J3")
+# Degson DG127-5.08 drawing rev D0: screws 3.9 mm behind the wire-entry face; two ribs on the pin 1 side (towards the
+# rail), the outer one within the case wall.
+FIELD_TERMINAL = {"screw_from_face": 3.93, "rib": 0.6}
+
+
+def field_terminals():
+    """The 24 V (J2) and DALI (J3) terminal bodies."""
+    boxes = {b["ref"]: b for b in part_boxes("body") if b["board"] == "main"}
+    return [boxes[ref] for ref in FIELD_TERMINAL_REFS]
+
+
 def terminal_holes():
-    """KNX: one opening centred on the mated plug body (on main). The 5-pole
-    field terminal J3 (Kefa KF127S-5.08-5P: +24V, 0V, NC, DA1, DA2) gets one
-    right-wall screwdriver-access hole per connected pole (wire entry is the
-    top face); the NC pole (pin number "") has no hole — the right wall is
-    solid there."""
+    """KNX: one opening centred on the mated plug body. FIELD: the screws of J2 and J3, which face the right wall."""
     main = components("main")
-    j3_pads = sorted(main["J3"]["pads"], key=lambda p: int(p[2]) if p[2] else 3)
-    j3_pads = [p for p in j3_pads if p[2]]  # skip NC pole (empty pin number)
-    return {"KNX": [dict(zip(("x", "y", "z"), board_point("main", *bbox_centre(main["J1"]))))],
-            "FIELD": [dict(zip(("x", "y", "z", "pin"), (*board_point("main", px, py), pin)))
-                      for px, py, pin in j3_pads]}
-
-
-# Kefa KF127S-5.08 drawing rev A: body 12.0 x 10.9 mm; each flank as (across the
-# board, up from the board). Screws and wires go in at right angles to them.
-FIELD_TERMINAL = {"nominal_height": 10.9, "height_tolerance": 0.5,
-                  "screw_flank": (2.8, 4.2), "wire_flank": (4.1, 4.2)}
-
-
-@dataclass(frozen=True)
-class AccessAxis:
-    """Straight way into one pole of J3, in the plane of constant z."""
-    pin: str
-    z: float
-    start: tuple[float, float]
-    direction: tuple[float, float]
-
-    def at_x(self, x: float) -> float:
-        """y where the axis crosses the given x."""
-        return self.start[1] + (x - self.start[0]) * self.direction[1] / self.direction[0]
-
-
-def field_axes(kind: str, height: float = FIELD_TERMINAL["nominal_height"]) -> list[AccessAxis]:
-    """Screwdriver ("screw") or wire ("wire") axis of every connected J3 pole.
-    The wires enter from the top edge of the board, the screws face away from it."""
-    j3 = next(p for p in part_boxes("body") if (p["board"], p["ref"]) == ("main", "J3"))
-    across, up = FIELD_TERMINAL[f"{kind}_flank"]
-    edge, outward = (j3["y1"], 1) if kind == "wire" else (j3["y0"], -1)
-    start = (j3["x0"] + height - up / 2, edge - outward * across / 2)
-    flank = math.hypot(across, up)
-    direction = (across / flank, outward * up / flank)
-    return [AccessAxis(h["pin"], h["z"], start, direction) for h in terminal_holes()["FIELD"]]
-
-
-def nc_pole_pos():
-    """Enclosure (x, y, z) of the J3 NC pole (the pad with an empty pin
-    number), so tests can verify the right wall is solid there."""
-    main = components("main")
-    nc = next((px, py) for px, py, pin in main["J3"]["pads"] if not pin)
-    return board_point("main", *nc)
+    screws = []
+    for body in field_terminals():
+        for px, py, pin in main[body["ref"]]["pads"]:
+            x, _, z = board_point("main", px, py)
+            screws.append({"ref": body["ref"], "pin": pin, "x": x, "y": body["y1"] - FIELD_TERMINAL["screw_from_face"],
+                           "z": z, "body_x1": body["x1"]})
+    return {"KNX": [dict(zip(("x", "y", "z"), board_point("main", *bbox_centre(main["J1"]))))], "FIELD": screws}
 
 
 WIRE_ENTRY_CLEARANCE = 0.2
 
 
 def wire_entries():
-    """Openings in the top wall that the terminals' wire-entry faces sit in,
-    flush with the outside."""
-    j3 = next(p for p in part_boxes("body") if (p["board"], p["ref"]) == ("main", "J3"))
+    """Openings in the top wall that the terminals' wire-entry faces sit in, flush with the outside."""
     c = WIRE_ENTRY_CLEARANCE
-    return [{"ref": "J3", "x0": j3["x0"], "x1": j3["x1"] + c, "z0": j3["z0"] - c, "z1": j3["z1"] + c}]
+    return [{"ref": b["ref"], "x0": b["x0"], "x1": b["x1"] + c, "z0": b["z0"] - FIELD_TERMINAL["rib"] - c,
+             "z1": b["z1"] + c} for b in field_terminals()]
 
 
 def layout_plan(board):
@@ -210,8 +179,8 @@ XIAO_BOARD_LENGTH = 21.0
 XIAO_USB_OVERHANG = 1.37    # USB-C shell past the module's board edge (hardware/circuits/lib/gateway_3d/generate.py)
 PART_AIR = 0.3
 MIN_SKIN = 0.6
-# v3 has one mated plug: J1 (KNX red/black). The 5-pole field terminal J3 is a
-# fixed KF127S block, not a plug: its wires enter the top face directly.
+# v3 has one mated plug: J1 (KNX red/black). The field terminals J2 and J3 are
+# fixed blocks, not plugs: their wires enter the top face directly.
 PLUG_REFS_V3 = ("J1",)
 SHOULDER_Z = dict.fromkeys(("bottom", "top"), SPEC["enclosure"]["shoulder_z"])
 HIDDEN_D = max(SHOULDER_Z.values())
@@ -225,8 +194,7 @@ def shoulder_of(y):
 def connector_faces():
     """Outer faces of the connector bodies at the case's top and bottom faces:
     the terminals' wire-entry faces and the KNX plug's underside."""
-    j3 = next(b for b in part_boxes("body") if (b["board"], b["ref"]) == ("main", "J3"))
-    return {"J3": j3["y1"], "J1": knx_plug("J1")["y0"]}
+    return {**{b["ref"]: b["y1"] for b in field_terminals()}, "J1": knx_plug("J1")["y0"]}
 
 
 def main_ribs():

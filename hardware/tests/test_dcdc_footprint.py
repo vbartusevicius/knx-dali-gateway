@@ -96,24 +96,17 @@ def _fp_drill(name):
     return re.findall(r'\(drill ([\d.]+)\)', text)
 
 
-def test_kf127s_j3_land_pattern():
-    """J3 Kefa KF127S-5.08-5P (LCSC C2974927): EasyEDA package
-    CONN-TH_5P-P5.08-KF127S-5.08-5P — 5 THT pads, pitch 5.08 mm,
-    pad dia 9.4488u x 0.254 = 2.40 mm.  Pin 3 is a DELIBERATE
-    copper-free NC pole (np_thru_hole, no annulus) — J3.3 is the unused
-    pole of the 5-way field terminal, not a footprint bug."""
-    pads = _fp_pads("TerminalBlock_Kefa_KF127S-5.08-5P.kicad_mod")
-    xs = [pads[p][0] for p in ("1", "2", "3", "4", "5")]
-    for want, got in zip((0, 5.08, 10.16, 15.24, 20.32), xs):
-        assert abs(got - want) < 0.02, f"J3 pitch wrong: {xs}"
-    for p in ("1", "2", "4", "5"):
-        assert pads[p][4] == "thru_hole" and abs(pads[p][2] - 2.4) < 0.05, \
-            f"J3.{p} pad {pads[p]}"
-    assert pads["3"][4] == "np_thru_hole", "J3.3 must stay copper-free"
-    drills = [float(d) for d in _fp_drill(
-        "TerminalBlock_Kefa_KF127S-5.08-5P.kicad_mod")]
-    assert all(1.3 <= d <= 1.5 for d in drills), \
-        f"J3 drills {drills} (Kefa pin ~1.0 mm -> want ~1.4)"
+def test_dg127_land_pattern():
+    """Degson drawing DG127-5.0/5.08 rev D0 (LCSC C691860): 5.08 mm pitch, 1.4 mm holes for 1.0 x 0.6 mm pins, pin row
+    3.9 mm from the rear face and 4.2 mm from the wire-entry face."""
+    name = "TerminalBlock_Degson_DG127-5.08-02P.kicad_mod"
+    pads = _fp_pads(name)
+    assert set(pads) == {"1", "2"} and abs(pads["2"][0] - pads["1"][0] - 5.08) < 0.02
+    assert all(p[4] == "thru_hole" and abs(p[2] - 2.4) < 0.05 for p in pads.values())
+    assert [float(d) for d in _fp_drill(name)] == [1.4, 1.4]
+    x0, y0, x1, y1 = map(float, re.search(
+        r'\(fp_rect \(start ([-\d.]+) ([-\d.]+)\) \(end ([-\d.]+) ([-\d.]+)\)[^\n]*"F\.Fab"', (FPLIB / name).read_text()).groups())
+    assert (x1 - x0, y0, y1) == (10.16, -3.9, 4.2)
 
 
 def test_phoenix_pst_knx_header():

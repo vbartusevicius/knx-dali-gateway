@@ -347,7 +347,7 @@ def parse_si_value(s: str) -> float:
 
 # Connector / boundary refs that receive stimulus from the test harness, not a
 # device model.  Each still appears in the deck via an explicit marker comment.
-BOUNDARY = {"J1", "J3", "J4"}
+BOUNDARY = {"J1", "J2", "J3", "J4"}
 
 
 def emit_board(board: str = "main", variant: str = "v3", extra_lines=None,

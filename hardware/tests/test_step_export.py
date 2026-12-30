@@ -21,14 +21,14 @@ _board_path = layout_path
 
 CUSTOM_MODELS = {
     "XIAO_ESP32C6_Header",
-    "TerminalBlock_Kefa_KF127S-5.08-5P",
+    "TerminalBlock_Degson_DG127-5.08-02P",
     "Transformer_Coilcraft_TA7788",
     "Fuse_1812_4532Metric",
 }
 
 MODEL_SIZES = {
     "XIAO_ESP32C6_Header": (17.8, 21.0, 1.2),
-    "TerminalBlock_Kefa_KF127S-5.08-5P": (26.4, 12.0, 11.4),
+    "TerminalBlock_Degson_DG127-5.08-02P": (10.16, 8.1, 10.1),
     "Transformer_Coilcraft_TA7788": (17.07, 10.0, 5.97),
     "Fuse_1812_4532Metric": (4.5, 3.2, 1.2),
     "Phoenix_PST_1,0-2-5,75_R32_1x02_P5.75mm": (8.55, 2.8, 9.9),

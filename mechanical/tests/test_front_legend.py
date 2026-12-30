@@ -1,6 +1,7 @@
 """The connector names engraved into the right side: next to their connectors,
 clear of each other, legible in a powder print and backed by solid wall."""
 
+import re
 import sys
 from pathlib import Path
 
@@ -112,23 +113,25 @@ def ink_points(label, n=12):
 
 
 def test_connector_names_sit_on_the_right_side_next_to_their_connectors(side):
-    """KNX beside its plug, 24V and DALI under the field terminal J3's
-    screw holes, each centred over its poles (not on the front)."""
-    by_text = {lb.text: lb for lb in side}
-    assert set(by_text) == {"KNX", "24V", "DALI"}
+    """Each pole's name must stand by the pole that carries that net on the board."""
+    assert sorted(lb.text for lb in side) == ["0V", "24V", "DA", "DA", "DALI", "KNX"]
+    knx = next(lb for lb in side if lb.text == "KNX")
     pocket = be.plug_pocket("J1")
-    z, _ = fl.side_to_enc(by_text["KNX"].x, by_text["KNX"].y)
-    assert pocket["z0"] < z < pocket["z1"]
-    assert by_text["KNX"].box()[1] > pocket["y1"], "KNX above its pocket"
-    j3 = next(b for b in ef.part_boxes("body") if (b["board"], b["ref"]) == ("main", "J3"))
-    by_pin = {h["pin"]: h["z"] for h in ef.terminal_holes()["FIELD"]}
-    hole_y_min = be.field_screw_holes_y()[0]
-    # J3 pin order mirrored 2026-12-26: 24V poles are pins 4-5, DALI pins 1-2.
-    for text, pins in (("24V", ("4", "5")), ("DALI", ("1", "2"))):
-        z, _ = fl.side_to_enc(by_text[text].x, by_text[text].y)
-        lo, hi = sorted(by_pin[p] for p in pins)
-        assert j3["z0"] < z < j3["z1"] and lo - 3 < z < hi + 3 and \
-            by_text[text].box()[3] < hole_y_min, text
+    assert pocket["z0"] < fl.side_to_enc(knx.x, knx.y)[0] < pocket["z1"]
+    assert knx.box()[1] > pocket["y1"], "KNX above its pocket"
+    nets = {(ref, pad): net for ref in ("J2", "J3") for pad, net in main_board_nets(ref).items()}
+    names = {"VIN_RAW": "24V", "GND": "0V", "DA1": "DA", "DA2": "DA"}
+    for hole in ef.terminal_holes()["FIELD"]:
+        label = min((lb for lb in side if lb.angle == 90), key=lambda lb: abs(fl.side_to_enc(lb.x, lb.y)[0] - hole["z"]))
+        assert abs(fl.side_to_enc(label.x, label.y)[0] - hole["z"]) < 0.5
+        assert label.text == names[nets[hole["ref"], hole["pin"]]], hole
+        assert label.box()[3] < be.field_screw_holes_y()[0]
+
+
+def main_board_nets(ref):
+    text = (REPO / "hardware/layout/v3/main/main.kicad_pcb").read_text()
+    footprint = next(f for f in text.split("\n\t(footprint ")[1:] if f'(property "Reference" "{ref}"' in f)
+    return dict(re.findall(r'\(pad "(\w+)".*?\(net (?:\d+ )?"([^"]+)"\)', footprint, re.DOTALL))
 
 
 def test_connector_names_are_engraved_into_solid_wall(side, base):

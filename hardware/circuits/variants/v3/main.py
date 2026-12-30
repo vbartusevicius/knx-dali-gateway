@@ -1,16 +1,15 @@
 """V3 main board — redesigned power architecture (see hardware/docs/v3-power-redesign.md).
 
 Three power domains:
-  SYS  (GND):   24 V in J3.5/4 -> PTC + SS36 + SMAJ33A -> +24V bus ->
+  SYS  (GND):   24 V in J2.2/1 -> PTC + SS36 + SMAJ33A -> +24V bus ->
                 SCT2601 buck -> +5V -> XIAO; LM5180 flyback primary.
   KNX  (GNDK):  NCN5130 + bus parts + isolator side 1, powered ONLY by the
                 KNX bus. UART crosses ISO7721; SAVEB crosses a TLP383.
   DALI (GNDD):  isolated flyback secondary (~16.8 V) -> SS110 -> DA1;
                 DA2 <- AOD444 limiter/switch; bridge + TX/RX optos.
 
-J3 is a single 5-pole 5.08 mm screw terminal: 1=DA2 2=DA1 3=NC(copper-free) 4=0V 5=+24V — mirrored in the
-2026-12-26 placement so the front reads +24V 0V - DA1 DA2 left to right;
-pin 2 to pin 4 pad centres 10.16 mm, copper gap ~7.8 mm >= 5.5 mm reinforced.
+J2 (1=0V 2=+24V) and J3 (1=DA2 2=DA1) are separate 2-pole 5.08 mm screw terminals, so the front reads
++24V 0V DA1 DA2 left to right; their nearest pad centres are 10.16 mm apart, copper gap ~7.8 mm >= 5.5 mm reinforced.
 
 DALI_PSU_EN (GPIO1): active-HIGH enable; hi-Z/unprogrammed = supply OFF.
 """
@@ -22,8 +21,15 @@ from common import block, part, power, power_flag, src
 from skidl import Net
 
 FPC_8P = "gateway_fp:FPC_Kinghelm_KH-FPC0.5-H1.2SMT-8P"
-TERM_5P = "gateway_fp:TerminalBlock_Kefa_KF127S-5.08-5P"
+TERM_2P = "gateway_fp:TerminalBlock_Degson_DG127-5.08-02P"
 UI_LINK = ("+3V3", "GND", "BTN_LADDER", "LED_DATA", "+5V", "I2C_SDA", "I2C_SCL", "GND")
+
+
+def field_terminal(value, ref):
+    return part("Connector", "Screw_Terminal_01x02", value, TERM_2P,
+                src(mpn="DG127-5.08-02P-14-02A(H)", mfr="DEGSON", lcsc="C691860", hand=True,
+                    source="2-pole 5.08 mm THT screw terminal, screws straight down, 1.5 mm2"),
+                ref=ref)
 
 
 def ffc(value, ref, source):
@@ -51,20 +57,16 @@ def build():
     # --- KNX domain + UART/SAVEB isolation ---
     iso = knx_iso.build(gndk, gnd, v3)
 
-    # --- Single 5-pole terminal J3: DA, DA, NC(copper-free), 0V, +24V ---
-    block("terminal")
+    # --- Field terminals: J2 = 0V, +24V; J3 = DA, DA ---
+    block("field_terminal")
+    j2 = field_terminal("24V", "J2")
+    j2[1] += gnd
+    j2[2] += sys_nets["vin_raw"]
     da1 = Net("DA1")
     da2 = Net("DA2")
-    j3 = part("Connector", "Screw_Terminal_01x05", "PWR+DALI", TERM_5P,
-              src(mpn="KF127S-5.08-5P", mfr="Cixi Kefa Elec", lcsc="C2974927", hand=True,
-                  source="5-pole 5.08 mm THT screw terminal; pole3 NC copper-free; "
-                         "pin2-pin4 centres 10.16 mm -> ~7.8 mm copper gap >= 5.5 mm"),
-              ref="J3")
+    j3 = field_terminal("DALI", "J3")
     j3[1] += da2
     j3[2] += da1
-    j3[3] += NC              # copper-free NC pole (NPTH hole only)
-    j3[4] += gnd
-    j3[5] += sys_nets["vin_raw"]
     power_flag(da1)
     power_flag(da2)
     power_flag(gndd)

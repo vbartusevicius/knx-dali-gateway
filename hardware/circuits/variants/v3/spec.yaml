@@ -19,11 +19,10 @@ terminals:
   field:
     board: main
     shoulder: top
-    poles: 5
     pitch: 5.08
-    type: screw terminal (Kefa KF127S-5.08-5P, LCSC C2974927, THT), wire entry in the top face, M2.5 screws through angled holes in the right side
-    labels: [+24V, 0V, NC, DA, DA]
-    pin_map: {1: DA2, 2: DA1, 3: "NC spare (copper-free barrier gap)", 4: "0V (GND)", 5: "+24V raw input"}
+    type: two 2-pole screw terminals (Degson DG127-5.08-02P-14-02A(H), LCSC C691860, THT), wire entry in the top face, M2.5 screws straight through the right side
+    labels: [+24V, 0V, DA, DA]
+    pin_map: {J2.1: "0V (GND)", J2.2: "+24V raw input", J3.1: DA2, J3.2: DA1}
   knx:
     board: main
     shoulder: bottom

@@ -1,6 +1,6 @@
 """V3 SYS domain: 24 V DC input protection + SCT2601 5 V / 600 mA buck.
 
-Input 18-32 V on J3 pins 1(+24 V)/2(0 V):
+Input 18-32 V on J2 pins 2 (+24 V) / 1 (0 V):
   VIN_RAW -> F1 PTC 1.1 A/33 V -> D2 SS36 reverse block -> +24V bus
   D1 SMAJ33A TVS: V_RWM 33 V, V_C 53.3 V @ 7.5 A < abs max of every
   downstream part (SS36 60 V, SCT2601 65 V, LM5180 65 V).

@@ -1,6 +1,7 @@
 Designator,Value,Manufacturer part,LCSC,Notes
 J1,KNX bus terminal pins,1574200,,"Phoenix PST 1,0/2-5,75 R32; Mouser 651-1574200"
-J3,PWR+DALI,KF127S-5.08-5P,C2974927,5-pole 5.08 mm THT screw terminal; pole3 NC copper-free; pin2-pin4 centres 10.16 mm -> ~7.8 mm copper gap >= 5.5 mm
+J2,24V,DG127-5.08-02P-14-02A(H),C691860,"2-pole 5.08 mm THT screw terminal, screws straight down, 1.5 mm2"
+J3,DALI,DG127-5.08-02P-14-02A(H),C691860,"2-pole 5.08 mm THT screw terminal, screws straight down, 1.5 mm2"
 T1,TA7788-ALD,TA7788-ALD,,"Coilcraft Doc1320: Lp 25uH+-5%, Llk<=0.6uH, DCRmax 0.265/0.437/0.235R, ratio 1:1.25:0.75, Isat 1.4 A (30% L drop, 25 C), 5000 Vrms 1-min hipot, designed to meet REINFORCED insulation 8 mm creepage/clearance, AEC-Q200 G1 -40..+125 C, 10x17x6 mm; Mouser 994-TA7788-ALD, DigiKey 240-TA7788-ALD-ND"
 U12,XIAO ESP32C6,102010636,,"XIAO ESP32C6 Pre-Soldered (pin headers fitted; the bare 113991254 ships without); plugs into 2x 1x7 female headers, 5.0 mm tall (CST 1165SDIG-07, LCSC C2886701, or E-Tec BB1-107-S500-55)"
 U5,LM5180NGUR,LM5180NGUR,,"TI SNVSB06D: 4.5-65 V in, 100 V/1.5 A integrated MOSFET, PSR flyback, hiccup OCP, thermal shutdown; WSON-8 4x4 EP hand-fit (DigiKey 296-LM5180NGURCT-ND, Mouser 595-LM5180NGUR; LCSC C2868878 stock 0)"

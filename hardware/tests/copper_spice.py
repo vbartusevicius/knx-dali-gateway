@@ -400,9 +400,8 @@ def build_stitched_system() -> StitchedSystem:
 
     # Map global clusters to SPICE node names (`0` = SELV-KNX GND on main:J1 pin 2)
     gnd_root = g_uf.find(gid_of("main", extracted["main"].pad_node[("J1", "2")]))
-    # SYS GND is J3 pin 4 (pin order mirrored 2026-12-26:
-    # 1=DA2 2=DA1 3=NC 4=0V 5=+24V); DALI GND is the bridge return.
-    gnda_root = g_uf.find(gid_of("main", extracted["main"].pad_node[("J3", "4")]))
+    # SYS GND is J2 pin 1; DALI GND is the bridge return.
+    gnda_root = g_uf.find(gid_of("main", extracted["main"].pad_node[("J2", "1")]))
     bridge = next(r for r, i in extracted["main"].bom.items() if i["mpn"] == "DF06S-T")
     gndd_root = g_uf.find(gid_of("main", extracted["main"].pad_node[(bridge, "2")]))
 
