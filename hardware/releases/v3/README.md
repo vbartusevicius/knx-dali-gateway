@@ -4,13 +4,12 @@
 input on a 2-pole screw terminal, LM5180NGUR PSR flyback + Coilcraft
 TA7788-ALD reinforced transformer generating the isolated ~17 V DALI
 supply, SCT2601 5 V buck, ISO7721DR (functional) UART isolation, TLP383
-SAVEB optocoupler. Second independent audit **GO for 5 EVT boards
-(PCB + PCBA), 2026-12-27**. The clamp-blocking diode `D_CLS` (US1J) is
+SAVEB optocoupler. Order review: `product/reviews/gate-EVT-2026-12-30.md`. The clamp-blocking diode `D_CLS` (US1J) is
 oriented cathode-to-+24V — checked by `test_diode_dc_paths` and a
 switching-level `ngspice` gate (`test_copper_spice.py`).
 
 **Hand-assembly note.** Every part is chosen for hand rework except the
-two consigned ICs (below). Passives are 0805 or larger; the three
+`U5` (below). Passives are 0805 or larger; the three
 NCN5130 bus caps are 0603. Still fine-pitch: NCN5130 (QFN-40) and
 LM66100 (SC-70-6).
 - **Isolation:** DALI↔KNX/SYS creepage is `5.5 mm` (reinforced,
@@ -60,29 +59,35 @@ cable maps pin 1 to pin 1.
 4. Or order `main/` and `ui/` separately (`<board>_gerbers.zip` +
    `<board>_bom_jlc.csv` + `<board>_cpl_jlc.csv`, same stack-up).
 
-## Consigned / hand-fitted parts
+## Hand-fitted parts
 
-`main_hand_fit.csv` + `assembly_parts.csv` carry the full list:
+JLCPCB does not place these parts: they are not in its BOM or CPL. `main_hand_fit.csv` + `assembly_parts.csv` carry
+the full list. Order of work:
+
+1. Break the panel apart and file the tabs flush **before** soldering `J2` and `J3`, which overhang that edge. The
+   case leaves only 0.2 mm there, so a stub can jam the board. The UI board's references have 100 added on the panel:
+   `J1` is `J101`, `J2` is `J102`.
+2. `U5` first (hot air from below), then `T1`, then `J1`, `J2`, `J3` and the XIAO sockets.
 
 - `U5` **TI LM5180NGUR** — Digi-Key `296-LM5180NGURCT-ND`, Mouser
   `595-LM5180NGUR`. WSON-8 4x4 **with a pad underneath: an iron cannot
-  reach the EP** — hot-air/reflow only. **JLC can assemble it if
-  consigned** (mark it consigned in the PCBA order); otherwise hand-fit:
+  reach the EP** — hot-air/reflow only:
   pre-tin EP pad, place, reflow from below, drag-solder the 0.8 mm
   perimeter pins.
 - `T1` **Coilcraft TA7788-ALD** — Mouser `994-TA7788-ALD`, Digi-Key
-  `240-TA7788-ALD-ND`, or Coilcraft direct. SMD, may also be consigned
-  to JLC (10x17x6 mm, lands pin-for-pin on the Doc-1320 footprint).
+  `240-TA7788-ALD-ND`, or Coilcraft direct. SMD
+  (10x17x6 mm, lands pin-for-pin on the Doc-1320 footprint).
 - `J1` **Phoenix PST 1,0/2-5,75 R32 pin strip** (`1574200`; Mouser
   `651-1574200`, Digi-Key `277-1574200CT-ND`) — hand-soldered THT; the
   KNX plug (Phoenix `PTS 1574300`, DK `277-1574300-ND`, or WAGO
   `243-211`) seats on it.
 - `J2`, `J3` **Degson DG127-5.08-02P-14-02A(H)** (LCSC `C691860`, two per device) — hand-soldered
-  THT; trim leads to `<= 1.5 mm`. **Pin order seen from the front:
-  `+24V, GND, -(NC), DA1, DA2`** (pad 5 = +24V, pad 1 = DA2).
+  THT. Trim every through-hole lead on `main`, the XIAO sockets' too, to `<= 1.5 mm`. **Seen from the front, left to right:
+  `J2` = `+24V` (pad 2), `0V` (pad 1); `J3` = `DA1` (pad 2), `DA2` (pad 1).**
 - `U12` **Seeed XIAO ESP32C6 Pre-Soldered** (SKU `102010636`) plugs into
   two 1x7 5.0 mm sockets (`C2886701` or E-Tec `BB1-107-S500-55`).
-- OLED panel + backing foam, enclosure prints — see `assembly_parts.csv`.
+- OLED panel, backing foam, two `M2 x 6` pan-head screws (head at most 4.0 mm wide and 1.6 mm high), enclosure
+  prints — see `assembly_parts.csv`. The foam and the screws are in neither order CSV.
 
 ## DALI output limit
 
@@ -101,14 +106,23 @@ connect one; it cannot feed back into the board
    FFC yet.
 2. Check rails: `+5V` present, `+3V3` present, **DALI supply OFF**
    (`VISO ≈ 0 V`, `DALI_EN` low with unprogrammed MCU).
-3. Flash firmware over **USB-C** (field wiring still disconnected).
-4. Enable the internal supply: `VISO ≈ 17 V` after 1.5–2.6 s (the enable
+3. Switch off, fit the UI board with the flat cable and [check the cable](#checking-the-flat-cable). Without the
+   UI board the button input floats, and the firmware can take that for a held button: a restart or a factory reset.
+4. Flash firmware over **USB-C** (field wiring still disconnected).
+5. Enable the internal supply: `VISO ≈ 17 V` after 1.5–2.6 s (the enable
    capacitor charges first).
-5. Short `DA1–DA2`: expect **`~166 mA`, then LM5180 hiccup**.
-6. Only then connect the KNX bus, then real DALI gear.
-7. **Never plug USB while KNX or DALI field wiring is connected** unless
+6. Short `DA1–DA2`: expect **`~166 mA`, then LM5180 hiccup**.
+7. Only then connect the KNX bus, then real DALI gear.
+8. **Never plug USB while KNX or DALI field wiring is connected** unless
    a verified USB galvanic isolator (`>= 2.5 kV`) is used — the UART
    barrier is functional, and the USB shell ties to SELV-SYS GND.
+
+## Checking the flat cable
+
+The connectors accept the cable either way round, and a reversed cable swaps `+3V3` and GND. Before any power with
+the cable fitted, and with 24 V and USB unplugged, measure from the `0V` terminal (`main J2` pad 1) to the display
+pads on the back of the UI board (`ui J2`; seen from the back with the notch up, pad 1 is the leftmost): pad 7 must
+connect, pads 5 and 8 must not. Only a steady beep counts; a short chirp is a capacitor charging.
 
 ## Before soldering the display
 
@@ -117,7 +131,7 @@ The panel is sold with flex `NFP1312-15AY` or `NFP1312-34A`. Photos of both show
 but the maker's drawing of `NFP1312-34A` is not available. Before soldering the
 first panel, set a multimeter to diode test, put the red probe on pad 7 (GND) and
 the black probe on pads 8, 9, 10 and 11 in turn (display face up, tail
-pointing up: pad 1 is the rightmost; never count again from the other end): each should read about 0.4-0.8 V.
+pointing up: pad 1 is the rightmost; the flex is marked 1 and 14 at the ends of the row; never count again from the other end): each should read about 0.4-0.8 V.
 Pad 6 should read open. If not, do not solder it: a different or mirrored
 order swaps `+3V3` and GND. One `NFP1312-34A` panel passed this test on 2026-12-29.
 
@@ -133,7 +147,7 @@ For one complete gateway (all boards and hand-fit parts), in this folder:
 
 ## Legend
 
-- Right side of the base: `KNX` above the plug pocket, `DALI` level with
-  the field terminal — engraved into `base.stl`.
+- Right side of the base, engraved into `base.stl`: `KNX` above the plug pocket, `DALI` level with the DALI
+  terminal, and `24V`, `0V`, `DA`, `DA` beside the four screw holes.
 - Front: no text. Left button plain bump (SCROLL), right button X bump
   (RESET); LEDs left-to-right: STATUS, KNX, DALI.

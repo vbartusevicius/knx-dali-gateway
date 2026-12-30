@@ -19,9 +19,9 @@ Log every capture (oscilloscope CSV/PNG, ETS log, serial trace) under `bench/res
 
 | Step | Check | Pass Criterion |
 | --- | --- | --- |
-| 0.1 | Visual & rework check | Confirm rev C/D rework items (`hardware/docs/rework-*.md`), `NCN5130` QFN fillets, `TLP383` (`U9`, `U10`) orientation, `D_CLS` (`US1J`) orientation (cathode to `+24V`), and 8-pin FFC Type A/B orientation between `main J4` and `ui J1` |
+| 0.1 | Visual check | Confirm `NCN5130` QFN fillets, `TLP383` (`U9`, `U10`) orientation, `D_CLS` (`US1J`) orientation (cathode to `+24V`), and the flat cable with the meter check of `hardware/releases/v3/README.md` |
 | 0.2 | Galvanic isolation (DMM / `500 V` megaohmmeter) | DALI terminals to KNX/USB GND: `>= 100 MΩ` (open circuit); confirm the board is clean of flux and solder around `T1` (no slot, `2.75 mm` copper-free on both sides of its bare core) |
-| 0.3 | Rail-to-GND resistance (XIAO unplugged) | `+5V_BUCK`, `+5V`, `+3V3_TRX`, `+3V3` all `> 1 kΩ` to `GND` |
+| 0.3 | Rail-to-GND resistance (XIAO unplugged) | `+5V`, `+3V3_TRX`, `+3V3` all `> 1 kΩ` to `GND` |
 
 ---
 
@@ -40,7 +40,7 @@ Log every capture (oscilloscope CSV/PNG, ETS log, serial trace) under `bench/res
 | --- | --- | --- | --- |
 | **E13 (TX active half-bit stretch)** | Transmit `0xFF` / `0xAA` DALI forward frames via RMT; capture DALI bus waveform on scope (`50 µs/div`) across `100 mA` and `250 mA` external bus supplies **and on our internal supply**. Measure actual active-low half-bit width vs `IEC 62386-101` (`416.7 µs ± 16.7 µs`, i.e. `400–433 µs`). | Bus low half-bit `400–433 µs` with the firmware trim of `17 µs` on an external supply (`tx_active_trim_us`) and `25 µs` on ours (`tx_active_trim_internal_us`); simulated `406–428 µs` and `405–430 µs` over part, bus and temperature spread (`hardware/tests/test_spice_dali_timing.py`). If it is outside, adjust the trim of that supply and record the measured stretch | `e13_dali_tx_before_after.png/.csv` |
 | **E16 (DALI RX switching threshold)** | Apply variable bench PSU (`6.0 V -> 10.5 V` in `0.2 V` steps) to DALI terminals; record exact bus voltage where `DALI_RX` toggles. | Low guaranteed `<= 6.5 V`, High guaranteed `>= 9.5 V` (`IEC 62386-101` window, predicted `~8.5 V` typ) | `e16_rx_threshold.csv` |
-| **E17 (isolated DALI supply droop & sustained short)** | Monitor the isolated supply output (LM5180 `VISO` `~17 V`) during a full 16-bit frame + `1.3 ms` collision break, then short DALI bus for `5 s` (both with MCU running AND with MCU unpowered/held in reset). Measure `Q1` (`MJD45H11`) temperature (also `U5`/`T1`). | Supply recovers cleanly without latch-off (LM5180 hiccup at `~166 mA`); `DaliPsuMonitor` shuts down short within spec; verify safe dissipation if MCU unpowered | `e17_dali_short_scope.png` |
+| **E17 (isolated DALI supply droop & sustained short)** | Monitor the isolated supply output (LM5180 `VISO` `~17 V`) during a full 16-bit frame + `1.3 ms` collision break, then short DALI bus for `5 s` (both with MCU running AND with MCU unpowered/held in reset). Measure the temperature of the limiter FETs `Q4`, `Q5`, `Q6` (`AOD444`), `U5` and `T1`. | Supply recovers cleanly without latch-off (LM5180 hiccup at `~166 mA`); `DaliPsuMonitor` shuts down short within spec; verify safe dissipation if MCU unpowered | `e17_dali_short_scope.png` |
 | **Real Ballast DT8 / Multi-Master** | Connect real DALI-2 gear (+ input device if available); run discovery, addressing, arc dimming (`0..254`), DT8 Tc/xy/RGBWAF, and collision test. | 100% reliable commissioning & status readback | `dali_ballast_log.txt` |
 
 ---
@@ -52,4 +52,4 @@ Log every capture (oscilloscope CSV/PNG, ETS log, serial trace) under `bench/res
    - Assign physical address via right-button `RESET` 5 s hold (KNX programming mode), execute full Application Download over TP bus, verify Group Object switching/dimming/DT8 status feedback.
    - Test ETS online-button JavaScript API (`DaliGateway.script.js`) — confirm API names work in real ETS (currently unverified).
 2. **UI & Enclosure Fit:**
-   - Verify OLED rotation, 3x `WS2812B` colors, left/right `B3U-1000P` ADC ladder button taps/holds through the printed spring levers (they click and spring back), the cover hooks and its two `M2 × 6` screws, and `1-DIN` neighbor rail fit + thermal soak (`Q1`, `U5`, `T1`, `NCN5130` < `75 °C` closed case at `25 °C` ambient).
+   - Verify OLED rotation, 3x `WS2812B` colors, left/right `B3U-1000P` ADC ladder button taps/holds through the printed spring levers (they click and spring back), the cover hooks and its two `M2 × 6` screws, and `1-DIN` neighbor rail fit + thermal soak (`Q4`–`Q6`, `U5`, `T1`, `NCN5130` < `75 °C` closed case at `25 °C` ambient).

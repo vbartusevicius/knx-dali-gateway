@@ -1,6 +1,8 @@
 """Closing the case, checked along the way and not only in the final position: the cover with the UI board swings
 shut over the populated main board and is then held by its tabs and two screws."""
 
+import itertools
+import math
 import sys
 from pathlib import Path
 
@@ -18,6 +20,10 @@ ROUNDING = 0.02                        # mm, faces that touch are modelled 0.01 
 TAIL = 1.5                             # solder tails are trimmed to this length (assembly parts list)
 REINFORCED = 5.5                       # mm, DALI to anything a user can touch (AGENTS.md)
 CORE_TO_DALI = 3.1
+FFC_LENGTH = 50.0
+FFC_INSERTED = 3.5                     # mm of the cable inside each connector
+UI_SLOT_CENTRE = (2.4, 16.2)           # board mm, layout_ui.yaml
+GUIDE_OPENING = 15                     # degrees, "Assembly sequence" in README.md
 DALI_PARTS = {"J3", "D16", "D17", "Q4", "Q7", "Q8", "R41"}   # those near the upper cover screw
 
 
@@ -76,6 +82,24 @@ def test_cover_with_ui_board_swings_shut_over_the_main_board(base, cover, main_a
     assert overlap(turned, main_assembly) < TOUCH
     assert overlap(ui, base) < TOUCH
     assert overlap(ui, main_assembly) < TOUCH
+
+
+def ffc_length_needed(degrees):
+    """Shortest way from main J4 over L3 and round the board's front edge to the tilted UI board, both ends inserted."""
+    parts = {(p["board"], p["ref"]): p for p in ef.part_boxes("body")}
+    j4, coil, j1, board = parts["main", "J4"], parts["main", "L3"], parts["ui", "J1"], ef.board_slab("main")
+    slot_x, slot_y = ef.ui_to_enc(*UI_SLOT_CENTRE)
+    slot = swung(cq.Vertex.makeVertex(slot_x, 0, be.UI_BOARD_Z), degrees)
+    path = [((j4["x0"] + j4["x1"]) / 2, j4["z1"]), (coil["x1"], coil["z0"]), (coil["x1"], coil["z1"]),
+            (board["x1"], board["z1"]), (slot.X, slot.Z)]
+    run = math.hypot(sum(math.dist(a, b) for a, b in itertools.pairwise(path)), slot_y - (j4["y0"] + j4["y1"]) / 2)
+    return run + be.UI_BOARD_TOP_Z - be.UI_BOARD_Z + abs(j1["x0"] - slot_x) + 2 * FFC_INSERTED
+
+
+def test_flat_cable_reaches_while_the_board_slides_in():
+    """J4 is out of reach in the base, so the cable is locked first and the cover travels with the board."""
+    assert ffc_length_needed(GUIDE_OPENING) <= FFC_LENGTH - 2.0
+    assert ffc_length_needed(30) > FFC_LENGTH   # why the guide limits the angle
 
 
 def test_open_cover_lifts_off_the_hinge(base, cover):
