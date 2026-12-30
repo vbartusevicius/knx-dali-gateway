@@ -107,6 +107,10 @@ heights:
 placement:   # part height the case leaves room for, mm
   front_max_height: 12.0   # 11.6 mm to the right wall, which is recessed up to 0.9 mm over tall parts
   back_max_height: 1.7     # 2.0 mm to the left wall
+  # Largest gap between pads on the same net, in mm
+  close:
+    - { part: C19, to: U3, max: 3.0 }     # beside VCC2
+    - { part: C18, to: U3, max: 6.0 }     # VCC1 is walled in by C11, Y1 and the barrier
 
 parts:
   C1: { x: 24.6, y: 11.4, rot: 0, side: back, block: buck5v }
@@ -193,9 +197,9 @@ parts:
   R11: { x: 21.45, y: 28.6, rot: 180, side: back, block: knx_iso }
   R12: { x: 18.85, y: 21.5, rot: 90, side: back, block: knx_iso }
   R44: { x: 18.6, y: 26.9, rot: 90, block: knx_iso }
+  C19: { x: 21.2, y: 23.1, rot: 270, block: knx_iso }
   U3: { x: 16.3, y: 22.3, rot: 0, block: knx_iso }
   U4: { x: 9.4, y: 38.6, rot: 90, block: knx_iso, locked: true }
-  C19: { x: 29.25, y: 5.05, rot: 180, block: mcu }
   C30: { x: 35.15, y: 5.75, rot: 90, block: mcu }
   U11: { x: 35.85, y: 5.75, rot: 270, side: back, block: mcu }
   U12: { x: 27.6, y: 10.5, rot: 270, block: mcu, locked: true }
