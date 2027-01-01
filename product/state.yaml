@@ -9,7 +9,7 @@ physical_units_built: 1 # Early rev C/D boards/prints ordered for rework; curren
 units_sold: 0
 last_pulse_date: "2027-01-01"
 
-next_action: "Decide on branch lt8301-flyback (LT8301 replaces the unavailable LM5180; main board routed again 2027-01-01). Review: product/reviews/gate-EVT-2027-01-01-lt8301.md; gate-EVT-2027-01-01.md covers the older LM5180 board only. If adopted: order from hardware/releases/v3, buy TA7788 (hand-fit), print one case first, then bench bring-up per bench/bringup-v3.md."
+next_action: "Order the LT8301 board (it replaces the unavailable LM5180; main board routed again 2027-01-01). Review: product/reviews/gate-EVT-2027-01-01-lt8301.md; gate-EVT-2027-01-01.md covers the older LM5180 board only. Order from hardware/releases/v3, buy TA7788 (hand-fit), print one case first, then bench bring-up per bench/bringup-v3.md."
 
 open_blockers:
   - "C11 (C48970703): the JLCPCB preview of 2027-01-01 draws no body or polarity; ask JLCPCB to confirm + at the pad nearer J1. All other polarised parts matched"
