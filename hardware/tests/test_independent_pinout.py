@@ -175,7 +175,7 @@ MPN_WINDING_SIGN: dict[str, tuple[int, set[int]]] = {
     "DF06S-T": (+1, set()),                # Vishay DFS bridge: 1(+), 2(-), 3(~), 4(~) CCW
     "WS2812B-MINI-V6": (+1, set()),        # Worldsemi datasheet V1.1 p.2, top view: 1=TL, 2=BL, 3=BR (chamfer), 4=TR -> CCW
     "AOD444": (-1, set()),                 # TO-252-2: 1=left, 2=tab, 3=right -> CW
-    "LM5180NGUR": (+1, {9}),               # TI WSON-8 NGU: pins 1..8 CCW, pad 9 EP
+    "LT8301ES5#TRMPBF": (+1, set()),       # ADI TSOT-23-5 S5: pins 1..5 CCW
     "SCT2601TVBR": (+1, set()),            # TSOT-23-6: pins 1..6 CCW
     "ISO7721DR": (+1, set()),              # TI SOIC-8 D: pins 1..8 CCW
     "TA7788-ALD": (-1, set()),             # Coilcraft Doc 1320 top view: 1 BL, 4 TL, 5 TR, 8 BR -> CW
@@ -376,12 +376,13 @@ def test_independent_mpn_pin_roles(assembly):
                 # 1=VDD, 2=DOUT, 3=GND, 4=DIN
                 assert nets["1"] == "+5V" and nets["3"] == "GND" and nets["4"] != ""
 
-            elif mpn == "LM5180NGUR":
-                # WSON-8: 1=SW, 2=FB, 3=VIN, 4=EN/UVLO, 5=SS/BIAS, 6=TC, 7=RSET, 8=GND, 9=EP
-                assert nets["1"] == "DALI_FLY_SW"
-                assert nets["3"] == "+24V"
-                assert nets["4"] == "DALI_EN"
-                assert nets["8"] == "GND" and nets.get("9", "GND") == "GND"
+            elif mpn == "LT8301ES5#TRMPBF":
+                # TSOT-23-5: 1=EN/UVLO, 2=GND, 3=RFB, 4=SW, 5=VIN
+                assert nets["1"] == "DALI_EN_PIN"
+                assert nets["2"] == "GND"
+                assert nets["3"] not in ("", "GND", "+24V", "DALI_FLY_SW")
+                assert nets["4"] == "DALI_FLY_SW"
+                assert nets["5"] == "+24V"
 
             elif mpn == "SCT2601TVBR":
                 # TSOT-23-6: 1=BST, 2=GND, 3=FB, 4=EN, 5=VIN, 6=SW
@@ -423,7 +424,7 @@ def test_independent_mpn_pin_roles(assembly):
         "BC847B", "2N7002", "AO3401A", "DF06S-T",
         "SX5A16.000F1010F30G", "WS2812B-MINI-V6",
         "LM66100DCKR", "SN74AHCT1G125DBVR",
-        "LM5180NGUR", "SCT2601TVBR", "ISO7721DR", "TA7788-ALD", "AOD444",
+        "LT8301ES5#TRMPBF", "SCT2601TVBR", "ISO7721DR", "TA7788-ALD", "AOD444",
         "ATL431AIDBZR", "DG127-5.08-02P-14-02A(H)",
     }
     assert required <= seen_mpns, f"unchecked MPNs: {required - seen_mpns}"
@@ -536,10 +537,10 @@ def test_diode_and_cap_dc_bias_and_silkscreen_cathode_marks(assembly):
                 pair = (nets["2"], nets["1"])
                 assert pair in valid_pairs, f"{board}:{ref} ({mpn}) reversed Schottky (A, K)={pair}"
 
-            elif mpn in ("SMAJ33A", "SMAJ24A", "MMSZ12T1G", "MMSZ5V6T1G"):
+            elif mpn in ("SMCJ30A", "SMAJ24A", "MMSZ12T1G", "MMSZ5V6T1G"):
                 # Unidirectional TVS & Zeners: Cathode (pad 1) at positive clamped rail, Anode (pad 2) at return/LED
                 k_net, a_net = nets["1"], nets["2"]
-                if mpn == "SMAJ33A":
+                if mpn == "SMCJ30A":
                     # clamps the 24 V field input to its own ground
                     assert (k_net, a_net) == ("+24V", "GND")
                 elif mpn == "SMAJ24A":

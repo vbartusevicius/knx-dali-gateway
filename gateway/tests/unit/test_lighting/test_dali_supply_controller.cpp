@@ -67,7 +67,7 @@ void test_v3_board_starts_and_stays_on() {
     TEST_ASSERT_EQUAL_UINT32(0, ctl.short_trip_count());
 }
 
-// v3: DriveHigh enables the LM5180. "Bus" models the rail behind the RX opto.
+// v3: DriveHigh enables the LT8301. "Bus" models the rail behind the RX opto.
 void test_v3_boot_with_external_supply_stays_off() {
     DaliSupplyController ctl;
     for (std::uint32_t t = 0; t <= 200; t += 10) {

@@ -140,12 +140,11 @@ def _mutate(deck, kind):
 
 
 def run_case(lines, tran=".tran 5u 0.5", meas=None, variants=None, tper="16u",
-             probes=None, flyback="avg", absmax=True, mutate=None):
+             probes=None, absmax=True, mutate=None):
     extra = lines + ([tran] if isinstance(tran, str) else list(tran)) \
         + (ABSMAX_MEAS if absmax else []) + (meas or []) \
         + [".control", "run", ".endc"]
-    deck = emit_board("main", extra_lines=extra, aod444_variants=variants, tper=tper,
-                      flyback=flyback)
+    deck = emit_board("main", extra_lines=extra, aod444_variants=variants, tper=tper)
     # SETTLED presets the EN timing cap through its ESR node; the cap's
     # reference designator renumbers whenever the BOM shifts, so resolve the
     # emitted ci_<ref> node by its DALI_EN attachment instead of hard-coding.
@@ -188,7 +187,7 @@ def test_deck_covers_netlist():
 def test_start_into_loads():
     for i_gear, rload in [("0", "1Meg"), ("64", "75")]:
         # worst case: 160 mA guaranteed rating pulled at the 12 V bus minimum
-        # EN crosses 1.4 V at ~1.4 s (180k/22u hiccup retry RC); the bounded-
+        # EN crosses 1.242 V at ~1.4 s (180k/22u hiccup retry RC); the bounded-
         # power converter then needs ~0.7 s to raise C_ISO — bus must be live
         # (>9.5 V DALI forward window) by 1.55 s and settled >12 V by 2.15 s.
         meas, _ = run_case(
@@ -197,7 +196,7 @@ def test_start_into_loads():
             meas=[f".meas tran vbus_{i_gear} FIND par('v(DA1)-v(DA2)') AT=2.15",
                   f".meas tran vbus_live_{i_gear} FIND par('v(DA1)-v(DA2)') AT=1.55",
                   f".meas tran ven_{i_gear} FIND v(DALI_EN) AT=1.55"])
-        assert num(meas, f"ven_{i_gear}") > 1.4
+        assert num(meas, f"ven_{i_gear}") > 1.242
         assert num(meas, f"vbus_live_{i_gear}") > 9.5, f"bus not live at {i_gear} gear"
         assert num(meas, f"vbus_{i_gear}") > 12.0, f"bus too low at {i_gear} gear"
 
@@ -228,7 +227,7 @@ def test_tx_low_bit_levels():
          # LED/BJT exponentials makes Newton fail right at the step on this
          # ngspice build; DALI half-bits are 416 us so the slew is untouched
          "R_txs tx_src DALI_TX 470", "C_txs DALI_TX GND 47e-9",
-         "C_rxb N$15 GNDD 100n", "C_rxb2 N$16 GNDD 100n",
+         "C_rxb N$12 GNDD 100n", "C_rxb2 N$13 GNDD 100n",
          ".options gmin=1e-9 itl4=1000 itl1=1000 cshunt=2e-12"] + [SETTLED],
         tran=".tran 1u 0.053 0 0.2m uic",
         meas=[".meas tran vlow FIND par('v(DA1)-v(DA2)') AT=0.0506",
@@ -253,7 +252,7 @@ def test_traffic_no_trip():
         stim(psu_en=3.3, tx=tx, tx_node="tx_src") + [
             SETTLED,
             "R_txs tx_src DALI_TX 470", "C_txs DALI_TX GND 47e-9",
-            "C_rxb N$15 GNDD 100n", "C_rxb2 N$16 GNDD 100n",
+            "C_rxb N$12 GNDD 100n", "C_rxb2 N$13 GNDD 100n",
             ".options gmin=1e-8 itl4=2000 itl1=2000",
             "V_brk brk GND PWL 0 0 0.060 0 0.065 1 999 1",
             "C_brk brk GND 100n",
@@ -286,14 +285,14 @@ def test_short_trip_retry_recovery():
               ".meas tran t_trip WHEN par('v(DALI_TRIP_REF)-v(DALI_VISO_RTN)')=2.45 RISE=1",
               ".meas tran en_min MIN v(DALI_EN) FROM=0.05 TO=4.0",
               ".meas tran t_en_lo WHEN v(DALI_EN)=1.0 FALL=1",
-              ".meas tran t_en_hi WHEN v(DALI_EN)=1.4 RISE=1",
+              ".meas tran t_en_hi WHEN v(DALI_EN)=1.242 RISE=1",
               ".meas tran vbus_end FIND par('v(DA1)-v(DA2)') AT=3.90"])
     t_trip, t_lim = num(meas, "t_trip"), num(meas, "t_lim")
     t_lo, t_hi = num(meas, "t_en_lo"), num(meas, "t_en_hi")
     assert 0.15 < t_trip - t_lim < 0.45, f"trip latency {t_trip-t_lim:.3f}s"
     # The ATL431 shunt regulates TRIP_REF AT 2.5 V, so the hiccup opto only
     # fires on the margin above equilibrium: EN dips are shallow by design.
-    # The functional kill criterion is EN below the LM5180 1.455 V threshold.
+    # The functional kill criterion is EN below the LT8301 1.204 V falling threshold.
     assert num(meas, "en_min") < 1.0, \
         f"EN dipped only to {num(meas, 'en_min'):.2f} V - hiccup too weak"
     assert t_hi - t_lo >= 0.4, f"retry pause {t_hi-t_lo:.3f}s"
@@ -312,7 +311,7 @@ def test_short_at_startup():
               ".meas tran t_trip WHEN par('v(DALI_TRIP_REF)-v(DALI_VISO_RTN)')=2.45 RISE=1",
               ".meas tran en_min MIN v(DALI_EN) FROM=0 TO=4.0",
               ".meas tran t_en_lo WHEN v(DALI_EN)=1.0 FALL=1",
-              ".meas tran t_en_hi WHEN v(DALI_EN)=1.4 RISE=2"])
+              ".meas tran t_en_hi WHEN v(DALI_EN)=1.242 RISE=2"])
     assert 0.15 < num(meas, "t_trip") - num(meas, "t_lim") < 0.45
     assert num(meas, "en_min") < 1.0
     # The spec's >=0.4 s retry pause is the full hiccup period (R30*C28 ~0.47 s
@@ -431,16 +430,18 @@ def test_24v_reverse_polarity():
 
 
 def test_24v_surge_clamped():
-    """+55 V / 50 ms surge through the PTC: SMAJ33A clamps +24V below the
-    60/65 V abs-max chain; no semiconductor over-stress."""
+    """+55 V / 1 ms through the PTC. The 2 ohm source is an assumption; 1 ms is the
+    pulse the SMCJ30A is rated for, and the model has no self-heating.
+    SMCJ30A clamps +24V below the 42 V abs max of the LT8301. A stiff source
+    above 45 V is not survivable: it exceeds that limit and F1's 33 V rating."""
     meas, _ = run_case(
-        ["V_vin VIN_RAW GND PWL 0 24 0.02 24 0.0201 55 0.07 55 0.0701 24 999 24",
+        ["V_vin srg GND PWL 0 24 0.02 24 0.0201 55 0.0211 55 0.0212 24 999 24", "R_src srg VIN_RAW 2",
          "V_en DALI_PSU_EN GND DC 3.3",
          "V_tx DALI_TX GND DC 0"] + [SETTLED],
         tran=".tran 200u 0.08 uic", tper="64u",
         meas=[".meas tran v24_max MAX v(p24V) FROM=0 TO=0.08",
               ".meas tran viso_max MAX par('v(DALI_ISO16V)-v(DALI_VISO_RTN)') FROM=0 TO=0.08"])
-    assert num(meas, "v24_max") < 60.0, f"surge clamp {num(meas, 'v24_max'):.1f} V"
+    assert num(meas, "v24_max") < 42.0, f"surge clamp {num(meas, 'v24_max'):.1f} V"
     assert num(meas, "viso_max") < 22.5
     check_absmax(meas)
 

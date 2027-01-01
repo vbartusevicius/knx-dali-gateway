@@ -254,14 +254,14 @@ VISO_NOM_V = 17.0                                          # RFB 140k PSR setpoi
 
 def test_flyback_sizing():
     """Energy/copper sizing of the 24 V -> 17.0 V flyback at the current limit.
-    Design range: full load 20.4-30 V; at the LM5180 minimum limit the engine
-    gives 4.03 W @ 20.4 V vs ~3.2 W required (> 15 % margin, lead re-rate)."""
+    Design range: full load 20.4-32 V; the margin at the LT8301 minimum limit is
+    in test_spice_v3_flyback."""
     p_out = VISO_NOM_V * supply_limit_max_a() + VISO_NOM_V ** 2 / 4700    # bus + preload
     eff = 0.80                                                # small flyback estimate
     p_in = p_out / eff
     i_pk = 2 * p_in / (20.4 * 0.45)                            # ~45 % duty at full-load Vmin
     assert p_out <= 3.6, f"flyback output {p_out:.1f} W oversized"
-    assert i_pk <= 1.5, f"primary peak {i_pk:.2f} A exceeds the 1.5 A switch limit"
+    assert i_pk <= 1.375, f"primary peak {i_pk:.2f} A exceeds the typical switch limit"
     assert i_pk <= 1.4, "T1 Isat (1.4 A @ 25 C) exceeded at full-load Vmin"
 
 
@@ -269,7 +269,7 @@ def test_hiccup_cycles_the_supply_off_in_a_sustained_short():
     """A2: C_T (DALI_TRIP-RTN) charges from GNDD through R_T while the limiter
     pinches (drop ~13 V; 1N4148W resets it on every bus-high bit); a second
     ATL431 divider fires the SRC opto at TRIP ~3.68 V. The off-time is the
-    DALI_EN recharge through 180k||1M into 22 uF from 0 to the 1.4 V EN
+    DALI_EN recharge through 180k||1M into 22 uF from 0 to the 1.242 V EN
     threshold (~1.3 s). Sustained-short average << the old 2.7 W continuous."""
     nets, parts = board_with("DALI_TRIP")
     c_t = farads(part_between(nets, parts, "DALI_TRIP", "DALI_VISO_RTN", "C"))
@@ -284,15 +284,15 @@ def test_hiccup_cycles_the_supply_off_in_a_sustained_short():
     v_inf = v_lim_drop * (div_t + div_b) / (r_on + div_t + div_b)
     t_on = -r_thev * c_t * math.log(1.0 - v_trip / v_inf)
     assert 0.05 <= t_on <= 1.0, f"hiccup on-time {t_on * 1e3:.0f} ms"
-    # off-time: EN recharge 0 -> 1.4 V through the feed resistor paralleled
-    # with the 1 M pull-down, toward the ~4.6 V divider setpoint
+    # off-time: EN recharge 0 -> 1.242 V through the feed resistor paralleled
+    # with the 1 M pull-down; the disabled chip sinks 2.5 uA from EN
     c_en = farads(part_between(nets, parts, "DALI_EN", "GND", "C"))
     r_pd = ohms(part_between(nets, parts, "DALI_EN", "GND", "R"))
-    en_r = {r for r, _ in nets["DALI_EN"] if r.startswith("R")} - {r for r, _ in nets["GND"]}
+    en_r = {r for r, _ in nets["DALI_EN"] if r.startswith("R")} - {r for r, _ in nets["GND"]} - {r for r, _ in nets["DALI_EN_PIN"]}
     r_feed = ohms(next(parts[r]["value"] for r in en_r
                        if ohms(parts[r]["value"]) < r_pd))
     r_eq = 1.0 / (1.0 / r_feed + 1.0 / r_pd)
-    t_off = -r_eq * c_en * math.log(1.0 - 1.4 / (5.0 * r_pd / (r_feed + r_pd)))
+    t_off = -r_eq * c_en * math.log(1.0 - 1.242 / (5.0 * r_pd / (r_feed + r_pd) - LT8301_EN_SINK_TYP_A * r_eq))
     duty = t_on / (t_on + t_off)
     avg_w = VISO_NOM_V * supply_limit_max_a() * duty
     assert t_off >= 0.4, f"retry pause {t_off:.2f} s"
@@ -300,7 +300,8 @@ def test_hiccup_cycles_the_supply_off_in_a_sustained_short():
     assert avg_w <= 0.8, f"avg short power {avg_w:.2f} W"
 
 
-LM5180_EN_RISING_MAX_V = 1.53   # LM5180 datasheet SNVSB06D, electrical characteristics
+LT8301_EN_RISING_MAX_V = 1.248 + 0.014   # LT8301 Rev. A, electrical characteristics
+LT8301_EN_SINK_TYP_A, LT8301_EN_SINK_MAX_A = 2.5e-6, 2.8e-6   # while disabled
 BUS_RAMP_UNDER_LOAD_S = 0.7     # test_spice_v3.test_start_into_loads
 C_EN_TOLERANCE = 1.2
 V5_MIN = 4.85
@@ -310,10 +311,11 @@ def test_firmware_waits_longer_than_the_supply_needs_to_start():
     nets, parts = board_with("DALI_TRIP")
     c_en = farads(part_between(nets, parts, "DALI_EN", "GND", "C")) * C_EN_TOLERANCE
     pull_down = ohms(part_between(nets, parts, "DALI_EN", "GND", "R"))
-    grounded = {ref for ref, _pin in nets["GND"]}
-    (feed,) = (ohms(parts[ref]["value"]) for ref, _pin in nets["DALI_EN"] if ref.startswith("R") and ref not in grounded)
-    final_v = V5_MIN * pull_down / (feed + pull_down)
-    enable_s = -(feed * pull_down / (feed + pull_down)) * c_en * math.log(1 - LM5180_EN_RISING_MAX_V / final_v)
+    elsewhere = {ref for ref, _pin in nets["GND"] + nets["DALI_EN_PIN"]}
+    (feed,) = (ohms(parts[ref]["value"]) for ref, _pin in nets["DALI_EN"] if ref.startswith("R") and ref not in elsewhere)
+    source_ohm = feed * pull_down / (feed + pull_down)
+    final_v = V5_MIN * pull_down / (feed + pull_down) - LT8301_EN_SINK_MAX_A * source_ohm
+    enable_s = -source_ohm * c_en * math.log(1 - LT8301_EN_RISING_MAX_V / final_v)
     header = (bv.REPO / "gateway/src/device/DaliSupplyController.hpp").read_text()
     waits_s = int(re.search(r"startup_v3_ms = ([\d']+);", header).group(1).replace("'", "")) / 1000
     assert enable_s + BUS_RAMP_UNDER_LOAD_S <= waits_s, (enable_s, waits_s)

@@ -1,15 +1,15 @@
 # KNX-DALI gateway hardware v3 (1 DIN, two boards)
 
-**Revision D — post-audit fix (2026-12-27).** Single mandatory 24 V field
-input on a 2-pole screw terminal, LM5180NGUR PSR flyback + Coilcraft
+**Revision E — LT8301 DALI supply, main board routed again (2027-01-01).** Single mandatory 24 V field
+input (18-32 V) on a 2-pole screw terminal, LT8301 PSR flyback + Coilcraft
 TA7788-ALD reinforced transformer generating the isolated ~17 V DALI
 supply, SCT2601 5 V buck, ISO7721DR (functional) UART isolation, TLP383
-SAVEB optocoupler. Order review: `product/reviews/gate-EVT-2026-12-30.md`. The clamp-blocking diode `D_CLS` (US1J) is
+SAVEB optocoupler. Order review: `product/reviews/gate-EVT-2027-01-01-lt8301.md`. The clamp-blocking diode `D_CLS` (US1J) is
 oriented cathode-to-+24V — checked by `test_diode_dc_paths` and a
 switching-level `ngspice` gate (`test_copper_spice.py`).
 
-**Hand-assembly note.** Every part is chosen for hand rework except the
-`U5` (below). Passives are 0805 or larger; the three
+**Hand-assembly note.** Every part is chosen for hand
+rework. Passives are 0805 or larger; the three
 NCN5130 bus caps are 0603. Still fine-pitch: NCN5130 (QFN-40) and
 LM66100 (SC-70-6).
 - **Isolation:** DALI↔KNX/SYS creepage is `5.5 mm` (reinforced,
@@ -33,8 +33,8 @@ either board no longer matches this release.
 
 | Board | Size | Layers | Thickness | Position in the case | Folder |
 |---|---|---|---|---|---|
-| **Breakaway Panel (`panel`)** | **71.6 x 92.0 mm** | **4** | **1.2 mm** | **Combined `main` + `ui` on one PCB with mouse-bite breakaway tabs (1 PCB + 1 PCBA order)** | **`panel/`** |
-| Main (`main`) | 39.8 x 78.0 mm | 4 | 1.2 mm | vertical along the left side wall (two-sided): tall parts on the front (+x: KNX pin strip, 2-pole field terminals, 470 uF cap, 220 uH inductor, XIAO on 5 mm sockets with 5 V buck underneath, LM5180 + TA7788 flyback, DALI bridge/pass transistor/optocouplers, UI FFC), low SMD parts on the back (-x: NCN5130 + crystal + passives, DALI TX/RX passives & transistors) | `main/` |
+| **Breakaway Panel (`panel`)** | **71.7 x 92.1 mm** | **4** | **1.2 mm** | **Combined `main` + `ui` on one PCB with mouse-bite breakaway tabs (1 PCB + 1 PCBA order)** | **`panel/`** |
+| Main (`main`) | 39.8 x 78.0 mm | 4 | 1.2 mm | vertical along the left side wall (two-sided): tall parts on the front (+x: KNX pin strip, 2-pole field terminals, 470 uF cap, 220 uH inductor, XIAO on 5 mm sockets with 5 V buck underneath, TA7788 flyback transformer, DALI bridge/pass transistor/optocouplers, UI FFC), low SMD parts on the back (-x: LT8301, NCN5130 + crystal + passives, DALI TX/RX passives & transistors) | `main/` |
 | UI (`ui`) | 13.8 x 40.5 mm | 4 | 1.2 mm | snapped into the cover protrusion: 0.96" 64x128 portrait SSD1312 OLED (QG-6428TSWCG02 / JLX12864OLED-S096W / NFP1312-15AY, 14.0 x 28.0 mm) soldered to the 14-pad 0.62 mm pitch hotbar on the back, two Omron B3U-1000P buttons, three RGB LEDs, 8-pin FFC to main | `ui/` |
 
 A single 8-pin 0.5 mm **opposite-side-contact** FFC cable connects
@@ -55,7 +55,8 @@ cable maps pin 1 to pin 1.
 3. `panel/panel_assembly_check.csv` lists JLCPCB footprint, rotation and
    stock for every part. Bottom-side rotations differ from KiCad's for
    many parts — **confirm every rotated part in JLCPCB's placement
-   preview before paying** (the `D_CLS` 180 deg turn is in the CPL).
+   preview before paying** (`D_CLS` is Bottom / 0 deg, its band at the `+24V` pad; also check pin 1
+   of `U5` and the bands of `D1` and `D_CLAMP`).
 4. Or order `main/` and `ui/` separately (`<board>_gerbers.zip` +
    `<board>_bom_jlc.csv` + `<board>_cpl_jlc.csv`, same stack-up).
 
@@ -67,13 +68,8 @@ the full list. Order of work:
 1. Break the panel apart and file the tabs flush **before** soldering `J2` and `J3`, which overhang that edge. The
    case leaves only 0.2 mm there, so a stub can jam the board. The UI board's references have 100 added on the panel:
    `J1` is `J101`, `J2` is `J102`.
-2. `U5` first (hot air from below), then `T1`, then `J1`, `J2`, `J3` and the XIAO sockets.
+2. `T1` first, then `J1`, `J2`, `J3` and the XIAO sockets.
 
-- `U5` **TI LM5180NGUR** — Digi-Key `296-LM5180NGURCT-ND`, Mouser
-  `595-LM5180NGUR`. WSON-8 4x4 **with a pad underneath: an iron cannot
-  reach the EP** — hot-air/reflow only:
-  pre-tin EP pad, place, reflow from below, drag-solder the 0.8 mm
-  perimeter pins.
 - `T1` **Coilcraft TA7788-ALD** — Mouser `994-TA7788-ALD`, Digi-Key
   `240-TA7788-ALD-ND`, or Coilcraft direct. SMD
   (10x17x6 mm, lands pin-for-pin on the Doc-1320 footprint).
@@ -92,7 +88,7 @@ the full list. Order of work:
 ## DALI output limit
 
 The internal supply is **limited to ~160–185 mA** into a hard short
-(`166 mA` nominal: ATL431 2 x 2.5 V / 30 Ohm, LM5180 hiccup above that).
+(`166 mA` nominal: ATL431 2 x 2.5 V / 30 Ohm, hiccup above that).
 The rated `160 mA` need `20.4 V` or more at `J2` (24 V - 15 %)
 (`test_flyback_tolerances.py`). Never parallel it with another DALI supply. The firmware looks for an
 external supply only at start-up, so switch the gateway off before you
@@ -100,6 +96,9 @@ connect one; it cannot feed back into the board
 (`test_dali_external_supply_blocking`).
 
 ## First power-up sequence (bench)
+
+**Wire `J2` first, then switch the 24-30 V supply on: plugging a live supply in can ring above the `42 V` limit of `U5`.**
+**Never connect more than `32 V`: a 48 V supply destroys `U5`.**
 
 1. Current-limit the bench PSU to **`0.5 A` at `24 V`**; connect ONLY
    `J2` (+24V/0V). Nothing else connected — no KNX, no DALI, no USB, no
@@ -111,7 +110,7 @@ connect one; it cannot feed back into the board
 4. Flash firmware over **USB-C** (field wiring still disconnected).
 5. Enable the internal supply: `VISO ≈ 17 V` after 1.5–2.6 s (the enable
    capacitor charges first).
-6. Short `DA1–DA2`: expect **`~166 mA`, then LM5180 hiccup**.
+6. Short `DA1–DA2`: expect **`~166 mA`, then hiccup**.
 7. Only then connect the KNX bus, then real DALI gear.
 8. **Never plug USB while KNX or DALI field wiring is connected** unless
    a verified USB galvanic isolator (`>= 2.5 kV`) is used — the UART
@@ -140,7 +139,7 @@ order swaps `+3V3` and GND. One `NFP1312-34A` panel passed this test on 2026-12-
 For one complete gateway (all boards and hand-fit parts), in this folder:
 
 - `order_lcsc.csv`: LCSC BOM tool import (one line per LCSC number).
-- `order_elsewhere.csv`: XIAO, LM5180, TA7788, Phoenix strips/plugs,
+- `order_elsewhere.csv`: XIAO, TA7788, Phoenix strips/plugs,
   OLED, FFC — with Mouser / Digi-Key / TME numbers.
 - `assembly_parts.csv`: everything not placed by the assembler, with a
   **Category** column (`electronics`, `utility`, `printed`).

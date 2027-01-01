@@ -109,8 +109,8 @@ flowchart LR
 <br>
 
 - **KNX side:** An onsemi `NCN5130` transceiver (TP1, 9-bit UART) charges a `470 µF` store and is the only part the bus powers; an `ISO7721` isolator carries its UART to the ESP32.
-- **Core supply:** the mandatory `24 V` input (`J2`, via PTC + reverse-blocking diode + `SMAJ33A` TVS) feeds an `SCT2601` buck to `5 V`; a TI `LM66100` blocks USB backfeed.
-- **DALI supply:** the 24 V input feeds an LM5180 PSR flyback (Coilcraft TA7788-ALD, reinforced 8 mm) giving an isolated ~17 V rail with a `~166 mA` hardware limiter + hiccup — rated **max 160 mA for gear and input devices** (the 64-gear line is 128 mA). The firmware switches it via `DALI_PSU_EN` (active-high): the [`DaliSupplyController`](docs/dali-supply-controller.md) detects external supplies, trips shorts with back-off, and never enables the internal supply into a live bus.
+- **Core supply:** the mandatory `24 V` input (`J2`, via PTC + reverse-blocking diode + `SMCJ30A` TVS) feeds an `SCT2601` buck to `5 V`; a TI `LM66100` blocks USB backfeed.
+- **DALI supply:** the 24 V input feeds an LT8301 no-opto flyback (Coilcraft TA7788-ALD, reinforced 8 mm) giving an isolated ~17 V rail with a `~166 mA` hardware limiter + hiccup — rated **max 160 mA for gear and input devices** (the 64-gear line is 128 mA). The firmware switches it via `DALI_PSU_EN` (active-high): the [`DaliSupplyController`](docs/dali-supply-controller.md) detects external supplies, trips shorts with back-off, and never enables the internal supply into a live bus.
 - **DALI transceiver:** MOSFET TX sink with bootstrap gate drive and `275–350 mA` fault clamp + zener/constant-current RX detector crossing a `5.5 mm` reinforced (IEC 60664-1 230 V OVC III) isolation barrier through `TLP383` optocouplers.
 
 </details>
@@ -149,7 +149,7 @@ Reference docs: [Design facts &amp; pin table](hardware/docs/variants.md) · [Re
 ## Building One
 
 1. **Order PCBs + SMT (JLCPCB or any fab):** Upload `panel/panel_gerbers.zip`, `panel/panel_bom_jlc.csv`, and `panel/panel_cpl_jlc.csv` from `hardware/releases/v3/` (**both sides**, 4 layers, `71.7 × 92.1 mm`, `1.2 mm`). ODB++, generic BOM/CPL, and per-board folders are also included.
-2. **Order hand-fitted electronics:** `order_elsewhere.csv` and `assembly_parts.csv` list Mouser/Digi-Key/TME SKUs for the XIAO ESP32-C6 + sockets, Coilcraft `TA7788-ALD` flyback transformer + `LM5180`, the two `DG127-5.08-02P` field terminals, Phoenix `PST` headers/plugs, OLED, and FFC cable. The two `M2 × 6` screws and the display foam are only in `assembly_parts.csv`.
+2. **Order hand-fitted electronics:** `order_elsewhere.csv` and `assembly_parts.csv` list Mouser/Digi-Key/TME SKUs for the XIAO ESP32-C6 + sockets, Coilcraft `TA7788-ALD` flyback transformer, the two `DG127-5.08-02P` field terminals, Phoenix `PST` headers/plugs, OLED, and FFC cable. The two `M2 × 6` screws and the display foam are only in `assembly_parts.csv`.
 3. **3D-print the DIN case:** Print `enclosure/base.stl` and `cover.stl` in PETG or ASA at `0.2 mm` layers.
 
 <details>

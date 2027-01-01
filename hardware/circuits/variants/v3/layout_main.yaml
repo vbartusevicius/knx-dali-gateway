@@ -91,7 +91,7 @@ pin_bridges: { U2: [[9, 10]] }
 pad_escapes: { U2: { length: 0.3, skip: [31, 32, 33, 36, 37, 38, 39, 40] },
                J4: { length: 0.3, skip: [2, 3, 4, 6, 7, 8] } }   # J4 supply pins: full-width stubs, no 0.12 mm retry
 
-solid_pads: { Q4: [2], Q5: [2], Q6: [2], Q8: [2], U1: [2], C7: [2], C26: [2], J4: [2, 8], R31: [2], R33: [1], U4: [4] }
+solid_pads: { D1: [2], Q4: [2], Q5: [2], Q6: [2], Q8: [2], U1: [2], C7: [2], C26: [2], J4: [2, 8], R31: [2], R33: [1], U4: [4], U5: [2] }
 
 heights:
   default: 1.2
@@ -111,12 +111,14 @@ placement:   # part height the case leaves room for, mm
   close:
     - { part: C19, to: U3, max: 3.0 }     # beside VCC2
     - { part: C18, to: U3, max: 6.0 }     # VCC1 is walled in by C11, Y1 and the barrier
+    - { part: C22, to: U5, max: 2.0 }     # LT8301: bypass at VIN
+    - { part: R14, to: U5, max: 2.0 }     # LT8301: RFB at its pin
 
 parts:
   C1: { x: 24.6, y: 11.4, rot: 0, side: back, block: buck5v }
   C5: { x: 24.2, y: 8.4, rot: 90, side: back, block: buck5v }
   C6: { x: 26.45, y: 8.4, rot: 90, side: back, block: buck5v }
-  C7: { x: 17.55, y: 30.7, rot: 0, side: back, block: buck5v }
+  C7: { x: 18.15, y: 30.7, rot: 0, side: back, block: buck5v }
   D9: { x: 24, y: 13.9, rot: 180, block: buck5v }
   L2: { x: 25.05, y: 9.25, rot: 270, block: buck5v }
   R3: { x: 20.8, y: 7.15, rot: 180, block: buck5v }
@@ -170,15 +172,14 @@ parts:
   C20: { x: 21.95, y: 52.05, rot: 180, block: dcdc_fly, locked: true }
   C21: { x: 22.95, y: 57, rot: 180, side: back, block: dcdc_fly }
   C26: { x: 2.6, y: 43.2, rot: 90, side: back, block: dcdc_fly }
-  D_CLAMP: { x: 3.65, y: 52.9, rot: 180, block: dcdc_fly }
-  D_CLS: { x: 3.65, y: 49.1, rot: 180, block: dcdc_fly }
+  D_CLAMP: { x: 1.95, y: 56.85, rot: 270, block: dcdc_fly, locked: true }
+  D_CLS: { x: 5.0, y: 53.2, rot: 180, side: back, block: dcdc_fly, locked: true }
   Q1: { x: 32, y: 12.75, rot: 180, side: back, block: dcdc_fly }
   Q2: { x: 29.75, y: 11, rot: 180, block: dcdc_fly }
   Q3: { x: 29.75, y: 14.8, rot: 180, block: dcdc_fly }
   R13: { x: 25.8, y: 53.25, rot: 180, side: back, block: dcdc_fly }
-  R14: { x: 3.6, y: 55.1, rot: 180, side: back, block: dcdc_fly }
-  R15: { x: 3.7, y: 65.95, rot: 90, side: back, block: dcdc_fly }
-  R16: { x: 2.85, y: 62.95, rot: 0, side: back, block: dcdc_fly }
+  R14: { x: 2.8, y: 63.95, rot: 180, side: back, block: dcdc_fly }
+  R15: { x: 2.7, y: 55.95, rot: 180, side: back, block: dcdc_fly }
   R17: { x: 7.35, y: 42.8, rot: 270, side: back, block: dcdc_fly }
   R18: { x: 32.1, y: 15.75, rot: 180, side: back, block: dcdc_fly }
   R19: { x: 32.95, y: 14.7, rot: 270, block: dcdc_fly }
@@ -186,7 +187,7 @@ parts:
   R21: { x: 28.8, y: 13.2, rot: 90, side: back, block: dcdc_fly }
   R36: { x: 31.4, y: 30.9, rot: 270, side: back, block: dcdc_fly }
   T1: { x: 13.45, y: 61, rot: 0, block: dcdc_fly, locked: true }
-  U5: { x: 2.35, y: 59.05, rot: 90, side: back, block: dcdc_fly }
+  U5: { x: 2.7, y: 61.05, rot: 0, side: back, block: dcdc_fly }
   U8: { x: 32.5, y: 25, rot: 270, block: dcdc_fly, locked: true }
   J2: { x: 5.92, y: 75.2, rot: 180, block: field_terminal, locked: true }
   J3: { x: 21.16, y: 75.2, rot: 180, block: field_terminal, locked: true }
@@ -228,12 +229,12 @@ parts:
   C2: { x: 21.05, y: 13.9, rot: 0, side: back, block: sys24_in }
   C3: { x: 18.65, y: 10.55, rot: 270, block: sys24_in }
   C4: { x: 20.9, y: 10.15, rot: 270, block: sys24_in }
-  C22: { x: 1.15, y: 65.9, rot: 90, side: back, block: sys24_in }
+  C22: { x: 2.9, y: 58.1, rot: 180, side: back, block: sys24_in }
   C23: { x: 5.9, y: 60.8, rot: 90, side: back, block: sys24_in }
   C24: { x: 6.65, y: 57.8, rot: 0, side: back, block: sys24_in }
-  C25: { x: 2.7, y: 57.1, rot: 0, block: sys24_in, locked: true }
-  D1: { x: 3.65, y: 45.2, rot: 180, block: sys24_in, locked: true }
-  D2: { x: 9.2, y: 50.1, rot: 90, block: sys24_in }
+  C25: { x: 6.3, y: 55.6, rot: 0, side: back, block: sys24_in, locked: true }
+  D1: { x: 3.45, y: 48.3, rot: 270, block: sys24_in, locked: true }
+  D2: { x: 9.2, y: 48.0, rot: 90, block: sys24_in, locked: true }
   F1: { x: 2.45, y: 63.7, rot: 270, block: sys24_in, locked: true }
   R1: { x: 17.85, y: 12.9, rot: 270, side: back, block: sys24_in }
   R2: { x: 19.15, y: 14.4, rot: 90, block: sys24_in }

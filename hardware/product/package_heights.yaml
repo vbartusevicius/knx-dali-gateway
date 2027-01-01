@@ -8,6 +8,7 @@
 
 D_SMA: { body_max: 2.44, source: "Littelfuse SMAJ series DO-214AC outline (2.44 max incl. leads)" }
 Diode_Bridge_Vishay_DFS: { body_max: 2.60, source: "Diodes Inc. DF-S package outline, dim J 2.40-2.60" }
+D_SMC: { body_max: 2.62, source: "Littelfuse SMCJ series DO-214AB outline (2.62 max)" }
 D_SOD-123: { body_max: 1.35, source: "onsemi MMSZxxT1G SOD-123 outline (A max 1.35)" }
 SOT-23: { body_max: 1.12, source: "Infineon IRLML0060 / Nexperia BC847 SOT-23 outline (1.12 max)" }
 SOT-23-5: { body_max: 1.45, source: "TI SN74AHCT1G125 DBV outline (1.45 max)" }
@@ -34,5 +35,5 @@ TerminalBlock_Kefa_KF350-3.5-2P: { body_max: 8.80, tail_max: 3.40, source: "Cixi
 TerminalBlock_Degson_DG127-5.08-02P: { body_max: 10.40, tail_max: 4.30, source: "Degson drawing DG127-5.0/5.08-XXP-1Y-00A(H) rev D0 (LCSC C691860): 10.1 high, pin 4.0 +/-0.3, tolerance +/-0.3 over 10 mm" }
 TerminalBlock_WAGO_2086-1202_SMD: { body_max: 8.15, source: "WAGO 2086-1202/700-000/997-604 data sheet: 7.7 x 8.15 x 13.6 mm, SMD (no tail)" }
 XIAO_ESP32C6_Header: { tail_max: 3.00, source: "2.54 female socket (HC-PM254-5.0H) tail 3.0" }
-WSON-8-1EP_4x4mm_P0.8mm_EP2.6x3mm_ThermalVias: { body_max: 0.80, source: "TI NGU0008B package drawing (LM5180): 0.8 max" }
+TSOT-23-5: { body_max: 1.00, source: "ADI S5 package drawing (LT8301): 1.00 max" }
 OLED_FPC_14P_P0.62mm_Hotbar: { body_max: 0.30, source: "bare pads; the OLED's flex tail soldered flat on them" }

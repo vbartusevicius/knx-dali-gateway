@@ -9,7 +9,7 @@
 
 // XIAO ESP32-C6 pin map:
 //   D0  / GPIO0  = LED_DATA         (WS2812B-MINI-V6 RGB chain: index 0 D1 STATUS, 1 D2 KNX, 2 D3 DALI)
-//   D1  / GPIO1  = DALI_PSU_EN      (active-HIGH enable of the LM5180 DALI flyback;
+//   D1  / GPIO1  = DALI_PSU_EN      (active-HIGH enable of the LT8301 DALI flyback;
 //                                    low/hi-Z = supply OFF)
 //   D2  / GPIO2  = BTN_LADDER       (ADC1_CH2: 10k pull-up to 3V3, SW1 SCROLL 10k, SW2 RESET 20k)
 //   D3  / GPIO21 = NC               (unconnected spare GPIO)
@@ -26,7 +26,7 @@ constexpr gpio_num_t led_data = GPIO_NUM_0;  // XIAO D0
 constexpr std::size_t led_count = 3;         // D1 STATUS (0), D2 KNX (1), D3 DALI (2)
 // Firmware<->hardware interface contract:
 //   dali_psu_en: XIAO D1/GPIO1, ACTIVE-HIGH enable of the isolated DALI supply.
-//     - HIGH: AO3401A feeds +5V into LM5180 EN -> converter runs, DALI rail up.
+//     - HIGH: AO3401A feeds +5V into LT8301 EN -> converter runs, DALI rail up.
 //     - LOW or Hi-Z (unprogrammed MCU, 100k pull-down): converter OFF, DA1/DA2
 //       both blocked.
 //   External-supply detection (no extra hardware): while dali_psu_en is OFF,

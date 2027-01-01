@@ -93,7 +93,7 @@ def assembly_parts(variant, spec, parts):
                 entry["locs"].append(f"{b} {p['ref']}")
 
     items = []
-    # 1. Hand-fitted board parts (XIAO, LM5180, flyback transformer, terminals)
+    # 1. Hand-fitted board parts (XIAO, flyback transformer, terminals)
     if "102010636" in hand_by_mpn:
         locs = ", ".join(hand_by_mpn["102010636"]["locs"])
         items.append({
@@ -120,22 +120,6 @@ def assembly_parts(variant, spec, parts):
             "tme": "-",
             "source": "Mouser / Digi-Key / TME / LCSC",
         })
-    for dcdc_mpn in ("LM5180NGUR",):
-        if dcdc_mpn in hand_by_mpn:
-            locs = ", ".join(hand_by_mpn[dcdc_mpn]["locs"])
-            items.append({
-                "item": "PSR flyback controller (hand-soldered)",
-                "qty": len(hand_by_mpn[dcdc_mpn]["locs"]),
-                "kind": "electronics",
-                "part": "TI LM5180NGUR (or LM5180QNGURQ1 automotive)",
-                "description": f"65-V PSR flyback, WSON-8 4x4 EP (LCSC C2868878 out of stock - hand-fit: "
-                               f"pre-tin EP pad, place, hot-air/reflow from below, drag-solder 0.8 mm "
-                               f"perimeter pins with flux; verify EP wicking) ({locs})",
-                "mouser": "595-LM5180NGUR",
-                "digikey": "296-LM5180NGURCT-ND",
-                "tme": "-",
-                "source": "Mouser / Digi-Key / TI",
-            })
     for dcdc_mpn in ("TA7788-ALD",):
         if dcdc_mpn in hand_by_mpn:
             locs = ", ".join(hand_by_mpn[dcdc_mpn]["locs"])
@@ -143,7 +127,7 @@ def assembly_parts(variant, spec, parts):
                 "item": "Isolated flyback transformer, reinforced (hand-soldered)",
                 "qty": len(hand_by_mpn[dcdc_mpn]["locs"]),
                 "kind": "electronics",
-                "part": "Coilcraft TA7788-ALD (LM5180 flyback transformer)",
+                "part": "Coilcraft TA7788-ALD (LT8301 flyback transformer)",
                 "description": f"25 uH, Pri:Sec1 = 1:1.25, Isat 1.4 A (30% drop, 25C), "
                                f"5000 Vrms reinforced, 8 mm creepage, "
                                f"10x17x6 mm SMD ({locs})",

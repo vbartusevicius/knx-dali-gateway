@@ -25,7 +25,7 @@ enum class SupplyPhase : std::uint8_t {
     ForcedOff      // user disabled the internal supply; still observing
 };
 
-// Drives board::dali_psu_en: only a driven high enables the LM5180.
+// Drives board::dali_psu_en: only a driven high enables the LT8301.
 enum class SupplyPin : std::uint8_t {
     Release = 0,  // power-on state until the first sample
     DriveLow = 1,

@@ -1,9 +1,10 @@
 """V3 SYS domain: 24 V DC input protection + SCT2601 5 V / 600 mA buck.
 
-Input 18-32 V on J2 pins 2 (+24 V) / 1 (0 V):
+Input 18-32 V (24 V supply or 30 V KNX auxiliary output) on J2 pins 2 (+24 V) / 1 (0 V):
   VIN_RAW -> F1 PTC 1.1 A/33 V -> D2 SS36 reverse block -> +24V bus
-  D1 SMAJ33A TVS: V_RWM 33 V, V_C 53.3 V @ 7.5 A < abs max of every
-  downstream part (SS36 60 V, SCT2601 65 V, LM5180 65 V).
+  D1 SMCJ30A TVS: V_BR 33.3-36.8 V, V_C 48.4 V @ 31 A, so at most 39.6 V at
+  7.5 A and 42 V at 13.9 A (10/1000 us pulse, 25 C); that stays within the abs max of every
+  downstream part (LT8301 42 V, SS36 60 V, SCT2601 65 V).
 +24V feeds the SCT2601 buck AND the DALI flyback primary (dali_psu).
 The ESP32/XIAO is powered ONLY from this rail (no KNX-derived power).
 
@@ -19,6 +20,7 @@ from skidl import Net
 R_SMD = "Resistor_SMD:R_0805_2012Metric"
 C_SMD = "Capacitor_SMD:C_0805_2012Metric"
 SMA = "Diode_SMD:D_SMA"
+SMC = "Diode_SMD:D_SMC"
 FUSE_1812 = "Fuse:Fuse_1812_4532Metric"
 TSOT23_6 = "Package_TO_SOT_SMD:TSOT-23-6"
 
@@ -49,15 +51,15 @@ def build(gnd):
 
     d_rev = part("Device", "D_Schottky", "SS36", SMA,
                  src(mpn="SS36", mfr="MDD", lcsc="C16015",
-                     source="reverse-polarity block; 60 V 3 A; TVS clamps 53.3 V < 60 V"),
+                     source="reverse-polarity block; 60 V 3 A; TVS clamps below 42 V"),
                  ref="D2")
     d_rev["A"] += vin_fused
     d_rev["K"] += v24
     power_flag(v24)
 
-    d_tvs = part("Device", "D_Zener", "SMAJ33A", SMA,
-                 src(mpn="SMAJ33A", mfr="MDD", lcsc="C113966",
-                     source="24 V TVS: V_RWM 33 V, V_C 53.3 V < 60 V SS36 / 65 V SCT2601 / 65 V LM5180"),
+    d_tvs = part("Device", "D_Zener", "SMCJ30A", SMC,
+                 src(mpn="SMCJ30A", mfr="Littelfuse", lcsc="C224048",
+                     source="input TVS: V_BR min 33.3 V > 32 V; 1500 W holds 42 V (LT8301 VIN abs max) up to 13.9 A"),
                  ref="D1")
     d_tvs["A"] += gnd
     d_tvs["K"] += v24

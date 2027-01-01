@@ -23,21 +23,10 @@
   digikey: '- (E-Tec BB1-107-S500-55 via e-tec.co.uk)'
   tme: '-'
   source: Mouser / Digi-Key / TME / LCSC
-- item: PSR flyback controller (hand-soldered)
-  qty: 1
-  kind: electronics
-  part: TI LM5180NGUR (or LM5180QNGURQ1 automotive)
-  description: '65-V PSR flyback, WSON-8 4x4 EP (LCSC C2868878 out of stock - hand-fit:
-    pre-tin EP pad, place, hot-air/reflow from below, drag-solder 0.8 mm perimeter
-    pins with flux; verify EP wicking) (main U5)'
-  mouser: 595-LM5180NGUR
-  digikey: 296-LM5180NGURCT-ND
-  tme: '-'
-  source: Mouser / Digi-Key / TI
 - item: Isolated flyback transformer, reinforced (hand-soldered)
   qty: 1
   kind: electronics
-  part: Coilcraft TA7788-ALD (LM5180 flyback transformer)
+  part: Coilcraft TA7788-ALD (LT8301 flyback transformer)
   description: 25 uH, Pri:Sec1 = 1:1.25, Isat 1.4 A (30% drop, 25C), 5000 Vrms reinforced,
     8 mm creepage, 10x17x6 mm SMD (main T1)
   mouser: 994-TA7788-ALD

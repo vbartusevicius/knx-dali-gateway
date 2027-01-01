@@ -11,7 +11,7 @@ basis_qty5_2026_12_26:
   jlc_fees_usd: "setup 51.12 + extra-design 51.12 + stencil 16.42 + feeders ~51x1.53 + handling 14.93 (jlcpcb.com/help/article/pcb-assembly-price, 2026-10-22)"
   bare_pcb_usd: 22 # panel 4L 5pcs (est.)
   usd_to_eur: 0.93 # (est. 2026-12-26)
-  rem3_unavailable: "OBSOLETE: v3 has no REM3; DALI rail = LM5180 + TA7788-ALD (both hand-fit: Mouser 595-LM5180NGUR / 994-TA7788-ALD; LM5180 LCSC C2868878 out of stock)"
+  rem3_unavailable: "OBSOLETE: v3 has no REM3; DALI rail = LT8301 (LCSC C68269) + TA7788-ALD (hand-fit: Mouser 994-TA7788-ALD)"
   live_stock_2026_12_26: "SCT2601 C2931912=5392, NCN5130 C513000=174, ISO7721 C366164=17486, AOD444 C33216=2765, ATL431 C134067=54550, TLP383 C3002263=2158, SMAJ33A C113966=46080, DF06S C460867=666, DG127-5.08-02P C691860=3190 (2026-12-30) - all >=10x qty-5 need"
 
 bom_snapshot:
@@ -20,7 +20,7 @@ bom_snapshot:
     - "hardware/docs/review-2026-10-23.md"
   boards_per_unit: 2 # main + ui
   smt_unique_lines: 67 # v3 main+ui parts.json (post-redesign)
-  hand_fit_highlights: "XIAO ESP32-C6 (~$6.50) + sockets, LM5180NGUR (~$3), Coilcraft TA7788-ALD (~$6), 2x DG127-5.08-02P (~$0.45), PST 1,0 KNX strip + WAGO plug (~$4), OLED + FFC"
+  hand_fit_highlights: "XIAO ESP32-C6 (~$6.50) + sockets, Coilcraft TA7788-ALD (~$6), 2x DG127-5.08-02P (~$0.45), PST 1,0 KNX strip + WAGO plug (~$4), OLED + FFC"
   enclosure_process: "3D-printed 1-DIN (prototype); evaluate off-the-shelf 1-2 DIN rail housing at qty 100+"
 
 target_retail_ex_vat_eur: 165.00 # ~EUR 199.65 incl. 21% LT VAT (EU KNX-DALI comps: EUR 220-450+, est.)
@@ -35,16 +35,16 @@ fixed_nre_est_eur:
 
 tiers:
   qty_5:
-    pcb_smt_parts_eur: 23.00 # bare panel PCB ~EUR 20.5 + SMT parts $100.9*0.93/5 = EUR 18.8 (stock-2026-12-26.csv; NCN5130 EUR 11.7/u alone)
+    pcb_smt_parts_eur: 28.50 # incl. LT8301 ~EUR 5.5; bare panel PCB ~EUR 20.5 + SMT parts $100.9*0.93/5 = EUR 18.8 (stock-2026-12-26.csv; NCN5130 EUR 11.7/u alone)
     jlc_setup_and_feeders_amortized_eur: 39.40 # Std 2-side setup+extra-design+stencil+51 feeders+handling $212*0.93/5 (JLCPCB fee page 2026-10-22)
-    hand_fit_parts_eur: 25.00 # XIAO ~EUR 6 + sockets ~EUR 2 + LM5180 ~EUR 3 + TA7788-ALD ~EUR 6 + 2x DG127 ~EUR 0.5 + PST/WAGO ~EUR 4 + OLED ~EUR 4 + FFC ~EUR 1 (est.)
+    hand_fit_parts_eur: 22.00 # XIAO ~EUR 6 + sockets ~EUR 2 + TA7788-ALD ~EUR 6 + 2x DG127 ~EUR 0.5 + PST/WAGO ~EUR 4 + OLED ~EUR 4 + FFC ~EUR 1 (est.)
     enclosure_eur: 15.00 # (est.)
     packaging_and_freight_eur: 8.00 # (est.)
     inbound_vat_and_duty_eur: 8.00 # 21% LT VAT on inbound + duty (est.)
     assembly_and_test_labor_eur: 17.50 # 35 min @ EUR 30/hr (est.)
     yield_scrap_eur: 8.50 # ~5.5% (est.)
-    landed_cogs_eur: 144.40 # est. qty-5 landed; SMT parts figure pending post-J3-fix release regen
-    gross_margin_pct: 12.5 # At EUR 165 ex-VAT (est.); improve via cost-down levers below
+    landed_cogs_eur: 146.90 # est. qty-5 landed; SMT parts figure pending post-J3-fix release regen
+    gross_margin_pct: 11.0 # At EUR 165 ex-VAT (est.); improve via cost-down levers below
 
   qty_50: # STALE - not recomputed 2026-12-26
     pcb_smt_parts_eur: 22.00 # (est.)
@@ -71,4 +71,4 @@ tiers:
 cost_down_levers:
   - "Migrate from socketed XIAO ESP32-C6 to bare ESP32-C6-MINI-1 SMT for qty >= 50 (saves ~EUR 5/unit + assembly time)"
   - "Evaluate standard Italtronic/Phoenix/CamdenBoss 1-2 DIN shell vs 3D printing at qty >= 50"
-  - "LM5180NGUR is Extended/hand-fit: at qty >= 50 evaluate SMT placement (WSON-8 EP is JLC-capable if stock returns) or a cheaper PSR controller"
+  - "LT8301 costs ~EUR 5.5: at qty >= 50 evaluate a cheaper PSR controller"

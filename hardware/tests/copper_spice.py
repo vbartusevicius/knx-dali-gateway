@@ -494,7 +494,7 @@ SPICE_MODELS_AND_SUBCKTS = """\
 .model D_Z5V6 D(IS=1p N=1.2 RS=1.5 BV=5.55 IBV=5m CJO=40p)
 .model D_Z12V D(IS=1p N=1.2 RS=2.0 BV=11.9 IBV=5m CJO=25p)
 .model D_TVS24 D(IS=10p N=1.2 RS=0.15 BV=26.7 IBV=1m CJO=300p)
-.model D_TVS33 D(IS=10p N=1.2 RS=0.20 BV=36.7 IBV=1m CJO=250p)
+.model D_TVS30 D(IS=10p N=1.2 RS=0.37 BV=36.8 IBV=1m CJO=1.5n)
 .model D_TVS40_UNI D(IS=10p N=1.2 RS=0.15 BV=44.4 IBV=1m CJO=200p)
 .model D_OPTO_LED D(IS=1e-16 N=1.65 RS=2.0 CJO=15p)
 .model D_BODY D(IS=1e-12 N=1.1 RS=0.05 CJO=40p)
@@ -511,7 +511,7 @@ SPICE_MODELS_AND_SUBCKTS = """\
 .model D_SS110 D(IS=1e-5 N=1.05 RS=0.05 BV=120 IBV=0.1m CJO=60p)
 .model D_US1J D(IS=5n N=1.60 RS=0.10 BV=650 IBV=10u CJO=18p TT=75n)
 .model D_1N4148W D(IS=2.5n N=1.75 RS=0.6 BV=110 IBV=10u CJO=2p TT=4n)
-.model D_TVS22 D(IS=10p N=1.2 RS=0.20 BV=24.4 IBV=1m CJO=280p)
+.model D_TVS16 D(IS=10p N=1.2 RS=0.41 BV=19.7 IBV=1m CJO=300p)
 
 * AOS AOD444 60 V N-ch (TO-252): Rds(on) ~ 24 mOhm @ Vgs=10 V
 .subckt SUB_AOD444 g s d
@@ -551,20 +551,17 @@ Routb outb_i outb 60
 Cob outb gnd2 2n
 .ends
 
-* TI LM5180 PSR flyback controller (1=SW,2=FB,3=VIN,4=EN/UVLO,5=SS,6=TC,
-* 7=RSET,8=GND,9=EP): quiescent + termination only; energy transfer is in
-* the TA7788 behavioural transformer driven by the same EN node.
-.subckt SUB_LM5180 sw fb vin en ss tc rset gg
+* LT8301 flyback controller (1=EN/UVLO,2=GND,3=RFB,4=SW,5=VIN): quiescent
+* current + termination only; energy transfer is in the TA7788 behavioural
+* transformer driven by the same EN node.
+.subckt SUB_LT8301 en gg rfb sw vin
 Rin vin gg 180k
 Ren en gg 1Meg
-Rfb fb gg 1Meg
+Rfb rfb gg 1Meg
 Rsw sw vin 8Meg
-Rss ss gg 1Meg
-Rtc tc gg 1Meg
-Rrs rset gg 1Meg
 .ends
 
-* Coilcraft TA7788-ALD flyback transformer + LM5180 closed-loop behaviour
+* Coilcraft TA7788-ALD flyback transformer + LT8301 closed-loop behaviour
 * (Doc1320: pri 2-3, sec1 8-6, sec2 7-5). The PSR loop regulates the
 * rectified secondary to ~17.1 V behind ~6 ohm of droop+diode impedance
 * (hardware/tests/spice/flyback_behav.cir), enabled by EN (SYS domain) and
@@ -574,25 +571,25 @@ Rleak_p p2 p3 1G
 Rleak_s1 s8 s6 1G
 Rleak_s2 s7 s5 1G
 Ciso_p_s p2 s8 8p
-* LM5180 SS pin soft-start: small ramp on the enable sense so the feed
+* LT8301 internal soft-start: small ramp on the enable sense so the feed
 * does not slam on at a discontinuity; τ=47k*4n7 ~0.22 ms keeps the
 * ms-scale DALI-bit test windows fully covered.
 R_ss en enf 47k
 C_ss enf sysgnd 4.7n
 * Power-bounded current feed (not an ideal voltage source): delivers up to
 * ~4.5 W / 0.55 A while the winding voltage sits below the 17.2 V PSR
-* setpoint; folds to ~0 beyond it. Bound from LM5180 ISW-PEAK max 1.73 A
-* through ~10 uH @ ~350 kHz (SNVSB06D): P ~ 0.5*L*I^2*f*eta ~ 4.3 W; the
+* setpoint; folds to ~0 beyond it. Bound from the LT8301 typical 1.375 A limit
+* (lt8301_cycle.max_output_power gives more than 4.5 W at 24 V); the
 * 166 mA limiter clamp needs >= ~2.6 W at a 15-16 V winding. An ideal
 * B-voltage source goes numerically unstable (negative-resistance droop)
 * against a shorted bus.
 B_sec s8 s_int I = {min(0.55, 4.5 / spos(V(s6,s8) - 4.0, 0.5)) *
 +  0.5 * (1.0 - stanh((V(s6,s8) - 17.2) / 0.15)) *
-+  0.5 * (1.0 + stanh((V(enf,sysgnd) - 1.4) / 0.20)) *
++  0.5 * (1.0 + stanh((V(enf,sysgnd) - 1.242) / 0.20)) *
 +  0.5 * (1.0 + stanh((V(p2,sysgnd) - 8.0) / 1.5))}
 V_sen s_int s6 DC 0
 B_pin p2 p3 I = {min(abs(I(V_sen)), 0.5) * max(V(s6,s8), 0.5) / (0.82 * max(V(p2,sysgnd), 6.0)) *
-+  0.5 * (1.0 + stanh((V(enf,sysgnd) - 1.4) / 0.20))}
++  0.5 * (1.0 + stanh((V(enf,sysgnd) - 1.242) / 0.20))}
 .ends
 
 * Bidirectional TVS SMAJ40CA
@@ -777,8 +774,8 @@ def emit_system_netlist(
                 lines.append(f"D_{tag} {pnode(bname, ref, '2')} {pnode(bname, ref, '1')} D_Z12V")
             elif mpn == "SMAJ24A":
                 lines.append(f"D_{tag} {pnode(bname, ref, '2')} {pnode(bname, ref, '1')} D_TVS24")
-            elif mpn == "SMAJ33A":
-                lines.append(f"D_{tag} {pnode(bname, ref, '2')} {pnode(bname, ref, '1')} D_TVS33")
+            elif mpn == "SMCJ30A":
+                lines.append(f"D_{tag} {pnode(bname, ref, '2')} {pnode(bname, ref, '1')} D_TVS30")
             elif mpn == "SMAJ40CA":
                 lines.append(f"X_{tag} {pnode(bname, ref, '1')} {pnode(bname, ref, '2')} SUB_SMAJ40CA")
             elif mpn == "DF06S-T":
@@ -813,14 +810,14 @@ def emit_system_netlist(
                 lines.append(f"D_{tag} {pnode(bname, ref, '2')} {pnode(bname, ref, '1')} D_SS36")
             elif mpn == "SS110":
                 lines.append(f"D_{tag} {pnode(bname, ref, '2')} {pnode(bname, ref, '1')} D_SS110")
-            elif mpn == "US1J":
+            elif mpn == "US1JW":
                 lines.append(f"D_{tag} {pnode(bname, ref, '2')} {pnode(bname, ref, '1')} D_US1J")
             elif mpn == "1N4148W":
                 lines.append(f"D_{tag} {pnode(bname, ref, '2')} {pnode(bname, ref, '1')} D_1N4148W")
             elif mpn == "BZT52C12":
                 lines.append(f"D_{tag} {pnode(bname, ref, '2')} {pnode(bname, ref, '1')} D_Z12V")
-            elif mpn == "SMAJ22A":
-                lines.append(f"D_{tag} {pnode(bname, ref, '2')} {pnode(bname, ref, '1')} D_TVS22")
+            elif mpn == "SMAJ16A":
+                lines.append(f"D_{tag} {pnode(bname, ref, '2')} {pnode(bname, ref, '1')} D_TVS16")
             elif mpn == "AOD444":
                 # TO-252-2: 1=G, 2=D(tab), 3=S
                 lines.append(
@@ -839,17 +836,13 @@ def emit_system_netlist(
                     f"{pnode(bname, ref, '4')} {pnode(bname, ref, '5')} {pnode(bname, ref, '6')} "
                     f"{pnode(bname, ref, '7')} {pnode(bname, ref, '8')} SUB_ISO7721"
                 )
-            elif mpn == "LM5180NGUR":
-                # WSON-8: 1=SW,2=FB,3=VIN,4=EN,5=SS,6=TC,7=RSET,8=GND,9=EP
-                lines.append(
-                    f"X_{tag} {pnode(bname, ref, '1')} {pnode(bname, ref, '2')} {pnode(bname, ref, '3')} "
-                    f"{pnode(bname, ref, '4')} {pnode(bname, ref, '5')} {pnode(bname, ref, '6')} "
-                    f"{pnode(bname, ref, '7')} {pnode(bname, ref, '8')} SUB_LM5180"
-                )
+            elif mpn == "LT8301ES5#TRMPBF":
+                pins = " ".join(pnode(bname, ref, pin) for pin in "12345")
+                lines.append(f"X_{tag} {pins} SUB_LT8301")
             elif mpn == "TA7788-ALD":
                 # Pri 2(dot)-3, Sec1 8(dot)-6, Sec2 7-5; behavioural converter
-                # gated by the LM5180 EN node (U5.4) against SYS ground.
-                n_en = sys_ext.global_pad_node.get(("main", "U5", "4"), "nc_en")
+                # gated by the LT8301 EN node (U5.1) against SYS ground.
+                n_en = sys_ext.global_pad_node.get(("main", "U5", "1"), "nc_en")
                 lines.append(
                     f"X_{tag} {pnode(bname, ref, '2')} {pnode(bname, ref, '3')} "
                     f"{pnode(bname, ref, '8')} {pnode(bname, ref, '6')} "

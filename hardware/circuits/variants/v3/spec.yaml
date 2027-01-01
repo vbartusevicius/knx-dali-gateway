@@ -30,7 +30,7 @@ terminals:
     labels: [KNX+, KNX-]
 
 dali_supply:
-  topology: "LM5180 PSR flyback + Coilcraft TA7788-ALD, ~17.0 V isolated (reinforced)"
+  topology: "LT8301 PSR flyback + Coilcraft TA7788-ALD, ~17.0 V isolated (reinforced)"
   current_rating: "max 160 mA for gear and input devices (guaranteed); the 64-gear
     x 2 mA line is 128 mA; hardware limiter 163-185 mA"
   note: "lead re-rate 2026-12: TA7788-ALD (reinforced, Isat 1.4 A) replaced

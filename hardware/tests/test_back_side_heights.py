@@ -7,8 +7,7 @@ from board_variant import REPO, layout_path
 
 BACK_MAX_MM = 1.7
 HEIGHTS = yaml.safe_load((REPO / "hardware/product/package_heights.yaml").read_text())
-LOW_WITHOUT_ENTRY = {"R_0805_2012Metric", "R_1210_3225Metric", "Crystal_SMD_5032-2Pin_5.0x3.2mm",
-                     "WSON-8-1EP_4x4mm_P0.8mm_EP2.6x3mm_ThermalVias"}
+LOW_WITHOUT_ENTRY = {"R_0805_2012Metric", "R_1210_3225Metric", "Crystal_SMD_5032-2Pin_5.0x3.2mm"}
 
 
 def test_back_side_carries_only_low_parts():

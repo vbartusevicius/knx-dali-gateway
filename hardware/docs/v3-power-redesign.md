@@ -1,9 +1,8 @@
-# v3 power-architecture redesign (Phase A report)
+# v3 power-architecture redesign
 
-Status: **design + static verification only**. No placement, routing, release,
-ordering or spending. Nothing here is physically validated — every number below
-is datasheet-quoted or computed by a committed script; bench and routed-copper
-gates are listed under "Pending gates".
+Status: **placed, routed and released; not measured on a board**. Every number
+below is datasheet-quoted or computed by a committed script; the bench gates are
+listed under "Pending gates".
 
 ## 1. What changed vs v2/old-v3
 
@@ -11,9 +10,9 @@ gates are listed under "Pending gates".
 | --- | --- | --- |
 | Core 5 V | KNX bus → SCT2400 buck (+ AUX TMR/TRN + TPS2121/TLV803 hand-over) | mandatory 24 V → SCT2601 600 mA buck only |
 | MCU power | KNX-derived | +5V from the 24 V buck (XIAO behind LM66100, unchanged) |
-| DALI PSU | REM3-2415S/A/CTRL DIP-24 (unavailable) | LM5180 PSR flyback + Coilcraft TA7788-ALD (~17.0 V) |
+| DALI PSU | REM3-2415S/A/CTRL DIP-24 (unavailable) | LT8301 PSR flyback + Coilcraft TA7788-ALD (~17.0 V) |
 | DALI on/off | JP1 jumpers + CTRL opto (active-low OFF) | no JP1; GPIO1 = `DALI_PSU_EN` **active-HIGH enable**, hardware default OFF |
-| DALI limiter | MJD45H11 + BC857 PNP pair, ~2.7 W in a sustained short | 2× AOD444 + ATL431A limiter in the transformer return ≈166 mA (rated: ≥160 mA guaranteed, ≤185 mA — lead re-rate for TA7788 Isat) + separate DA2 blocking FET + continuous-limit hiccup on LM5180 EN |
+| DALI limiter | MJD45H11 + BC857 PNP pair, ~2.7 W in a sustained short | 2× AOD444 + ATL431A limiter in the transformer return ≈166 mA (rated: ≥160 mA guaranteed, ≤185 mA — lead re-rate for TA7788 Isat) + separate DA2 blocking FET + continuous-limit hiccup on LT8301 EN |
 | KNX↔MCU UART | direct (1 k series R only) | TI ISO7721DR digital isolator (1 fwd + 1 rev, 3000 Vrms — D package; DW would be 5000 Vrms) |
 | SAVEB | direct | TLP383, same polarity (low = save request) |
 | Connectors | J2 AUX 2-pin + J3 DALI 2-pin + JP1 | J2 (24 V) = 1 GND, 2 +24 V; J3 (DALI) = 1 DA2, 2 DA1; both DG127-5.08-02P since 2026-12-30 (front reads +24V 0V DA1 DA2) |
@@ -22,19 +21,23 @@ gates are listed under "Pending gates".
 ## 2. Blocks
 
 - `blocks/sys24.py` — J2.2/1 input → F1 PTC 1.1 A/33 V → D2 SS36 reverse block
-  → `+24V` → D1 SMAJ33A TVS → SCT2601 buck → `+5V`.
+  → `+24V` → D1 SMCJ30A TVS → SCT2601 buck → `+5V`.
 - `blocks/knx_iso.py` — NCN5130 on the bus only; ISO7721DR UART crossing;
   TLP383 SAVEB crossing.
-- `blocks/dali_psu.py` — LM5180 flyback (+24V → ~17.0 V @ GNDD), ZDC primary
-  clamp (SMAJ22A + US1J), default-off EN chain, SS110/AOD444/ATL431
+- `blocks/dali_psu.py` — LT8301 flyback (+24V → ~17.0 V @ GNDD), ZDC primary
+  clamp (SMAJ16A + US1J), default-off EN chain, SS110/AOD444/ATL431
   feed+limiter, TLP383 hiccup, unchanged bridge/TX/RX interface.
 - `variants/v3/main.py` — wires the four blocks + terminals J2 and J3.
 
 ## 3. Key numbers
 
 ### 24 V input / core rail
-- Input spec 18–32 V. PTC hold 1.1 A > worst-case input current. SMAJ33A
-  clamps ≤ 53.3 V < 60 V SS36, 65 V SCT2601, 65 V LM5180.
+- Input spec 18–32 V. PTC hold 1.1 A > worst-case input current. SMCJ30A
+  (breakdown ≥ 33.3 V) clamps ≤ 39.6 V at 7.5 A and ≤ 42 V at 13.9 A, the abs
+  max of the LT8301 input (10/1000 µs pulse, 25 °C; a longer surge heats D1 and is
+  not covered); SS36 60 V, SCT2601 65 V. A stiff supply above 45 V
+  (48 V wired in by mistake) is not survivable. Plugging in a live supply can ring
+  above it too: wire first, then switch the supply on.
 - SCT2601: EN UVLO 100k/20k → on ≈ 7.3–7.8 V « 18 V; FB divider → 5.0 V;
   L2 22 µH (Isat 1.1 A); catch SS36.
 
@@ -63,24 +66,24 @@ gates are listed under "Pending gates".
   typical power-ferrite Bsat fall (~22-30 % @100 °C).  Full-load Ipk
   1.04 A max ≈ that estimate — margin thin at the 185 mA/18 V corner,
   flagged for bench (engine + estimate, not proven).
-- LM5180 PSR (SNVSB06D Eq.8, RSET fixed 12.1k): VOUT = 1.21·(RFB/RSET)/NPS
-  −VD = 1.21·(140k/12.1k)/0.8 − ~0.45 ≈ **17.0 V** (RFB 147k→140k for
-  NPS 0.8). Cycle-engine corners: **16.96–17.05 V avg** over VIN 18–30 V ×
-  0/17/165/185 mA; never > 22.5 V. DALI needs 12–20.5 V.
-- SW peak (cycle engine, ZDC-clamped): **55–67 V** « 100 V switch abs max.
-  D_FLY PIV ≤ 55 V « 100 V.
-- **Power margin**: P available at the 1.23 A MIN limit = 4.03 W @ 20.4 V
-  vs 3.21 W required (185 mA + preload) → **1.26× ≥ 1.15** required;
-  3.82 W @ 18 V → 1.19×.
-- **Overload (engine + Isat knee)**: at the 1.73 A max-limit the ramp
-  overshoots during the ~100 ns current-sense delay through the saturated
-  inductance: 2.03 A at 30 V/25 °C-Isat < 2.4 A failsafe; ~2.45–3.2 A at
-  the 100 °C Isat estimate — marginal vs failsafe, per-cycle energy
-  ≤ ~15 µJ at 9 kHz foldback (~0.14 W) thermally harmless; hiccup still
-  protects.  Bench gate.
-- ZDC clamp (SNVSB06D §Eq.20/21 class): SMAJ22A + US1J across the primary
-  bounds the 0.6 µH leakage spike into 150 pF Coss (reflected ~14 V →
-  Vz ≈ 1.5× ≈ 22 V).
+- **T1 is below two LT8301 data sheet recommendations**: a saturation current above
+  2 A (T1: 1.4 A at 25 °C), and about 30 % more inductance than the 21.7 µH minimum
+  (T1: 23.75 µH at −5 %, 9 % more). Steady load stays below saturation; start-up
+  runs at the 1.375–1.55 A limit and can saturate a hot T1 — **bench gate**.
+- LT8301 PSR (replaced the LM5180, which no shop had in stock, on 2027-01-01):
+  VOUT = 100 µA·140k/0.8 − ~0.45 ≈ **17.0 V**; with all tolerances 15.96–18.19 V
+  (DALI needs 12–20.5 V). No RSET, TC or soft-start parts. EN/UVLO must not exceed
+  VIN, so 10k (R15) sits between C_EN and the pin.
+- SW peak (cycle engine, worst-case clamp): **54 V** at 32 V input and **62 V** during
+  a 7.5 A surge, limit 65 V. Not modelled: a few ns of overshoot from the clamp
+  loop (about 17 nH estimated) — **bench gate**, at start-up and full load. D_FLY PIV ≤ 57 V « 100 V.
+- **Power margin**: 3.95 W at the 1.20 A MIN limit and 20.4 V vs 3.21 W required
+  → **1.23×**; 3.74 W at 18 V → 1.17×. All tolerances together with a hot, saturating
+  transformer: weakest unit 163 mA (160 mA rated).
+- **Overload**: at the 1.55 A max limit the ramp reaches 1.8 A (25 °C Isat) or 2.0 A
+  (hot estimate), below the 2.2 A overcurrent threshold.
+- ZDC clamp: SMAJ16A + US1J across the primary. The data sheet asks for a zener
+  below 65 V − VIN(MAX) = 33 V; it must also stay above the 14 V reflected voltage.
 - Feed: +VISO → SS110 → DA1; **limiter in the secondary return**:
   T1.8 → VISO_RTN → per-FET 30R 1% ballast (1210, C620679) → 2× AOD444
   (D=GNDD,S=LIM_Sx) → GNDD — every loop incl. TX-clamp passes the limiter.
@@ -97,7 +100,7 @@ gates are listed under "Pending gates".
   only continuous limiting trips.
 - Default OFF: GPIO1 hi-Z/low → Q_EN1 off → g_en high → AO3401A off and
   2N7002 clamps EN to GND < 1 ms. Driven-HIGH GPIO1 charges C_EN through
-  180k (≈1.34 s to 1.4 V). Unprogrammed MCU → supply OFF.
+  180k (≈1.3 s to 1.24 V). Unprogrammed MCU → supply OFF.
 - NCN5130 VDD1M: NO decoupling capacitor — datasheet Table 1: pin 20 is
   "Current Monitor Input 1 of Voltage Regulator 1" (analog input,
   ≤3.6 V), not a supply rail; Table 6 assigns the DC1 load cap (C10,
@@ -118,10 +121,10 @@ gates are listed under "Pending gates".
 | Ref | Part | LCSC | Note |
 | --- | --- | --- | --- |
 | U1 | SCT2601TVBR | C2931912 | TSOT-23-6 |
-| U5 | LM5180NGUR | C2868878 (stock 0) | DigiKey/Mouser stocked; WSON-8 hand-fit |
+| U5 | LT8301ES5#TRMPBF | C68269 | TSOT-23-5, no pad underneath |
 | T1 | Coilcraft TA7788-ALD | — (Mouser 994-TA7788-ALD, DigiKey 240-TA7788-ALD-ND) | reinforced 5 kVrms, 8 mm, 6 mm tall |
-| D_CLAMP | SMAJ22A | C148220 | ZDC clamp zener |
-| D_CLS | US1J | C44763 | ZDC blocking diode |
+| D_CLAMP | SMAJ16A | C74561 | ZDC clamp zener |
+| D_CLS | US1JW | C169407 | ZDC blocking diode |
 | U3 | ISO7721DR | C366164 | TI, 5 kVrms, default-high |
 | Q_LIM A/B, Q_BLK | AOD444 | C33216 | 3× DPAK |
 | R_S ×2 | 30R 1% 1210 | C620679 | UNI-ROYAL 1210W2F300JT5E, stock ~9.4k |
@@ -131,44 +134,40 @@ gates are listed under "Pending gates".
 | U_LIM, U_TRIP | ATL431AIDBZR | C134067 | DBZ 1=K/2=REF/3=A — ATL432 swaps pins, do not substitute |
 | U7–U9 | TLP383 | C3002263 | hiccup/TX/RX optos |
 | F1 | 1812L110/33MR | C142747 | PTC 1.1 A hold |
-| D1 | SMAJ33A | C113966 | input TVS |
+| D1 | SMCJ30A | C224048 | input TVS |
 | D2,D9 | SS36 | C16015 | rev-polarity + catch |
 | D_FLY,D_SER | SS110 | C2482 | 100 V diodes |
 | J2, J3 | DG127-5.08-02P-14-02A(H) | C691860 | 5.08 mm 2-pole |
 
 ## 6. Verification status
 
-- SKiDL ERC: **0 errors** (`gen_circuits.py` rerun 2026-…, exit 0).
+- SKiDL ERC: **0 errors** (`gen_circuits.py`, 2027-01-01).
 - **Cycle-by-cycle proof (`test_spice_v3_flyback.py`, 17/17 pass)** runs the
-  deterministic engine `hardware/scripts/lm5180_cycle.py`: analytic BCM
-  phases (ON ramp through Lp+DCR, demag at NPS·Ipk, 350 kHz clamp), per-cycle
-  PSR plateau integration toward VRSET·RFB/RSET = 14.0 V, FFM foldback ~9 kHz
-  + burst skip below the tON-MIN floor, 2.4 A failsafe bound, real 150 pF
+  deterministic engine `hardware/scripts/lt8301_cycle.py`: analytic BCM
+  phases (ON ramp through Lp+DCR, demag at NPS·Ipk, 430 kHz clamp), per-cycle
+  PSR plateau integration toward IRFB·RFB = 14.0 V, foldback ~10 kHz
+  + burst skip below the tON-MIN floor, 2.2 A overcurrent bound, real 150 pF
   Coss ring capped by the board ZDC clamp. NO injected clock, NO lumped
   2.2 nF Coss. Engine constants are guarded 1:1 against `dali_psu.py`.
-  - Why not ngspice: the B-source latch SUB_LM5180 could not converge the
-    150 pF commutation edge ("timestep too small", timestep=0, independent
-    of method/step) — the emitted `flyback="cycle"` subcircuit is retained
-    for reference only. The averaged ngspice deck (`flyback="avg"`) still
-    proves the board-level cases.
+  - An averaged ngspice deck (`spice_emit.py`) proves the board-level cases.
 - `test_spice_v3.py` (averaged full-board ngspice): limiter window,
   hiccup trip/retry, external-supply both polarities,
-  reverse/surge, TX-low clamp, unpowered domains, default-off (rerun
-  pending after the TA7788/160 mA re-rate).
-- Layout-dependent gates (independent_pinout, boards_routed, copper_spice)
-  **fail** until Phase-B layout exists — by design, not skipped.
+  reverse/surge, TX-low clamp, unpowered domains, default-off: pass.
+- Layout-dependent gates (independent_pinout, boards_routed, copper_spice): pass
+  on the routed board of 2027-01-01.
 - `hardware-product-os/scripts/schematic_erc_audit.py` runs on every
   regenerated netlist; the DC1_MON rename is the documented exception for
   the VDD1M monitor pin (see §3 KNX note).
 
-### Loss budget (hand calc, 24 V / 170 mA → ~2.9 W, in lm5180_cycle.py header)
-primary DCR ~0.04 + secondary DCR ~0.10 + D_FLY ~0.08 + Rds ~0.10 +
+### Loss budget (hand calc, 24 V / 170 mA → ~2.9 W, in lt8301_cycle.py header)
+primary DCR ~0.04 + secondary DCR ~0.10 + D_FLY ~0.08 + Rds ~0.07 +
 Coss/ring ~0.02 + ZDC clamp ~0.10 + bias ~0.02 W → η ≈ 0.82.
 T1 share ≈ copper ~0.14 W + core ~0.15-0.25 W (est.) → est ΔT ~20-30 K —
 the 2 W Si828x example rating is output power, not a thermal limit.
 
-### Pending gates (need Phase-B layout and/or bench)
-1. Routed-copper ngspice (`test_copper_spice`) — requires placed/routed PCB.
+### Pending gates (bench)
+1. SW peak with a short ground spring at 30–32 V: below 65 V. The engine caps SW at
+   the clamp voltage, so it does not prove this margin.
 2. Bench: flyback start-up/regulation at 18/24/32 V, limiter ~166 mA,
    hiccup duty, isolation hipot, KNX UART through ISO7721, VISO ≤ 22.5 V
    overshoot at load dump (sim says 17.4 V max).
@@ -176,14 +175,13 @@ the 2 W Si828x example rating is output power, not a thermal limit.
    (estimate says ~1.04 A vs ~1.0-1.15 A — thin margin at the 185 mA
    corner); measure T1 temp rise at 3.0 W.
 4. Overload: measure true peak incl. sense delay at 100 °C vs the
-   2.4 A failsafe (engine estimate 2.45-3.2 A — marginal).
+   2.2 A overcurrent threshold (engine estimate 2.0 A).
 
 ## 7. Risks / open decisions for the owner
 
-- **LM5180 Extended + hand-fit WSON** — LCSC stock 0; DigiKey/Mouser stocked.
 - **TA7788-ALD not on JLC** — external/consignment line (Mouser/DigiKey).
-- **Min-limit margin** — resolved: 1.26× at 20.4 V (≥1.15 required).
+- **Min-limit margin** — 1.23× at 20.4 V (≥1.15 required).
 - **BOM delta**: −REM3 (~€9), −JP1, −MJD45H11+BC857, −TMR/TRN+TPS2121+TLV803;
-  +LM5180 (~€2.5), +T1 TA7788-ALD (~€3-4 est.), +ISO7721 (~€0.5), +3×AOD444,
+  +LT8301 (~€5.5), +T1 TA7788-ALD (~€3-4 est.), +ISO7721 (~€0.5), +3×AOD444,
   +clamp diodes, +~25 passives ≈ **−€4…−€6/unit**.
 - Firmware: `DALI_PSU_EN` polarity change — one-line change + soak test.

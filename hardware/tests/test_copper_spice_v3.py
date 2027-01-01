@@ -1,4 +1,4 @@
-"""ngspice on v3's routed copper: 24 V input, LM5180 DALI flyback, return-leg
+"""ngspice on v3's routed copper: 24 V input, LT8301 DALI flyback, return-leg
 limiter and the DALI physical layer."""
 
 import itertools
@@ -20,7 +20,7 @@ def sys_ext() -> StitchedSystem:
 
 def test_input_reverse_polarity_and_surge_clamping(sys_ext: StitchedSystem):
     """`.op`: +24 V normal feed on J3.5 vs -30 V reverse polarity and an 80 V
-    surge clamped by SMAJ33A; KNX J1 feed checked on the same copper."""
+    surge clamped by SMCJ30A; KNX J1 feed checked on the same copper."""
     sim = ngspice()
     n_knx_in = sys_ext.global_pad_node[("main", "J1", "1")]
     n_knx_prot = find_mpn_pad_node(sys_ext, "NCN5130MNTWG", "6", "main")
@@ -56,7 +56,7 @@ def test_input_reverse_polarity_and_surge_clamping(sys_ext: StitchedSystem):
     v_rev = sim.vec(f"v({n_24v})")[-1] - sim.vec(f"v({n_gnda})")[-1]
     assert -0.3 <= v_rev <= 0.2, f"reverse -30V leaked onto +24V: {v_rev:.3f} V"
 
-    # 3. 80 V surge through 10 Ohm: SMAJ33A clamps the +24V bus
+    # 3. 80 V surge through 10 Ohm: SMCJ30A clamps the +24V bus
     deck_surge = emit_system_netlist(
         sys_ext,
         extra_lines=[
@@ -68,7 +68,7 @@ def test_input_reverse_polarity_and_surge_clamping(sys_ext: StitchedSystem):
     )
     sim.run_deck(deck_surge)
     v_clamp = sim.vec(f"v({n_24v})")[-1] - sim.vec(f"v({n_gnda})")[-1]
-    assert 35.0 <= v_clamp <= 46.0, f"SMAJ33A surge clamp out of range: {v_clamp:.2f} V"
+    assert 33.3 <= v_clamp <= 39.6, f"SMCJ30A surge clamp out of range: {v_clamp:.2f} V"
 
 
 def test_sct2601_buck_uvlo_regulation_and_usb_reverse_blocking(sys_ext: StitchedSystem):
@@ -120,7 +120,7 @@ def test_sct2601_buck_uvlo_regulation_and_usb_reverse_blocking(sys_ext: Stitched
 
 
 def test_dali_flyback_supply_enable_and_loop(sys_ext: StitchedSystem):
-    """LM5180/TA7788 isolated DALI supply on the real copper:
+    """LT8301/TA7788 isolated DALI supply on the real copper:
 
     - DALI_PSU_EN hi-Z/0 V (unprogrammed MCU) -> converter OFF (VISO ~ 0)
     - EN = 3.3 V -> VISO ~16.8 V behind the SS110 feed, idle DA bus in the
@@ -132,7 +132,7 @@ def test_dali_flyback_supply_enable_and_loop(sys_ext: StitchedSystem):
     n_da1 = sys_ext.global_pad_node[("main", "J3", "2")]
     n_da2 = sys_ext.global_pad_node[("main", "J3", "1")]
     n_viso = sys_ext.global_pad_node[("main", "D8", "1")]   # DALI_ISO16V
-    n_en = sys_ext.global_pad_node[("main", "U5", "4")]     # DALI_EN
+    n_en = sys_ext.global_pad_node[("main", "C26", "1")]    # DALI_EN
     # DALI_ENGATE: with EN already pre-charged (.ic), the µs-order Q1 base
     # rise would let R_gp pull ENGATE high for an instant -> Q_DIS dumps C_EN
     # (real ~1.3 s hiccup retry). Initialising ENGATE low models "enable
@@ -398,22 +398,23 @@ def test_dcls_zdc_clamp_switching_level(sys_ext: StitchedSystem):
     """Switching-level deck driven by the copper-extracted node names of the
     real ZDC clamp: +24V -> T1 primary (Lp 25 uH + Llk 0.6 uH) -> SW with an
     ideal switch (Ron 0.45 Ohm, 1.2 us on / 2.0 us off) and Coss 150 pF.
-    The series chain SMAJ22A + US1J is emitted with each diode's A/K taken
+    The series chain SMAJ16A + US1J is emitted with each diode's A/K taken
     from its PHYSICAL pads (D_SMA pin 1 = K, pin 2 = A), so a board on which
     D_CLS sits rotated lands the defect directly in the simulation.
     Gates: on-time current from +24V through the clamp chain into SW < 1 mA
     (a reversed D_CLS conducts +24V -> D_CLS -> D_CLAMP -> SW every on-time),
-    and the leakage spike clamps SW below 95 V at 32 V input. A deck with
+    and the leakage spike clamps SW below its 65 V limit at 32 V input and while D1
+    holds a surge at 39.6 V. A deck with
     D_CLS deliberately swapped must violate the 1 mA gate (mutation check)."""
     n_v24 = sys_ext.global_pad_node[("main", "D_CLS", "1")]
     n_mid = sys_ext.global_pad_node[("main", "D_CLS", "2")]
     n_sw = sys_ext.global_pad_node[("main", "D_CLAMP", "1")]
     n_gnd = sys_ext.gnda_node
     # Copper topology proof: the series midpoint really is D_CLS.2--D_CLAMP.2,
-    # and SW really is T1.3 / U5.1 (LM5180 SW pin).
+    # and SW really is T1.3 / U5.4 (LT8301 SW pin).
     assert n_mid == sys_ext.global_pad_node[("main", "D_CLAMP", "2")]
     assert n_sw == sys_ext.global_pad_node[("main", "T1", "3")]
-    assert n_sw == sys_ext.global_pad_node[("main", "U5", "1")]
+    assert n_sw == sys_ext.global_pad_node[("main", "U5", "4")]
     assert n_v24 == sys_ext.global_pad_node[("main", "T1", "2")]
 
     def emit_deck(vin: float, *, dcls_reversed: bool = False) -> str:
@@ -428,7 +429,7 @@ def test_dcls_zdc_clamp_switching_level(sys_ext: StitchedSystem):
             f"V24 {n_v24} {n_gnd} DC {vin}",
             f"Lp {n_v24} lk_top 25u",
             f"Lk lk_top {n_sw} 0.6u",
-            f"Dclamp {n_mid} {n_sw} DSMAJ22",
+            f"Dclamp {n_mid} {n_sw} DSMAJ16",
             f"Vcls {d_a} dcls_a DC 0",
             f"Dcls dcls_a {d_k} DUS1J",
             f"S1 {n_sw} {n_gnd} n_gate {n_gnd} SWM",
@@ -437,7 +438,7 @@ def test_dcls_zdc_clamp_switching_level(sys_ext: StitchedSystem):
             f"Coss {n_sw} {n_gnd} 150p",
             ".model SWM SW(Ron=0.45 Roff=1e6 Vt=2.5 Vh=0.5)",
             ".options gmin=1e-9 reltol=0.01",
-            ".model DSMAJ22 D(Is=1e-9 N=1.0 Rs=0.9 BV=22 IBV=25m)",
+            ".model DSMAJ16 D(Is=1e-9 N=1.0 Rs=0.41 BV=19.7 IBV=1m)",
             ".model DUS1J D(Is=3e-7 N=2.0 Rs=0.05 BV=650 IBV=5u)",
             ".tran 2n 30u uic",
             ".end",
@@ -458,12 +459,10 @@ def test_dcls_zdc_clamp_switching_level(sys_ext: StitchedSystem):
     v_sw = sim.vec(f"v({n_sw})")
     assert 26.0 < max(v_sw) < 60.0, f"SW peak {max(v_sw):.1f} V — clamp not engaging correctly"
 
-    # 32 V worst-case input: SW peak must stay under the 95 V goal
-    # (32 + 22 V zener + US1J drop ~= 57 V; LM5180 SW abs max 65 V is met,
-    # 95 V is the design's own ceiling incl. margin).
-    sim.run_deck(emit_deck(32.0))
-    v_sw32 = sim.vec(f"v({n_sw})")
-    assert max(v_sw32) < 95.0, f"SW peak at 32 V input = {max(v_sw32):.1f} V >= 95 V"
+    for vin in (32.0, 39.6):
+        sim.run_deck(emit_deck(vin))
+        peak = max(sim.vec(f"v({n_sw})"))
+        assert peak < 65.0, f"SW peak at {vin} V input = {peak:.1f} V, LT8301 limit 65 V"
 
     # Mutation: D_CLS rotated 180 degrees — the 1 mA on-time gate MUST bite.
     sim.run_deck(emit_deck(24.0, dcls_reversed=True))

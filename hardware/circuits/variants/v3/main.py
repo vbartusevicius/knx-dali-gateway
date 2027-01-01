@@ -1,8 +1,8 @@
 """V3 main board — redesigned power architecture (see hardware/docs/v3-power-redesign.md).
 
 Three power domains:
-  SYS  (GND):   24 V in J2.2/1 -> PTC + SS36 + SMAJ33A -> +24V bus ->
-                SCT2601 buck -> +5V -> XIAO; LM5180 flyback primary.
+  SYS  (GND):   24 V in J2.2/1 -> PTC + SS36 + SMCJ30A -> +24V bus ->
+                SCT2601 buck -> +5V -> XIAO; LT8301 flyback primary.
   KNX  (GNDK):  NCN5130 + bus parts + isolator side 1, powered ONLY by the
                 KNX bus. UART crosses ISO7721; SAVEB crosses a TLP383.
   DALI (GNDD):  isolated flyback secondary (~16.8 V) -> SS110 -> DA1;

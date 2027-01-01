@@ -1,4 +1,4 @@
-"""Deterministic cycle-by-cycle LM5180 + Coilcraft TA7788-ALD BCM/PSR engine.
+"""Deterministic cycle-by-cycle LT8301 + Coilcraft TA7788-ALD BCM/PSR engine.
 
 Replaces the ngspice B-source latch model (Newton could not converge the
 150 pF Coss commutation edge - timestep=0 at the first ring, independent of
@@ -7,22 +7,20 @@ state; nothing here is an injected clock or a lumped-Coss invention:
 
   ON phase     : i_pri ramps 0 -> Ipk(demand) through Lp + DCR.
   Turn-off     : leakage energy 0.5*Llk*Ipk^2 rings into Coss (150 pF); the
-                 board ZDC clamp (SMAJ22A + US1J, ~35 V stack) bounds SW.
+                 board ZDC clamp (SMAJ16A + US1J, 22.1 V) bounds SW.
   Demag        : secondary peak NPS*Ipk decays linearly; BCM set condition
-                 is demagnetisation end AND min-off-time (350 kHz clamp).
+                 is demagnetisation end AND min-off-time (430 kHz clamp).
   PSR          : plateau NPS*(Vo+Vd) is sampled each cycle and integrated
-                 into Ipk demand toward plateau target VRSET*RFB/RSET.
+                 into Ipk demand toward plateau target IRFB*RFB.
   FFM/foldback : demand below the tON-MIN energy floor fires minimum
-                 pulses at foldback frequency (9-12 kHz band); further
+                 pulses at foldback frequency (9.4-10.6 kHz); further
                  demand -> pulses skipped (burst) while Vo decays.
 
-Datasheet anchors (TI SNVSB06D, Rev. May 2020):
-  p6  : ISW-PEAK 1.23/1.5/1.73 A min/typ/max; failsafe 2.4 A (p15)
-  p6  : FSW 12 kHz min / 350 kHz max; tON-MIN 140 ns; EN 1.45/1.5/1.53 V
-  p6  : VRSET 1.191/1.21/1.224 V at RSET = 12.1 k (fixed)
-  p12 : variable-frequency peak-current mode, BCM, 350 kHz clamp
-  p15 : ~9 kHz foldback under overload; failsafe hiccup at 2.4 A
-  Eq.8: VOUT = VRSET*(RFB/RSET)/NPS - VD
+Datasheet anchors (Analog Devices LT8301 Rev. A, electrical characteristics):
+  ISW(MAX) 1.20/1.375/1.55 A, ISW(MIN) 0.22/0.29/0.36 A; 2.2 A overcurrent
+  restarts the soft-start; fMIN 9.4/10/10.6 kHz, fMAX < 430 kHz;
+  tON(MIN) 170 ns; RDS(ON) 0.4 ohm; SW 65 V and VIN 42 V abs max;
+  IRFB 97.5/100/102.5 uA -> VOUT = IRFB*RFB/NPS - VD
 
 Transformer (Coilcraft TA7788-ALD, Doc 1320 - LEAD DECISION 2026-12):
   Lp 25 uH +/-5%, ratio 1:1.25:0.75 (NPS = 0.8, Sec2 open), Isat 1.4 A
@@ -38,7 +36,7 @@ Loss model (hand budget, W at 24 V / 170 mA out ~ 2.9 W):
   primary DCR   Ipk_rms^2*0.265    ~0.04
   secondary DCR Is_rms^2*0.437     ~0.10
   D_FLY         Vd*Is_avg          ~0.08
-  switch Rds    Ipk_rms^2*0.6      ~0.10
+  switch Rds    Ipk_rms^2*0.4      ~0.07
   Coss+ring     0.5*Coss*Vsw^2*f   ~0.02
   ZDC clamp     0.5*Llk*Ipk^2*f    ~0.10
   bias/quiescent ~0.02 -> eta ~ 0.82 at full load
@@ -54,25 +52,23 @@ LLK = 0.6e-6          # primary leakage, H
 DCR_P = 0.265         # primary winding, ohm (max, 25 C)
 DCR_S = 0.437         # secondary winding, ohm (max, 25 C)
 COSS = 150.0e-12      # integrated-FET Coss estimate (replaces 2.2 nF lump)
-RDS_ON = 0.6          # LM5180 switch Rds(on), ohm
+RDS_ON = 0.4          # LT8301 switch RDS(ON), typ, ohm
 VD = 0.45             # SS110 forward drop at ~0.5 A plateau
 C_OUT = 100.0e-6      # C_ISO bulk
 R_PRE = 4700.0        # preload
-VRSET = 1.21          # RSET reference voltage
-RSET = 12.1e3
+IRFB = 100.0e-6       # RFB regulation current, A
 RFB = 140.0e3
-PLATEAU_TGT = VRSET * (RFB / RSET)      # = 14.0 V
-IPK_LIM = 1.5         # typ peak limit (corners: 1.23 / 1.73)
-IPK_FAILSAFE = 2.4    # hard failsafe clamp
-FFM_FRac = 5.0        # FFM minimum peak = ILIM/5 (SNVSB06D p12)
+PLATEAU_TGT = IRFB * RFB                # = 14.0 V
+IPK_LIM = 1.375       # typ peak limit (corners: 1.20 / 1.55)
+IPK_FAILSAFE = 2.2    # overcurrent threshold, restarts the soft-start
+IPK_MIN = 0.29        # minimum switch current limit, typ
 ISAT = 1.4            # TA7788 Isat: 30% L drop, 25 C (Doc 1320)
 ISAT_KNEE = 1.0 / 0.43 ** (1.0 / 6.0)   # knee so L(Isat) = 0.70 * LP
 T_SENSE = 100.0e-9    # est. peak-current comparator+sense delay (conservative)
-TON_MIN = 140.0e-9
-FMAX = 350.0e3
-FMIN = 9.0e3          # overload foldback floor
-VZDC = 22.0 + 1.0     # SMAJ22A clamp + US1J drop, above VIN
-EN_HI = 1.455         # EN rising threshold, typ
+TON_MIN = 170.0e-9
+FMAX = 430.0e3
+FMIN = 10.0e3         # overload foldback floor
+VZDC = 19.7 + 0.6 + 1.8   # above VIN at 1.55 A: SMAJ16A max breakdown and slope, US1J max drop
 ETA = 0.80            # aggregate transfer efficiency into VISO
 
 
@@ -84,7 +80,7 @@ class Corner:
     t_end: float = 4.0e-3
     en: bool = True
     vo0: float | None = None   # None -> start near regulation; 0 -> cold start
-    # overrides for cross-validation against other LM5180 designs
+    # overrides for cross-validation against other designs
     lp: float | None = None
     nps: float | None = None
     plateau_tgt: float | None = None
@@ -153,8 +149,7 @@ def run(c: Corner) -> Result:
         # ---- PSR: clip demand into [0, ipk_lim]; failsafe bounds raw ----
         ipk = min(max(dem, 0.0), c.ipk_lim)
         ipk = min(ipk, IPK_FAILSAFE)
-        # FFM floor: minimum peak = ILIM/5 (datasheet p12); tON-MIN also binds
-        ipk_min = max(TON_MIN * c.vin / lp, c.ipk_lim / FFM_FRac)
+        ipk_min = max(TON_MIN * c.vin / lp, IPK_MIN)
         plateau = nps * (vo + vd)
         burst_skip = dem < ipk_min and plateau >= plateau_tgt - 0.15
 
@@ -184,7 +179,7 @@ def run(c: Corner) -> Result:
         # ---- turn-off: SW spike = reflected + leakage ring, ZDC-capped ----
         v_reflected = nps * (vo + vd)
         ring_v = ipk * math.sqrt(LLK / COSS)
-        sw_pk = c.vin + min(v_reflected + ring_v, VZDC + v_reflected)
+        sw_pk = c.vin + min(v_reflected + ring_v, VZDC)
         res.sw_peak = max(res.sw_peak, sw_pk)
         res.dfly_piv = max(res.dfly_piv, vo + c.vin / nps)
 
@@ -195,7 +190,7 @@ def run(c: Corner) -> Result:
         e_in = 0.5 * l * ipk * ipk * eta             # magnetising energy out
         q_out = e_in / max(vo + vd, 1.0)
 
-        # ---- cycle timing: BCM + 350 kHz clamp ----
+        # ---- cycle timing: BCM + 430 kHz clamp ----
         t_cyc = max(ton + toff, 1.0 / FMAX)
         res.fsw_last = 1.0 / t_cyc
 
@@ -225,9 +220,8 @@ def run(c: Corner) -> Result:
     return res
 
 
-# Power available at the minimum peak limit, worst case VIN = 18 V
-# (datasheet p38 capability sanity, ~450 mA at 24 V / 12 Vout reference):
-def max_output_power(vin: float, ipk: float = 1.23, vout: float = 17.0,
+# Power available at the minimum peak limit, worst case VIN = 18 V:
+def max_output_power(vin: float, ipk: float = 1.20, vout: float = 17.0,
                      isat: float = ISAT) -> float:
     ton = _on_time(ipk, vin)
     l_eff = _l_eff(ipk, isat)
@@ -236,12 +230,12 @@ def max_output_power(vin: float, ipk: float = 1.23, vout: float = 17.0,
     return 0.5 * l_eff * ipk * ipk * f * ETA
 
 
-def overload_peak(vin: float, i_lim: float = 1.73, isat: float = ISAT,
+def overload_peak(vin: float, i_lim: float = 1.55, isat: float = ISAT,
                   t_sense: float = T_SENSE) -> float:
     """Worst-case peak after the current limit trips: the magnetizing ramp
     keeps rising for t_sense (comparator + blanking delay) through the
     saturated effective inductance.  di = vin * t / L_eff(i_lim).
-    Returns the estimated true peak before the 2.4 A failsafe can act."""
+    Returns the estimated true peak before the 2.2 A overcurrent threshold can act."""
     l = _l_eff(i_lim, isat)
     return i_lim + vin * t_sense / l
 
@@ -249,7 +243,7 @@ def overload_peak(vin: float, i_lim: float = 1.73, isat: float = ISAT,
 def steady_ipk(vin: float, iout: float, vout: float = 17.0,
                isat: float = ISAT) -> tuple[float, float]:
     """Analytic steady-state BCM peak current for a given load: smallest
-    Ipk whose per-cycle energy at the BCM period (350 kHz clamped)
+    Ipk whose per-cycle energy at the BCM period (430 kHz clamped)
     delivers the output power.  The PSR demand integrator in run() has a
     limit cycle; this is the reference number for margin reporting."""
     p = vout * iout + vout * vout / R_PRE

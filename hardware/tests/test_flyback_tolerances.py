@@ -1,7 +1,7 @@
-"""LM5180 + TA7788 supply with every part tolerance varied together.
+"""LT8301 + TA7788 supply with every part tolerance varied together.
 
-Regulation limits and the current limit are TI datasheet minima and maxima
-(SNVSB06D p6), resistors are 1 %, the transformer is Coilcraft Doc 1320. The
+Regulation limits and the current limit are datasheet minima and maxima
+(Analog Devices LT8301 Rev. A), resistors are 1 %, the transformer is Coilcraft Doc 1320. The
 datasheet's 30 % inductance drop at Isat is an incremental inductance, so the
 stored energy is integrated over the current. Estimates, to be measured on the
 bench: efficiency 0.74..0.85 and a hot saturation current of 1.0..1.15 A.
@@ -16,8 +16,8 @@ RATED_OUTPUT_A = 0.160
 SUPPLY_MIN_V, SUPPLY_MAX_V = 20.4, 32.0     # 24 V PSU - 15 % .. MDT 30 V supply + margin
 VISO_MIN_V, VISO_MAX_V = 15.5, 19.5         # DALI supply window ahead of the series diode and limiter
 PRELOAD_OHM = 4700.0
-FMAX_HZ = 350e3
-MIN_ON_S = 140e-9
+FMAX_HZ = 430e3
+MIN_ON_S = 170e-9
 TURN_ON_DELAY_S = 350e-9
 KNEE = 1.0 / 0.43 ** (1 / 6)                # incremental L = 0.70 * Lp at Isat
 
@@ -39,9 +39,9 @@ def stage_power(vin, viso, limit_a, isat, lp, nps, diode_v, resistance, efficien
 def unit(rng, extremes, isat_range):
     pick = (lambda low, high: rng.choice((low, high))) if extremes else rng.uniform
     nps, diode_v = 0.8 * pick(0.98, 1.02), pick(0.3, 0.6)
-    viso = pick(1.191, 1.224) * 140.0 * pick(0.99, 1.01) / (12.1 * pick(0.99, 1.01)) / nps - diode_v
-    power = stage_power(pick(SUPPLY_MIN_V, SUPPLY_MAX_V), viso, pick(1.23, 1.73), pick(*isat_range),
-                        25e-6 * pick(0.95, 1.05), nps, diode_v, 0.865 * pick(1.0, 1.4), pick(0.74, 0.85))
+    viso = pick(97.5e-6, 102.5e-6) * 140e3 * pick(0.99, 1.01) / nps - diode_v
+    power = stage_power(pick(SUPPLY_MIN_V, SUPPLY_MAX_V), viso, pick(1.20, 1.55), pick(*isat_range),
+                        25e-6 * pick(0.95, 1.05), nps, diode_v, 0.665 * pick(1.0, 1.6), pick(0.74, 0.85))
     return viso, (power.max() - viso ** 2 / PRELOAD_OHM) / viso
 
 

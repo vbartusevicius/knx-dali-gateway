@@ -1,4 +1,4 @@
-"""V3 DALI domain: LM5180 PSR flyback 24 V -> ~16.8 V isolated, hardware
+"""V3 DALI domain: LT8301 PSR flyback 24 V -> ~16.8 V isolated, hardware
 current limiter + hiccup short protection, polarity-free feed to DA1/DA2,
 and the shared DALI bridge/TX/RX interface (blocks/dali.build_interface).
 
@@ -44,24 +44,24 @@ Default-OFF enable chain (SYS side): DALI_PSU_EN (GPIO1, active HIGH) hi-Z or
 low -> Q_EN1 off -> g_en high -> AO3401A off AND Q_DIS (2N7002) clamps EN to
 GND in <1 ms -> converter OFF and the whole GNDD feed is dead. Unprogrammed
 MCU (hi-Z + 100k pull-down) leaves the supply OFF. Enable ON charges C_EN
-through 180k: EN crosses 1.4 V after ~1.34 s (bus live <1.55 s; retry same RC);
+through 180k: EN crosses 1.24 V after ~1.3 s (bus live <1.55 s; retry same RC);
 firmware fault shut-off via Q_DIS is <1 ms (firmware switches off ~80 ms,
 hardware hiccup is the fallback for crashed firmware).
 
-LM5180 values (datasheet SNVSB06D Eq.8, RSET fixed at 12.1k):
-  VOUT = VRSET * (RFB/RSET) / NPS - VD ;  NPS = NP/NS = 1/1.25 = 0.8
-  RFB = (17.0 + 0.45) * 0.8 * 12.1k / 1.21 = 139.7k -> 140k (E24) -> ~17.0 V.
-  VISO range ~16.1..17.8 V over VRSET 1.191..1.224, RFB/RSET tol, VD 0.3..0.6,
-  load 0..185 mA and VIN 18..32 V (PSR regulated); DALI needs 12..20.5 V.
-  LM5180 ISW-PEAK = 1.23/1.5/1.73 A min/typ/max (SNVSB06D p6); failsafe limit
-  2.4 A (p15).  The Isat>=1.73 A rule is met only at the REDUCED rating:
-  full-load Ipk ~0.9 A at 20.4 V stays below hot Isat (~1.1 A est. at
-  100 C); during overload the 1.73 A max limit drives L into roll-off and
-  the extra di/dt over the ~100 ns current-sense delay is bounded by the
-  2.4 A failsafe (quantified by lm5180_cycle.py with the maker Isat point
-  and a 100 C knee estimate - physical margin proof remains a bench gate).
-  SW peak = VIN + NPS*(VOUT+VD) + leakage spike; ZDC clamp (SMAJ22A + US1J)
-  bounds the spike to ~23 V above VIN -> SW < ~70 V << 100 V.
+LT8301 values (Analog Devices data sheet Rev. A):
+  RFB = NPS * (VOUT + VF) / 100 uA;  NPS = NP/NS = 1/1.25 = 0.8
+  RFB = 0.8 * (17.0 + 0.45) / 100 uA = 139.6k -> 140k (E24) -> ~17.0 V.
+  IRFB is 97.5..102.5 uA; DALI needs 12..20.5 V. There is no RSET, TC or
+  soft-start pin: reference, compensation and soft-start are internal.
+  Switch limit 1.20/1.375/1.55 A min/typ/max, T1 Isat 1.4 A.
+  Off-time rule: Lp >= 450 ns * 14.0 V / 0.29 A = 21.7 uH; T1 has 23.75 uH min.
+  VIN abs max 42 V: D1 (SMCJ30A) holds a surge below that up to 13.9 A
+  (10/1000 us pulse, 25 C).
+  SW abs max 65 V: ZDC clamp (SMAJ16A + US1J) holds SW at most 22.1 V above
+  VIN: 54 V at 32 V input, 62 V during a 7.5 A surge (VIN 39.6 V), plus a few
+  ns of overshoot from the clamp loop inductance (bench check).
+  EN/UVLO abs max is VIN, but C_EN stays charged when the 24 V input is
+  unplugged: 10k in series limits the current into the pin below 0.5 mA.
 
 Transformer Coilcraft TA7788-ALD (Doc 1320, flyback for Si828x):
   Lp 25 uH +-5%, Llk <=0.6 uH, DCRmax 0.265/0.437/0.235 ohm,
@@ -74,6 +74,8 @@ Transformer Coilcraft TA7788-ALD (Doc 1320, flyback for Si828x):
   250 kHz; our use is ~3.0 W output - justified by the copper/core loss
   budget in docs/v3-power-redesign.md (physical temp rise = bench gate).
 """
+
+import builtins
 
 from common import block, part, power_flag, src
 from skidl import Net
@@ -89,7 +91,7 @@ D_SOD123 = "Diode_SMD:D_SOD-123"
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
 DPAK = "Package_TO_SOT_SMD:TO-252-2"
 SO6L = "Package_SO:SO-6L_10x3.84mm_P1.27mm"
-WSON8 = "Package_SON:WSON-8-1EP_4x4mm_P0.8mm_EP2.6x3mm_ThermalVias"
+TSOT23_5 = "Package_TO_SOT_SMD:TSOT-23-5"
 XFMR = "gateway_fp:Transformer_Coilcraft_TA7788"
 
 
@@ -114,19 +116,19 @@ def build(gnd, v3, v24, v5, psu_en, da1, da2, gndd):
     gate_blk = Net("DALI_BLK_GATE")
     trip = Net("DALI_TRIP")
     en = Net("DALI_EN")
+    en_pin = Net("DALI_EN_PIN")
     g_en = Net("DALI_ENGATE")
     da_p = Net("DA_P")
     dali_tx = Net("DALI_TX")
     dali_rx = Net("DALI_RX")
     power_flag(viso)
 
-    # --- Isolated flyback: LM5180 + Coilcraft TA7788-ALD (reinforced, 8 mm) ---
+    # --- Isolated flyback: LT8301 + Coilcraft TA7788-ALD (reinforced, 8 mm) ---
     block("dcdc_iso")
-    u10 = part("gateway", "LM5180", "LM5180NGUR", WSON8,
-               src(mpn="LM5180NGUR", mfr="TI", hand=True,
-                   source="TI SNVSB06D: 4.5-65 V in, 100 V/1.5 A integrated MOSFET, PSR flyback, "
-                          "hiccup OCP, thermal shutdown; WSON-8 4x4 EP hand-fit "
-                          "(DigiKey 296-LM5180NGURCT-ND, Mouser 595-LM5180NGUR; LCSC C2868878 stock 0)"))
+    u10 = part("gateway", "LT8301", "LT8301ES5", TSOT23_5,
+               src(mpn="LT8301ES5#TRMPBF", mfr="Analog Devices", lcsc="C68269",
+                   source="LT8301 Rev. A: 2.7-42 V in, 65 V/1.2 A switch, no-opto flyback, internal "
+                          "compensation and soft-start, short-circuit protection"))
     t1 = part("gateway", "TRANSF_TA7788", "TA7788-ALD", XFMR,
               src(mpn="TA7788-ALD", mfr="Coilcraft", hand=True,
                   source="Coilcraft Doc1320: Lp 25uH+-5%, Llk<=0.6uH, "
@@ -137,7 +139,6 @@ def build(gnd, v3, v24, v5, psu_en, da1, da2, gndd):
                          "DigiKey 240-TA7788-ALD-ND"), ref="T1")
     u10["VIN"] += v24
     u10["GND"] += gnd
-    u10["EP"] += gnd
     u10["SW"] += fly_sw
     t1["2"] += v24           # Pri dot -> +24V
     t1["3"] += fly_sw        # Pri non-dot -> SW
@@ -164,39 +165,36 @@ def build(gnd, v3, v24, v5, psu_en, da1, da2, gndd):
     r_pre[1] += viso
     r_pre[2] += viso_rtn
 
-    # PSR feedback: RSET = 12.1k (fixed by datasheet), RFB = 140k -> ~17.0 V
     r_fb = res("140k", src(
-                           source="LM5180 RFB: VOUT = 1.21*(140k/12.1k)/0.8 - VF ~ 17.0 V"))
+                           source="LT8301 RFB = 0.8*(17.0 V + VF)/100 uA"))
     r_fb[1] += fly_sw
-    r_fb[2] += u10["FB"]
-    r_rset = res("12k1", src(source="LM5180 RSET = 12.1k per SNVSB06D (fixed)"))
-    r_rset[1] += u10["RSET"]
-    r_rset[2] += gnd
-    r_tc = res("390k", src(source="LM5180 RTC, SNVSB06D eq. 9: (140k/0.8)*3/1.35 mV/C (SS110)"))
-    r_tc[1] += u10["TC"]
-    r_tc[2] += u10["RSET"]
-    c_ss = cap("100n 50V", src(source="SS/BIAS soft-start cap; > internal 6 ms"))
-    c_ss[1] += u10["SS/BIAS"]
-    c_ss[2] += gnd
+    r_fb[2] += u10["RFB"]
+    r_en = res("10k", src(source="EN/UVLO abs max = VIN; C_EN stays charged when 24 V is unplugged"))
+    r_en[1] += en
+    r_en[2] += en_pin
+    c_vin = cap("100n 50V", src(source="LT8301 VIN bypass at the pin"))
+    c_vin[1] += v24
+    c_vin[2] += gnd
     for _ in range(2):
-        c_in = cap("10u 50V", src(source="LM5180 24 V input decoupling"))
+        c_in = cap("10u 50V", src(source="flyback 24 V input decoupling"))
         c_in[1] += v24
         c_in[2] += gnd
-    c_in_hf = cap("100n 50V", src(source="LM5180 HF input decoupling"))
+    c_in_hf = cap("100n 50V", src(source="flyback HF input decoupling"))
     c_in_hf[1] += v24
     c_in_hf[2] += gnd
-    u10["EN/UVLO"] += en
+    u10["EN/UVLO"] += en_pin
 
     # --- Default-OFF enable chain (GPIO1 active-high enable; see docstring) ---
     block("dali_en")
+    builtins.default_circuit.rmv_parts(res("10k"))  # R16 is retired: later resistors keep their numbers
     r_en_pd = res("1M", src(source="EN pull-down: default OFF (leak defined; EN pin is "
                                  "high-impedance; V_inf = 5*1M/1.1M = 4.55 V)"))
     r_en_pd[1] += en
     r_en_pd[2] += gnd
     c_en = cap("22u 25V", src(mpn="CL21A226MAQNNNE", mfr="Samsung", lcsc="C45783",
                               source="EN retry timing: opto dumps EN to ~0 while +VISO is "
-                                     "still up; recharge via 180k -> t(1.4 V) = "
-                                     "(180k||1M)*22u*ln(4.24/2.84) ~ 1.3 s; C_EN must stay "
+                                     "still up; recharge via 180k -> t(1.24 V) = "
+                                     "(180k||1M)*22u*ln(3.86/2.62) ~ 1.3 s (2.5 uA pin current); C_EN must stay "
                                      "small enough that the opto fully discharges it before "
                                      "the LED loses its +VISO feed (47u fails: dip ~1.1V, "
                                      "retry ~0.3s)"))
@@ -376,17 +374,17 @@ def build(gnd, v3, v24, v5, psu_en, da1, da2, gndd):
     u_src["C"] += en
     u_src["E"] += gnd
 
-    # --- Leakage-spike ZDC clamp across the primary (SNVSB06D Eq.20/21):
-    # zener ~1.5x reflected voltage (1.5*14.0 ~ 21 V) + fast blocking diode.
+    # --- Leakage-spike ZDC clamp across the primary (LT8301 "Snubbers"):
+    # zener above the 14.0 V reflected voltage + fast blocking diode.
     # Without it the 0.7 uH leakage spike into ~150 pF Coss can over-stress SW.
     # Appended last so no existing reference designator renumbers.
-    d_clz = part("Device", "D_Zener", "SMAJ22A", SMA,
-                 src(mpn="SMAJ22A", mfr="Littelfuse", lcsc="C148220",
-                     source="primary ZDC clamp zener: Vz 22 V, 400 W; bounds leakage "
-                            "spike to ~VIN+35 V (SW < 70 V << 100 V)"), ref="D_CLAMP")
-    d_cld = part("Device", "D", "US1J", SMA,
-                 src(mpn="US1J", mfr="Vishay", lcsc="C44763",
-                     source="ZDC blocking diode: 600 V 1 A ultrafast; blocks +24V "
+    d_clz = part("Device", "D_Zener", "SMAJ16A", SMA,
+                 src(mpn="SMAJ16A", mfr="Littelfuse", lcsc="C74561",
+                     source="primary ZDC clamp zener: 17.8-19.7 V, 400 W; holds SW "
+                            "below 65 V, also while D1 clamps a 7.5 A surge at 39.6 V"), ref="D_CLAMP")
+    d_cld = part("Device", "D", "US1JW", D_SOD123,
+                 src(mpn="US1JW", mfr="Shandong Jingdao", lcsc="C169407",
+                     source="ZDC blocking diode: 600 V 1 A 75 ns, SOD-123FL; blocks +24V "
                             "rail through the zener during on-time"), ref="D_CLS")
     d_clz["K"] += fly_sw
     d_clz["A"] += d_cld["A"]

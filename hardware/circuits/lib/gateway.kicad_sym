@@ -191,27 +191,23 @@
     )
   )
 
-  (symbol "LM5180"
+  (symbol "LT8301"
     (pin_names (offset 0.508))
     (in_bom yes)
     (on_board yes)
     (property "Reference" "U" (at 0 8.89 0) (effects (font (size 1.27 1.27))))
-    (property "Value" "LM5180" (at 0 6.35 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "LT8301" (at 0 6.35 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (property "Datasheet" "TI LM5180 SNVSB06D: 65V PSR flyback, 100V/1.5A MOSFET, WSON-8+EP" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (symbol "LM5180_0_1"
+    (property "Datasheet" "Analog Devices LT8301 Rev. A: 42V no-opto flyback, 65V/1.2A switch, TSOT-23-5" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (symbol "LT8301_0_1"
       (rectangle (start -7.62 7.62) (end 7.62 -7.62)
         (stroke (width 0.254) (type default)) (fill (type background))))
-    (symbol "LM5180_1_1"
-      (pin power_in line (at -10.16 5.08 0) (length 2.54) (name "VIN" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
-      (pin input line (at -10.16 2.54 0) (length 2.54) (name "EN/UVLO" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27)))))
-      (pin input line (at -10.16 0 0) (length 2.54) (name "SS/BIAS" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27)))))
-      (pin power_in line (at -10.16 -2.54 0) (length 2.54) (name "GND" (effects (font (size 1.27 1.27)))) (number "8" (effects (font (size 1.27 1.27)))))
-      (pin power_in line (at -10.16 -5.08 0) (length 2.54) (name "EP" (effects (font (size 1.27 1.27)))) (number "9" (effects (font (size 1.27 1.27)))))
-      (pin power_out line (at 10.16 5.08 180) (length 2.54) (name "SW" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
-      (pin input line (at 10.16 2.54 180) (length 2.54) (name "FB" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
-      (pin input line (at 10.16 0 180) (length 2.54) (name "TC" (effects (font (size 1.27 1.27)))) (number "6" (effects (font (size 1.27 1.27)))))
-      (pin input line (at 10.16 -2.54 180) (length 2.54) (name "RSET" (effects (font (size 1.27 1.27)))) (number "7" (effects (font (size 1.27 1.27)))))
+    (symbol "LT8301_1_1"
+      (pin power_in line (at -10.16 5.08 0) (length 2.54) (name "VIN" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27)))))
+      (pin input line (at -10.16 2.54 0) (length 2.54) (name "EN/UVLO" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+      (pin power_in line (at -10.16 -2.54 0) (length 2.54) (name "GND" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+      (pin power_out line (at 10.16 5.08 180) (length 2.54) (name "SW" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27)))))
+      (pin input line (at 10.16 2.54 180) (length 2.54) (name "RFB" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
     )
   )
 

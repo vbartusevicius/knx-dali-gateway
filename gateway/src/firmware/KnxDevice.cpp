@@ -155,7 +155,7 @@ device::Buttons KnxDevice::read_buttons() {
 }
 
 void KnxDevice::run() {
-    // The DALI supply pin starts released (Hi-Z), which keeps the LM5180 off
+    // The DALI supply pin starts released (Hi-Z), which keeps the LT8301 off
     // until DaliSupplyController classifies the bus and picks a drive level.
     const gpio_config_t supply_ctrl = {
         .pin_bit_mask = 1ULL << board::dali_psu_en,

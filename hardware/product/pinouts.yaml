@@ -83,23 +83,18 @@ TMR 1-2411:
     face. The drawing has no pin numbers; pole 1 is on the ribbed side.
   pads: {"1": [0, 0], "2": [5.08, 0]}
 
-LM5180NGUR:
+"LT8301ES5#TRMPBF":
   source: >-
-    TI LM5180NGUR datasheet (SNVSBI5): WSON-8 (NGU), 4x4 mm, 0.8 mm pitch,
-    exposed pad. Pins: 1 SW, 2 FB, 3 VIN, 4 EN/UVLO, 5 SS/BIAS, 6 TC,
-    7 RSET, 8 GND, 9 EP (GND). Pad centres per the JEDEC MO-220 land
-    pattern used by the stock KiCad footprint.
+    Analog Devices LT8301 data sheet Rev. A (LCSC C68269), Pin Configuration:
+    S5 package, 5-lead TSOT-23, top view: 1 EN/UVLO, 2 GND, 3 RFB, 4 SW, 5 VIN,
+    counter-clockwise, 0.95 mm pitch. Pad centres per the stock KiCad footprint.
   pads:
-    "1": [-1.95, 1.2]
-    "2": [-1.95, 0.4]
-    "3": [-1.95, -0.4]
-    "4": [-1.95, -1.2]
-    "5": [1.95, -1.2]
-    "6": [1.95, -0.4]
-    "7": [1.95, 0.4]
-    "8": [1.95, 1.2]
-    "9": [0, 0]
-  names: {"1": SW, "2": FB, "3": VIN, "4": EN/UVLO, "5": SS/BIAS, "6": TC, "7": RSET, "8": GND, "9": EP}
+    "1": [-1.1375, -0.95]
+    "2": [-1.1375, 0]
+    "3": [-1.1375, 0.95]
+    "4": [1.1375, 0.95]
+    "5": [1.1375, -0.95]
+  names: {"1": EN/UVLO, "2": GND, "3": RFB, "4": SW, "5": VIN}
 
 TA7788-ALD:
   source: >-

@@ -68,7 +68,7 @@ def _ref_containing(*subs):
 XIAO_REF = _ref_containing("102010636") or _ref_containing("XIAO") or "U8"
 NCN_REF = _ref_containing("NCN5130") or "U1"
 BUCK_REF = _ref_containing("SCT2601")
-FLY_REF = _ref_containing("LM5180")
+FLY_REF = _ref_containing("LT8301")
 ISO_REF = _ref_containing("ISO7721") or _ref_containing("ADuM1201") or _ref_containing("pi122", "122U31")
 KGND = "GNDK"
 KV3 = "+3V3_TRX"
@@ -256,17 +256,18 @@ def test_buck5v_fb_divider():
     assert 4.9 <= vout <= 5.2, f"Buck VOUT {vout:.2f}V outside 4.9-5.2V"
 
 
-SMAJ33A_CLAMP_V = 53.3
+SMCJ30A_CLAMP_V = 39.6    # at 7.5 A: 36.8 V + 7.5 A * (48.4 - 36.8) V / 31 A
 V24_BUCK_MAX_V = 65.0  # SCT2601 VIN absolute maximum
 SS36_REVERSE_V = 60.0
-LM5180_INPUT_V = (4.5, 65.0)
+LT8301_INPUT_V = (2.7, 42.0)
+SMCJ30A_BREAKDOWN_MIN_V = 33.3
 FIELD_INPUT_V = (18.0, 32.0)
 
 
 def test_v3_input_ratings():
-    """SCT2601 input max 65V >= 24 V input TVS clamp 53.3 V (SMAJ33A) and SS36 60 V."""
-    assert V24_BUCK_MAX_V >= SMAJ33A_CLAMP_V + 5.0, "SCT2601 VIN abs max margin to SMAJ33A clamp"
-    assert SS36_REVERSE_V >= SMAJ33A_CLAMP_V, "SS36 reverse diode against the clamp"
+    """SCT2601 input max 65V >= 24 V input TVS clamp 39.6 V (SMCJ30A) and SS36 60 V."""
+    assert V24_BUCK_MAX_V >= SMCJ30A_CLAMP_V + 5.0, "SCT2601 VIN abs max margin to SMCJ30A clamp"
+    assert SS36_REVERSE_V >= SMCJ30A_CLAMP_V, "SS36 reverse diode against the clamp"
 
 
 # ---------------------------------------------------------------------------
@@ -454,7 +455,7 @@ def test_dali_feed_and_limiter():
 def test_dali_supply_default_off():
     """Unprogrammed MCU must leave the DALI supply off: DALI_PSU_EN pull-down,
     NPN level shift, BSS84 feeds +5V to EN only when GPIO1 is driven high;
-    EN itself has a 20k pull-down so the LM5180 stays shut down by default."""
+    EN itself has a 20k pull-down so the LT8301 stays shut down by default."""
     en = _net_members("DALI_PSU_EN")
     en_r = {r for r, _ in en if r.startswith("R")}
     gnd_r = {r for r, _ in _net_members("GND") if r.startswith("R")}
@@ -468,7 +469,10 @@ def test_dali_supply_default_off():
     en_n = _net_members("DALI_EN")
     en_n_r = {r for r, _ in en_n if r.startswith("R")}
     assert en_n_r & gnd_r, "no EN pull-down to GND"
-    assert (FLY_REF, "4") in en_n, "LM5180 EN/UVLO not on DALI_EN"
+    series = {r for r, _ in en_n} & {r for r, _ in _net_members("DALI_EN_PIN")}
+    assert (FLY_REF, "1") in _net_members("DALI_EN_PIN"), "LT8301 EN/UVLO not on DALI_EN_PIN"
+    # EN must not exceed VIN; C_EN stays charged when 24 V goes away, so current into the pin is limited
+    assert [PARTS[r]["value"] for r in series] == ["10k"], "EN series resistor"
     # SRC opto pulls EN low on sustained short
     src_opto = _opto_on("DALI_EN")
     assert src_opto, "no TLP383 pulling DALI_EN low (hiccup feedback missing)"
@@ -496,32 +500,25 @@ def gndd_r_helper():
 
 
 def test_flyback_wiring():
-    """LM5180 + Coilcraft TA7788-ALD: VIN=+24V -> T1.2 (pri dot),
+    """LT8301 + Coilcraft TA7788-ALD: VIN=+24V -> T1.2 (pri dot),
     T1.3->SW, T1.8->VISO_RTN (Sec1 dot, via limiter to GNDD), T1.6->SS110->+VISO;
-    Sec2 (5/7) open; RFB SW-FB 140k, RSET=12.1k (datasheet-fixed)."""
+    Sec2 (5/7) open; RFB 140k from SW to the RFB pin; 100n at VIN."""
     t1 = _ref_containing("TA7788")
     assert t1, "TA7788-ALD transformer missing"
     assert (t1, "2") in _net_members("+24V"), "pri dot not on +24V"
     sw_members = _net_members("DALI_FLY_SW")
-    assert (t1, "3") in sw_members and (FLY_REF, "1") in sw_members
+    assert (t1, "3") in sw_members and (FLY_REF, "4") in sw_members
     assert (t1, "8") in _net_members("DALI_VISO_RTN"), "N2 dot not on VISO_RTN"
     sec = next(n for n, m in NETS.items() if (t1, "6") in m)
     dfly = next(r for r, _ in NETS[sec] if str(PARTS.get(r, {}).get("mpn", "")) == "SS110")
     viso_r = {r for r, _ in _net_members("DALI_ISO16V")}
     assert dfly in viso_r, "rectifier cathode not on DALI_ISO16V"
-    fb = next(n for n, m in NETS.items() if (FLY_REF, "2") in m)
+    fb = next(n for n, m in NETS.items() if (FLY_REF, "3") in m)
     assert fb == "DALI_FLY_SW" or any(r in {r2 for r2, _ in sw_members}
         for r, _ in NETS[fb] if r.startswith("R")), "RFB not toward SW"
-    rset = next(n for n, m in NETS.items() if (FLY_REF, "7") in m)
-    rset_r = {r for r, _ in NETS[rset] if r.startswith("R")}
-    gnd_r = {r for r, _ in NETS["GND"] if r.startswith("R")}
-    assert rset_r & gnd_r, "no RSET resistor to GND"
-    tc = next(n for n, m in NETS.items() if (FLY_REF, "6") in m)
-    tc_r = {r for r, _ in NETS[tc] if r.startswith("R")}
-    assert tc_r & rset_r, "no TC resistor sharing the RSET node"
-    r_tc = float(str(PARTS[(tc_r & rset_r).pop()]["value"]).replace("12k1", "12.1").rstrip("k"))
-    diode_mv_per_c = 140 / 0.8 * 3 / r_tc   # TI SNVSB06D eq. 9, solved for the diode it compensates
-    assert 1.0 <= diode_mv_per_c <= 2.0, f"R_TC {r_tc} k compensates {diode_mv_per_c:.1f} mV/C, a Schottky has 1-2"
+    bypass = {r for r, _ in _net_members("+24V")} & {r for r, _ in _net_members("GND")}
+    assert (FLY_REF, "5") in _net_members("+24V") and (FLY_REF, "2") in _net_members("GND")
+    assert {PARTS[r]["value"] for r in bypass if r.startswith("C")} >= {"100n 50V", "10u 50V"}
 
 
 def test_isolator_wiring_and_failsafe():
@@ -695,13 +692,12 @@ def test_no_domain_bridge_except_isolators():
 # ---------------------------------------------------------------------------
 
 def test_dcdc_input_range():
-    """LM5180 4.5-65 V input vs 18-32 V input envelope and SMAJ33A clamp
-    (<= 53.3 V); integrated switch 100 V vs worst-case flyback spike."""
-    low, high = LM5180_INPUT_V
+    """LT8301 2.7-42 V input vs 18-32 V input envelope and SMCJ30A clamp
+    (<= 39.6 V at 7.5 A); its 65 V switch is checked in test_spice_v3_flyback."""
+    low, high = LT8301_INPUT_V
     assert low <= FIELD_INPUT_V[0] and high >= FIELD_INPUT_V[1]
-    assert high >= SMAJ33A_CLAMP_V, "LM5180 VIN abs max under TVS clamp"
-    vsw_max = FIELD_INPUT_V[1] + 16.8 / 1.2 + 30.0  # Vin + reflected Vout + leakage spike
-    assert 100.0 >= vsw_max, f"switch sees ~{vsw_max:.0f} V > 100 V rating"
+    assert high >= SMCJ30A_CLAMP_V, "LT8301 VIN abs max under TVS clamp"
+    assert FIELD_INPUT_V[1] < SMCJ30A_BREAKDOWN_MIN_V, "the TVS would conduct at the highest input"
 
 
 def test_capacitor_voltage_ratings():

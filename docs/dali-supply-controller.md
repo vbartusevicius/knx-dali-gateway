@@ -1,6 +1,6 @@
 # DALI bus-supply controller (`gateway/src/device/DaliSupplyController.*`)
 
-The internal DALI supply is an LM5180 flyback: `GPIO1` (`dali_psu_en`) HIGH = on, LOW or
+The internal DALI supply is an LT8301 flyback: `GPIO1` (`dali_psu_en`) HIGH = on, LOW or
 released = off (hardware default). `DaliSupplyController` is a pure, natively tested state
 machine that decides when the supply may run; `KnxDevice` maps the output `SupplyPin` to
 the GPIO and feeds the bus level read through the existing RX opto (no extra hardware).
@@ -31,7 +31,7 @@ the GPIO and feeds the bus level read through the existing RX opto (no extra har
   ~10.4 ms + collision break ≥ 22·Te = 9.17 ms, IEC 62386-101) and far below
   the 80 ms short-trip.
 - `startup_v3_ms = 3000 ms`: C_EN (22 µF) charges through 180 kΩ for 1.3–1.9 s before
-  the LM5180 starts, then the bus ramps for up to 0.7 s under load.
+  the LT8301 starts, then the bus ramps for up to 0.7 s under load.
   `hardware/tests/test_circuit_physics.py` checks this against the fitted parts.
 - `probe_interval_ms = 0`: the periodic switch-off that looks for an external supply
   added while ours runs is **off**. With few gear on the line the 100 µF output
