@@ -627,8 +627,8 @@ def test_dcdc_output_cap_voltage():
 # 5c. B1b KNX topology checks
 # ---------------------------------------------------------------------------
 
-# Yajingxin TAXM16M2QLFCDT1T datasheet p.1 (LCSC C122519)
-CRYSTAL = {"mpn": "TAXM16M2QLFCDT1T", "load_pf": 20.0, "tolerance_ppm": 30, "temperature_ppm": 20}
+# SCTF SX5A16.000F1010F30G, JLCPCB part data (LCSC C5830632)
+CRYSTAL = {"mpn": "SX5A16.000F1010F30G", "load_pf": 10.0, "tolerance_ppm": 10, "temperature_ppm": 30}
 CRYSTAL_STRAY_PF = 3.0
 NCN5130_CLOCK_MAX_PPM = 50  # NCN5130 datasheet, Table 6 note 13
 
@@ -637,11 +637,11 @@ def test_crystal_load_capacitors_match_the_fitted_crystal():
     nodes = {name: {ref for ref, _pin in _net_members(name)} for name in ("XTAL1", "XTAL2", KGND)}
     crystal = next(ref for ref in nodes["XTAL1"] & nodes["XTAL2"] if ref.startswith(("X", "Y")))
     assert PARTS[crystal]["mpn"] == CRYSTAL["mpn"]
-    ideal = 2 * (CRYSTAL["load_pf"] - CRYSTAL_STRAY_PF)
     for net in ("XTAL1", "XTAL2"):
         (cap,) = [ref for ref in nodes[net] & nodes[KGND] if ref.startswith("C")]
         fitted = float(re.match(r"([\d.]+)p", PARTS[cap]["value"]).group(1))
-        assert fitted == pytest.approx(ideal, rel=0.05), (cap, fitted, ideal)
+        load = fitted / 2 + CRYSTAL_STRAY_PF
+        assert load == pytest.approx(CRYSTAL["load_pf"], rel=0.05), (cap, fitted, load)
 
 
 def test_new_crystal_is_within_the_knx_clock_tolerance():

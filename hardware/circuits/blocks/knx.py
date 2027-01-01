@@ -224,21 +224,21 @@ def build(gnd):
 
     # --- X1: 16 MHz crystal (Table 6, mandatory, ≤50 ppm) ---
     x1 = part("Device", "Crystal", "16MHz", XTAL5032,
-              src(mpn="TAXM16M2QLFCDT1T", mfr="Yajingxin", lcsc="C122519",
-                  source="NCN5130 Table 6 X1 16MHz ≤50ppm; Yajingxin TAXM16M2QLFCDT1T 5032-2P, CL 20pF, "
-                         "ESR 40 Ohm, ±30ppm at 25C, ±20ppm over temperature, ageing ±5ppm/year"))
+              src(mpn="SX5A16.000F1010F30G", mfr="Shenzhen SCTF Elec", lcsc="C5830632",
+                  source="NCN5130 Table 6 X1 16MHz ≤50ppm, C8/C9 8-12pF: light load like its FA-238; "
+                         "5032-2P, CL 10pF, ESR 50 Ohm, ±10ppm at 25C, ±30ppm over temperature (JLCPCB data)"))
     x1.fields["Place"] = "ncn_top"
     x1[1] += xtal1
     xtal1 += u1["XTAL1"]
     x1[2] += xtal2
     xtal2 += u1["XTAL2"]
 
-    # --- C8, C9: Crystal load capacitors (C = 2*(CL - C_stray) = 2*(20-3) ≈ 33pF) ---
-    c8 = cap("33p C0G 50V", src(source="Crystal CL=20pF, C_stray≈3pF → C=2*(20-3)≈33pF"))
+    # --- C8, C9: Crystal load capacitors (C = 2*(CL - C_stray) = 2*(10-3) ≈ 15pF) ---
+    c8 = cap("15p C0G 50V", src(source="Crystal CL=10pF, C_stray≈3pF → C=2*(10-3)≈15pF"))
     c8.fields["Place"] = "ncn_top"
     c8[1] += xtal1
     c8[2] += gnd
-    c9 = cap("33p C0G 50V", src(source="Crystal CL=20pF, C_stray≈3pF → C=2*(20-3)≈33pF"))
+    c9 = cap("15p C0G 50V", src(source="Crystal CL=10pF, C_stray≈3pF → C=2*(10-3)≈15pF"))
     c9.fields["Place"] = "ncn_top"
     c9[1] += xtal2
     c9[2] += gnd

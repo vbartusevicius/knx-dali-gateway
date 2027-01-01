@@ -369,7 +369,7 @@ def test_independent_mpn_pin_roles(assembly):
                 assert nets["1"] == "DA_P" and nets["2"] == "GNDD"
                 assert {nets["3"], nets["4"]} == {"DA1", "DA2"}
 
-            elif mpn == "TAXM16M2QLFCDT1T":
+            elif mpn == "SX5A16.000F1010F30G":
                 assert {nets["1"], nets["2"]} == {"XTAL1", "XTAL2"}
 
             elif mpn == "WS2812B-MINI-V6":
@@ -421,7 +421,7 @@ def test_independent_mpn_pin_roles(assembly):
     required = {
         "NCN5130MNTWG", "TLP383(D4BLLTL,E", "102010636",
         "BC847B", "2N7002", "AO3401A", "DF06S-T",
-        "TAXM16M2QLFCDT1T", "WS2812B-MINI-V6",
+        "SX5A16.000F1010F30G", "WS2812B-MINI-V6",
         "LM66100DCKR", "SN74AHCT1G125DBVR",
         "LM5180NGUR", "SCT2601TVBR", "ISO7721DR", "TA7788-ALD", "AOD444",
         "ATL431AIDBZR", "DG127-5.08-02P-14-02A(H)",

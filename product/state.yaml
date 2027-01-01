@@ -7,14 +7,14 @@ commercial_role: "Highest EU B2B/prosumer price umbrella (EUR 200-450+ comps), m
 stage: P2_EVT_BRINGUP_AND_FIXES
 physical_units_built: 1 # Early rev C/D boards/prints ordered for rework; current firmware/ETS unvalidated on hardware
 units_sold: 0
-last_pulse_date: "2026-12-30"
+last_pulse_date: "2027-01-01"
 
-next_action: "Order 5 EVT panels (71.7x92.1 mm, 4L, 1.2 mm, both-side assembly) at JLCPCB: independent audit GO 2026-12-30 for main 05560da191c8, ui d2548fe5301c, panel dd2c3e917d62. First push these files, confirm the rotations in the placement preview and buy LM5180 and TA7788 (hand-fit). Print one case first. Then bench bring-up per bench/bringup-v3.md."
+next_action: "Order 5 EVT panels (71.7x92.1 mm, 4L, 1.2 mm, both-side assembly) at JLCPCB: review GO 2027-01-01 (product/reviews/gate-EVT-2027-01-01.md) for main 08522e29192a, ui d2548fe5301c, panel e21cb3aa3dbb. First confirm the rotations in the placement preview and buy LM5180 and TA7788 (hand-fit). Print one case first. Then bench bring-up per bench/bringup-v3.md."
 
 open_blockers:
   - "JLCPCB preview must show UI D1-D3 (C52941386) with the chamfered corner on the GND pad"
   - "JLCPCB 3D placement preview must confirm bottom-side rotations (auditor condition; D_CLS CPL = Top/180 deg)"
-  - "NCN5130 C513000 thin stock (164 at JLCPCB on 2026-12-30); LM5180 C2868878 out of stock at LCSC -> hand-fit from Mouser/Digi-Key"
+  - "Thin stock at JLCPCB on 2027-01-01: NCN5130 C513000 117, crystal C5830632 240; LM5180 out of stock at LCSC, Digi-Key and TI -> find a source, fitted by hand with hot air"
   - "Bench-only list open: LM5180/TA7788 start-up + Ipk vs Isat 1.4 A, ATL431 limiter hiccup + sustained-short heat (~166 mA then hiccup), Q4-Q6 temp, DALI waveform, E13 scope trim, ETS 5.7/6 download"
   - "E13 oscilloscope proof open"
 gates:
