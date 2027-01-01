@@ -101,14 +101,14 @@ def build_interface(gnd, v3, gndd, da1, da2, da_p, dali_tx, dali_rx):
     d_boot["A"] += da_p
     d_boot["K"] += boot
     c_boot = cap("10u 50V",
-                 src(source="Bootstrap reservoir; >= 2.5 uF at bias, 1.4 V droop over a 1.3 ms break at 2.6 mA"),
+                 src(source="Bootstrap reservoir; keeps 3.9 uF at 9 V and 1.5 uF at 22 V (Murata curve)"),
                  footprint=C0805)
     c_boot[1] += boot
     c_boot[2] += gndd
     # Opto transistor: collector from bootstrap, emitter via r_gate to gate
     u4[6] += boot
     u4[4] += gate_sw
-    r_gate = res("1k", src(source="Gate divider top; V_GS = 0.69 V_boot (>= 5.4V in a 1.3ms break at a 9.5V bus), "
+    r_gate = res("1k", src(source="Gate divider top; V_GS = 0.69 V_boot (>= 4.5V after a 1.3ms break at a 9.5V bus), "
                                    "12V zener clamps above; 3.2k opto load keeps its turn-off below 30 us"))
     r_gate[1] += gate_sw
     r_gate[2] += gate

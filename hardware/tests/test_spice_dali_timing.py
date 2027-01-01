@@ -9,6 +9,7 @@ bench/bringup-v3.md Stage 2 stays required.
 """
 
 import itertools
+import math
 import re
 import shutil
 import subprocess
@@ -43,7 +44,8 @@ CTR = (1.2, 2.0, 4.0)
 STORED_CHARGE = (0.7, 1.0, 1.43)
 MOSFET_VTH_V = (1.0, 1.6, 2.5)      # IRLML0060 V_GS(th) min / typ / max
 ESP32_THRESHOLD_V = (0.825, 1.65, 2.475)    # ESP32-C6 V_IL max / middle / V_IH min at 3.3 V
-BOOT_BIAS_DERATING = 0.25           # GRM21BR61H106KE43L keeps about a quarter at 21 V
+# GRM21BR61H106KE43L at each bus voltage (curve at pim.murata.com), less its 10 % tolerance
+BOOT_CAPACITANCE_LEFT = {9.5: 0.33, 16.0: 0.18, 22.5: 0.126}
 BUS_LEVEL_V = 8.0
 INTERNAL_LOAD_A = (0.002, 0.13, 0.16)
 BUS_CAPACITANCE_F = (2e-9, 10e-9)
@@ -99,7 +101,7 @@ Cbus bus 0 2n
 Dbridge bus dap DBRIDGE
 Dboot dap boot DSCHOTTKY
 .model DSCHOTTKY D(IS=1e-6 N=1.05 RS=0.05 CJO=80p)
-Cboot boot 0 {circuit["boot"] * BOOT_BIAS_DERATING} IC={bus_v - 1}
+Cboot boot 0 {circuit["boot"] * BOOT_CAPACITANCE_LEFT[bus_v]} IC={bus_v - 1}
 Vtx tx 0 PULSE(0 3.3 200u 50n 50n {active}u {2 * TE_US}u)
 Rtx tx anode 330
 Dtx anode 0 DLED
@@ -115,6 +117,18 @@ Qlimit gate sense 0 QN
 """ + opto("max(0,(V(tx)-V(anode))/330)", "boot", "gate_sw", ctr, charge)
     return measure(body, "0.5u 4400u 0 0.5u",
                    f"TRIG v(bus) VAL={BUS_LEVEL_V} FALL=5 TARG v(bus) VAL={BUS_LEVEL_V} RISE=5")
+
+
+@pytest.mark.parametrize("bus_v", BUS_V)
+def test_gate_stays_driven_through_the_longest_low_level(bus_v):
+    """The reservoir alone holds the gate while our own transmitter shorts the bus."""
+    circuit = tx()
+    low_level_s, gate_drive_min_v = 1.3e-3, 4.5     # IRLML0060: lowest V_GS with a specified R_DS(on)
+    bridge_and_diode_v, opto_v = 1.4, 0.2
+    load_ohm = circuit["series"] + circuit["pulldown"]
+    reservoir = circuit["boot"] * BOOT_CAPACITANCE_LEFT[bus_v]
+    boot_v = (bus_v - bridge_and_diode_v) * math.exp(-low_level_s / (load_ohm * reservoir))
+    assert (boot_v - opto_v) * circuit["pulldown"] / load_ohm >= gate_drive_min_v
 
 
 def tx_widths(circuit):
